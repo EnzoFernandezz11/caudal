@@ -44,6 +44,7 @@ function ReportModalDialog({
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
 
   const [checkpointId, setCheckpointId] = useState<string>(
     initialCheckpointId || checkpoints[0]?.id || ""
@@ -51,9 +52,18 @@ function ReportModalDialog({
   const [reportType, setReportType] = useState<ReportType | null>(null);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Move focus into dialog on open, trap Tab/Shift+Tab, handle Escape, restore focus on close
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    submittingRef.current = submitting;
+  }, [submitting]);
+
+  // Mount-only focus setup, Tab trap, Escape handling, and focus restoration
   useEffect(() => {
     previousFocusRef.current = document.activeElement as HTMLElement | null;
 
@@ -72,7 +82,7 @@ function ReportModalDialog({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (!submitting) onClose();
+        if (!submittingRef.current) onCloseRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -96,7 +106,7 @@ function ReportModalDialog({
       window.removeEventListener("keydown", handleKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [submitting, onClose]);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,11 +135,11 @@ function ReportModalDialog({
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
         setErrorMsg(
-          "Ya enviaste varios reportes recientes desde este dispositivo. Esperá unos minutos antes de publicar otro."
+          "Ya enviaste varios avisos recientes desde este dispositivo. Esperá unos minutos antes de publicar otro."
         );
       } else if (err instanceof ApiError) {
         setErrorMsg(
-          `No pudimos guardar el reporte (${err.message}). Intentá nuevamente.`
+          `No pudimos guardar el aviso (${err.message}). Intentá nuevamente.`
         );
       } else {
         setErrorMsg(
@@ -143,7 +153,7 @@ function ReportModalDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#14212B]/50 p-0 sm:items-center sm:p-4 overscroll-contain"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F1C1A]/50 p-0 sm:items-center sm:p-4 overscroll-contain"
       onClick={() => {
         if (!submitting) onClose();
       }}
@@ -154,14 +164,17 @@ function ReportModalDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-2xl border border-[#E2E6DF] bg-white p-5 shadow-xl sm:rounded-2xl max-h-[92vh] overflow-y-auto overscroll-contain"
+        className="w-full max-w-lg rounded-t-3xl border border-[#DED7C9] bg-[#FAF7F1] p-5 shadow-[0_20px_48px_rgba(31,28,26,0.2)] sm:rounded-2xl max-h-[92dvh] overflow-y-auto overscroll-contain"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#EEF0EB] pb-3">
+        <div className="flex items-start justify-between gap-3 border-b border-[#DED7C9] pb-3.5">
           <div>
-            <h2 id={titleId} className="text-base font-bold text-[#14212B]">
-              Reportar estado del río
+            <h2
+              id={titleId}
+              className="text-lg font-semibold tracking-tight text-[#1F1C1A]"
+            >
+              Avisar cómo está el río
             </h2>
-            <p className="mt-0.5 text-xs text-[#52626D]">
+            <p className="mt-0.5 text-xs text-[#5C554E]">
               {riverName} · Sin registro · Tu aviso dura 4 horas
             </p>
           </div>
@@ -169,8 +182,8 @@ function ReportModalDialog({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Cerrar ventana de reporte"
-            className="rounded-lg border border-[#E2E6DF] p-2 text-[#52626D] hover:bg-[#F6F7F4] hover:text-[#14212B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490] disabled:opacity-50"
+            aria-label="Cerrar ventana de aviso"
+            className="rounded-full border border-[#DED7C9] bg-[#F6F2EA] p-2 text-[#5C554E] hover:border-[#1F1C1A] hover:text-[#1F1C1A] cursor-pointer disabled:opacity-50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -180,7 +193,7 @@ function ReportModalDialog({
           <div>
             <label
               htmlFor={checkpointSelectId}
-              className="block text-xs font-bold text-[#14212B]"
+              className="block text-xs font-semibold text-[#1F1C1A]"
             >
               1. ¿En qué balneario o cruce estás?
             </label>
@@ -189,7 +202,7 @@ function ReportModalDialog({
               name="checkpoint_id"
               value={checkpointId}
               onChange={(e) => setCheckpointId(e.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-[#CBD2C7] bg-white px-3 py-2.5 text-sm font-medium text-[#14212B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490]"
+              className="mt-1.5 w-full rounded-xl border border-[#DED7C9] bg-[#F6F2EA] px-3 py-2.5 text-sm font-medium text-[#1F1C1A] focus:bg-[#FAF7F1]"
             >
               {checkpoints.map((cp) => (
                 <option key={cp.id} value={cp.id}>
@@ -200,12 +213,16 @@ function ReportModalDialog({
           </div>
 
           <fieldset>
-            <legend className="text-xs font-bold text-[#14212B]">
+            <legend className="text-xs font-semibold text-[#1F1C1A]">
               2. ¿Qué ves en el cauce ahora?
             </legend>
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {REPORT_TYPES.map((type) => {
-                const meta = REPORT_TYPE_META[type];
+                const meta = REPORT_TYPE_META[type] ?? {
+                  label: type,
+                  badgeClass: "",
+                  dotHex: "#52504D",
+                };
                 const active = reportType === type;
                 return (
                   <button
@@ -216,21 +233,21 @@ function ReportModalDialog({
                       setReportType(type);
                       setErrorMsg(null);
                     }}
-                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490] ${
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
                       active
-                        ? "border-[#14212B] bg-[#14212B] text-white"
-                        : "border-[#E2E6DF] bg-[#F6F7F4] text-[#14212B] hover:border-[#14212B]/40"
+                        ? "border-[#1F1C1A] bg-[#1F1C1A] text-[#FAF7F1]"
+                        : "border-[#DED7C9] bg-[#F6F2EA] text-[#1F1C1A] hover:border-[#1F1C1A]/50"
                     }`}
                   >
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/70"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-[#FAF7F1]/70"
                       style={{ backgroundColor: meta.dotHex }}
                       aria-hidden="true"
                     />
                     <span className="flex-1">{meta.label}</span>
                     {active && (
                       <CheckCircle2
-                        className="h-4 w-4 shrink-0 text-white"
+                        className="h-4 w-4 shrink-0 text-[#FAF7F1]"
                         aria-hidden="true"
                       />
                     )}
@@ -244,11 +261,11 @@ function ReportModalDialog({
             <div className="flex items-center justify-between">
               <label
                 htmlFor={noteInputId}
-                className="text-xs font-bold text-[#14212B]"
+                className="text-xs font-semibold text-[#1F1C1A]"
               >
                 Detalle breve (opcional)
               </label>
-              <span className="font-mono text-[11px] text-[#52626D] tabular-nums">
+              <span className="font-mono text-[11px] text-[#5C554E] tabular-nums">
                 {note.length}/120
               </span>
             </div>
@@ -261,21 +278,27 @@ function ReportModalDialog({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Ej.: El agua subió 20 cm y viene con ramas…"
-              className="mt-1.5 w-full rounded-lg border border-[#CBD2C7] bg-white px-3 py-2 text-sm text-[#14212B] placeholder:text-[#52626D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490]"
+              className="mt-1.5 w-full rounded-xl border border-[#DED7C9] bg-[#F6F2EA] px-3 py-2 text-sm text-[#1F1C1A] placeholder:text-[#5C554E] focus:bg-[#FAF7F1]"
             />
           </div>
 
-          <p className="rounded-lg border border-[#E2E6DF] bg-[#F6F7F4] px-3 py-2 text-[11px] font-medium text-[#52626D]">
+          <p className="border-t border-[#DED7C9] pt-3 text-xs text-[#5C554E]">
             Ante una emergencia en curso llamá al{" "}
-            <strong className="font-mono text-[#14212B]">911</strong> o Defensa
-            Civil <strong className="font-mono text-[#14212B]">103</strong>.
+            <strong className="font-mono font-semibold text-[#1F1C1A]">
+              911
+            </strong>{" "}
+            o Defensa Civil{" "}
+            <strong className="font-mono font-semibold text-[#1F1C1A]">
+              103
+            </strong>
+            .
           </p>
 
           {errorMsg && (
             <div
               role="alert"
               aria-live="polite"
-              className="flex items-start gap-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 text-xs font-medium text-[#B91C1C]"
+              className="flex items-start gap-2 rounded-xl border border-[#E9C0B7] bg-[#FCECE8] px-3 py-2.5 text-xs font-medium text-[#B33A22]"
             >
               <AlertCircle
                 className="mt-0.5 h-4 w-4 shrink-0"
@@ -285,19 +308,19 @@ function ReportModalDialog({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-[#EEF0EB] pt-3">
+          <div className="flex items-center justify-end gap-2 border-t border-[#DED7C9] pt-3.5">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-lg border border-[#E2E6DF] bg-white px-4 py-2 text-xs font-semibold text-[#52626D] hover:bg-[#F6F7F4] hover:text-[#14212B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490] disabled:opacity-50"
+              className="rounded-full border border-[#DED7C9] bg-[#F6F2EA] px-4 py-2 text-xs font-semibold text-[#5C554E] hover:border-[#1F1C1A] hover:text-[#1F1C1A] cursor-pointer disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#14212B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E3140] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-full bg-[#1F1C1A] px-5 py-2 text-xs font-semibold text-[#FAF7F1] hover:bg-[#332E2B] cursor-pointer disabled:opacity-60"
             >
               {submitting && (
                 <Loader2
@@ -305,7 +328,7 @@ function ReportModalDialog({
                   aria-hidden="true"
                 />
               )}
-              {submitting ? "Publicando reporte…" : "Publicar reporte"}
+              {submitting ? "Publicando aviso…" : "Publicar aviso"}
             </button>
           </div>
         </form>

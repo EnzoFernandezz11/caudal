@@ -485,6 +485,8 @@ def test_rivers_and_reports_lifecycle(api_client: TestClient, monkeypatch: pytes
     assert r0["ina_sensor"]["value"] == 1.35
     assert r0["ina_sensor"]["unit"] == "m"
     assert len(r0["sources_status"]) == 3
+    assert r0["geometry"]["type"] == "LineString"
+    assert len(r0["geometry"]["coordinates"]) == 3
     assert r0["flood_eta"]["active"] is True
 
     # Unknown slug -> 404 before external refresh
@@ -633,3 +635,27 @@ def test_graceful_degradation_missing_data_and_api_errors(
         assert all(s["status"] == "unavailable" for s in rivers[0]["sources_status"])
 
     aggregator.clear_cache()
+
+
+def test_sqlite_snapshot_fallback_uses_stale_status(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Populate SQLite snapshot from live mocked sources first
+    first = api_client.get("/api/v1/rivers")
+    assert first.status_code == 200
+    assert first.json()["rivers"][0]["ina_sensor"]["status"] == "live"
+
+    # Clear memory cache and make all external fetches fail -> falls back to SQLite snapshot
+    aggregator.clear_cache()
+
+    async def failing_fetch(_client, river):
+        raise httpx.ConnectTimeout("timeout")
+
+    monkeypatch.setattr(aggregator, "_fetch_river_sources", failing_fetch)
+
+    fallback = api_client.get("/api/v1/rivers")
+    assert fallback.status_code == 200
+    r0 = fallback.json()["rivers"][0]
+    assert r0["ina_sensor"]["status"] == "stale"
+    assert r0["ina_sensor"]["value"] == 1.35
+    assert all(s["status"] == "stale" for s in r0["sources_status"])

@@ -244,7 +244,7 @@ def _default_station(river: dict[str, Any]) -> str:
 
 def _with_cached_status(source: dict[str, Any]) -> dict[str, Any]:
     if source.get("status") == "live":
-        return {**source, "status": "cached"}
+        return {**source, "status": "stale"}
     return source
 
 

@@ -1,29 +1,49 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Albert_Sans,
+  Anton,
+  Instrument_Serif,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
 
-const jakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const anton = Anton({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-editorial",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  display: "swap",
+});
+
+const albertSans = Albert_Sans({
+  variable: "--font-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains",
+  variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Caudal Córdoba · Monitor Hidrológico y Ruta Fluvial",
+  title: "Caudal Córdoba · Estado de ríos y balnearios serranos",
   description:
-    "Estado en tiempo real de ríos y balnearios de las Sierras de Córdoba: lluvia en cuenca alta, sensores INA, perfil topográfico y reportes en terreno.",
+    "Consultá antes de salir al río en las sierras de Córdoba si conviene bajar al agua hoy, con avisos cercanos y datos hidrológicos.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F6F7F4",
+  themeColor: "#F6F2EA",
   width: "device-width",
   initialScale: 1,
 };
@@ -36,12 +56,12 @@ export default function RootLayout({
   return (
     <html
       lang="es-AR"
-      className={`${jakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${anton.variable} ${instrumentSerif.variable} ${albertSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F6F7F4] text-[#14212B]">
+      <body className="min-h-full flex flex-col bg-[#F6F2EA] text-[#1F1C1A]">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[#14212B] focus:px-3.5 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:outline-none focus:ring-2 focus:ring-[#0E7490]"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-[#1F1C1A] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#FAF7F1]"
         >
           Ir al contenido principal
         </a>

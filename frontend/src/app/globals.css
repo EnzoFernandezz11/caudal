@@ -1,39 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #f6f7f4;
-  --bg-subtle: #eef0eb;
-  --bg-card: #ffffff;
-  --border-mineral: #e2e6df;
-  --border-strong: #cbd2c7;
-  --ink-primary: #14212b;
-  --ink-secondary: #52626d;
-  --ink-muted: #52626d;
-  --hydro-accent: #0e7490;
-  --risk-bajo: #059669;
-  --risk-bajo-soft: #ecfdf5;
-  --risk-precaucion: #d97706;
-  --risk-precaucion-soft: #fffbeb;
-  --risk-peligro: #dc2626;
-  --risk-peligro-soft: #fef2f2;
+  --bg-canvas: #f6f2ea;
+  --bg-sand: #ece6da;
+  --bg-sheet: #faf7f1;
+  --border-hairline: #ded7c9;
+  --river-trace: #e3dcd0;
+  --ink: #1f1c1a;
+  --ink-muted: #5c554e;
+  --status-bajo: #255c42;
+  --status-bajo-soft: #e6f0ea;
+  --status-precaucion: #9a5b0a;
+  --status-precaucion-soft: #fbf2e1;
+  --status-peligro: #b33a22;
+  --status-peligro-soft: #fcece8;
+  --status-sin-datos: #52504d;
+  --status-sin-datos-soft: #eae7e1;
+  --gps-blue: #1a73e8;
   color-scheme: light;
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
-  --color-subtle: var(--bg-subtle);
-  --color-card: var(--bg-card);
-  --color-mineral: var(--border-mineral);
-  --color-ink: var(--ink-primary);
-  --color-stone: var(--ink-secondary);
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --color-sand: var(--bg-sand);
+  --color-sheet: var(--bg-sheet);
+  --color-hairline: var(--border-hairline);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --font-display: var(--font-display), Impact, sans-serif;
+  --font-editorial: var(--font-editorial), Georgia, serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
   background-color: var(--bg-canvas);
-  color: var(--ink-primary);
+  color: var(--ink);
   scroll-behavior: smooth;
+  caret-color: var(--status-bajo);
 }
 
 @media (pointer: fine) {
@@ -44,52 +48,121 @@ html {
 
 body {
   background-color: var(--bg-canvas);
-  color: var(--ink-primary);
+  color: var(--ink);
   font-family: var(--font-sans);
-  -webkit-tap-highlight-color: rgba(14, 116, 144, 0.14);
+  caret-color: var(--status-bajo);
+  -webkit-tap-highlight-color: rgba(37, 92, 66, 0.14);
 }
 
 button,
 a {
   touch-action: manipulation;
+  text-underline-offset: 3px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--status-bajo);
+  outline-offset: 2px;
 }
 
 ::selection {
-  background-color: #cde7ed;
-  color: #14212b;
+  background-color: #e6f0ea;
+  color: #1f1c1a;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom subtle scrollbars matching mineral canvas */
+/* Custom subtle scrollbars matching warm granite canvas */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #c5ccc1 transparent;
+  scrollbar-color: #c7bfaf transparent;
 }
 
-/* MapLibre overrides for crisp daylight outdoor readability */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #c7bfaf;
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #9e9585;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Warm topographic paper treatment for Mapa mode */
+.map-warm-canvas .maplibregl-canvas {
+  filter: sepia(0.24) saturate(0.72) brightness(1.03) contrast(0.95);
+}
+
+/* MapLibre overrides for serene daylight paper feel */
 .maplibregl-ctrl-group {
-  border: 1px solid #e2e6df !important;
-  box-shadow: 0 2px 6px rgba(20, 33, 43, 0.08) !important;
-  border-radius: 8px !important;
+  border: 1px solid #ded7c9 !important;
+  background-color: #faf7f1 !important;
+  box-shadow: 0 2px 8px rgba(31, 28, 26, 0.08) !important;
+  border-radius: 9999px !important;
   overflow: hidden;
 }
 
+.maplibregl-ctrl-group button {
+  color: #1f1c1a !important;
+}
+
 .maplibregl-ctrl-attrib {
-  background-color: rgba(255, 255, 255, 0.88) !important;
-  color: #52626d !important;
+  background-color: rgba(250, 247, 241, 0.86) !important;
+  color: #5c554e !important;
   font-size: 10px !important;
+  border-radius: 9999px !important;
+}
+
+.maplibregl-ctrl-top-right {
+  top: 64px !important;
+  right: 8px !important;
+}
+
+@media (max-width: 1023px) {
+  .maplibregl-ctrl-bottom-right {
+    top: 64px !important;
+    left: 8px !important;
+    right: auto !important;
+    bottom: auto !important;
+  }
 }
 
 .maplibregl-popup-content {
-  border-radius: 10px !important;
-  border: 1px solid #e2e6df !important;
-  box-shadow: 0 8px 20px rgba(20, 33, 43, 0.12) !important;
-  padding: 10px 12px !important;
-  color: #14212b !important;
+  border-radius: 14px !important;
+  border: 1px solid #ded7c9 !important;
+  background-color: #faf7f1 !important;
+  box-shadow: 0 10px 24px rgba(31, 28, 26, 0.14) !important;
+  padding: 12px 14px !important;
+  color: #1f1c1a !important;
   font-family: var(--font-sans) !important;
+}
+
+.maplibregl-popup-tip {
+  border-top-color: #faf7f1 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

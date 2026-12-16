@@ -152,6 +152,7 @@ class RiverSummaryOut(BaseModel):
     checkpoints_count: int = 0
     checkpoint_names: list[str] = Field(default_factory=list)
     sources_status: list[SourceStatusItem] = Field(default_factory=list)
+    geometry: dict[str, Any] | None = None
     fetched_at: str
 
 
@@ -163,7 +164,6 @@ class RiverListOut(BaseModel):
 class RiverDetailOut(RiverSummaryOut):
     headwater: LocationRefOut | None = None
     balneario_ref: LocationRefOut | None = None
-    geometry: dict[str, Any] | None = None
     elevation_profile: list[ElevationPointOut] = Field(default_factory=list)
     checkpoints: list[CheckpointOut] = Field(default_factory=list)
     hazards: list[HazardOut] = Field(default_factory=list)

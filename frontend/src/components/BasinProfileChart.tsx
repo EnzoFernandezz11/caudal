@@ -11,8 +11,8 @@ interface BasinProfileChartProps {
 }
 
 const SVG_W = 640;
-const SVG_H = 220;
-const PAD = { top: 38, right: 28, bottom: 30, left: 50 };
+const SVG_H = 224;
+const PAD = { top: 40, right: 28, bottom: 32, left: 52 };
 const PLOT_W = SVG_W - PAD.left - PAD.right;
 const PLOT_H = SVG_H - PAD.top - PAD.bottom;
 
@@ -28,7 +28,8 @@ export default function BasinProfileChart({
 
     const maxKm = Math.max(
       profile[profile.length - 1].km,
-      river.length_km ?? 1
+      river.length_km ?? 0.1,
+      0.1
     );
     const elevations = profile.map((p) => p.elevation_m);
     const rawMin = Math.min(...elevations);
@@ -44,7 +45,9 @@ export default function BasinProfileChart({
       PAD.top + (1 - (elev - minElev) / elevRange) * PLOT_H;
 
     const linePoints = profile
-      .map((p) => `${fmtNum(xForKm(p.km), 1)},${fmtNum(yForElev(p.elevation_m), 1)}`)
+      .map(
+        (p) => `${fmtNum(xForKm(p.km), 1)},${fmtNum(yForElev(p.elevation_m), 1)}`
+      )
       .join(" ");
 
     const areaPath = [
@@ -85,8 +88,7 @@ export default function BasinProfileChart({
       return profile[0].elevation_m;
     };
 
-    // Stagger checkpoint pins horizontally if closer than 18px in X
-    const sortedCps = [...river.checkpoints]
+    const sortedCps = [...(river.checkpoints ?? [])]
       .map((cp, idx) => ({ cp, idx: idx + 1 }))
       .sort(
         (a, b) => (a.cp.km_downstream ?? 0) - (b.cp.km_downstream ?? 0)
@@ -105,7 +107,7 @@ export default function BasinProfileChart({
       return { cp, idx, trueX, pinX, y };
     });
 
-    const hazardCoords = river.hazards.map((hz) => {
+    const hazardCoords = (river.hazards ?? []).map((hz) => {
       const km = hz.km_downstream ?? 0;
       return {
         hz,
@@ -127,96 +129,96 @@ export default function BasinProfileChart({
     };
   }, [profile, river.checkpoints, river.hazards, river.length_km]);
 
-  const riskHex = RISK_META[river.risk_level]?.hex ?? "#0E7490";
-  const selectedCp = river.checkpoints.find(
+  const riskHex = RISK_META[river.risk_level]?.hex ?? "#255C42";
+  const selectedCp = (river.checkpoints ?? []).find(
     (c) => c.id === selectedCheckpointId
   );
 
+  const headwaterName = river.headwater?.name ?? "Naciente";
+  const headwaterElev = river.headwater?.elevation_m ?? 0;
+  const balnearioName = river.balneario_ref?.name ?? "Balneario";
+  const balnearioElev = river.balneario_ref?.elevation_m ?? 0;
+
   const traceStartElev = profile?.[0]?.elevation_m;
   const showsSeparateTraceStart =
-    traceStartElev != null &&
-    Math.abs(traceStartElev - river.headwater.elevation_m) >= 5;
+    traceStartElev != null && Math.abs(traceStartElev - headwaterElev) >= 5;
 
   return (
     <section
       aria-labelledby="basin-profile-heading"
-      className="rounded-xl border border-[#E2E6DF] bg-white p-4"
+      className="border-t border-[#DED7C9] pt-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2
+          <h3
             id="basin-profile-heading"
-            className="text-sm font-bold text-[#14212B]"
+            className="text-sm font-semibold text-[#1F1C1A]"
           >
             Perfil de cuenca y desnivel
-          </h2>
-          <p className="mt-0.5 text-xs text-[#52626D]">
+          </h3>
+          <p className="mt-0.5 text-xs text-[#5C554E]">
             {showsSeparateTraceStart ? (
               <>
                 Traza desde{" "}
-                <span className="font-mono font-semibold text-[#14212B] tabular-nums">
+                <span className="font-mono font-semibold text-[#1F1C1A] tabular-nums">
                   {fmtNum(traceStartElev, 0)} m
                 </span>{" "}
-                (naciente {river.headwater.name}:{" "}
-                {fmtNum(river.headwater.elevation_m, 0)} m) hasta{" "}
-                <span className="font-medium text-[#14212B]">
-                  {river.balneario_ref.name}
+                (naciente {headwaterName}: {fmtNum(headwaterElev, 0)} m) hasta{" "}
+                <span className="font-medium text-[#1F1C1A]">
+                  {balnearioName}
                 </span>{" "}
-                ({fmtNum(river.balneario_ref.elevation_m, 0)} m)
+                ({fmtNum(balnearioElev, 0)} m)
               </>
             ) : (
               <>
                 De{" "}
-                <span className="font-medium text-[#14212B]">
-                  {river.headwater.name}
+                <span className="font-medium text-[#1F1C1A]">
+                  {headwaterName}
                 </span>{" "}
-                ({fmtNum(river.headwater.elevation_m, 0)} m) a{" "}
-                <span className="font-medium text-[#14212B]">
-                  {river.balneario_ref.name}
+                ({fmtNum(headwaterElev, 0)} m) a{" "}
+                <span className="font-medium text-[#1F1C1A]">
+                  {balnearioName}
                 </span>{" "}
-                ({fmtNum(river.balneario_ref.elevation_m, 0)} m)
+                ({fmtNum(balnearioElev, 0)} m)
               </>
             )}
           </p>
         </div>
 
-        {/* Upper basin 3h/12h rain + total drop callout */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] px-2.5 py-1 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[#5C554E]">
+          <span className="inline-flex items-center gap-1.5">
             <CloudRain
-              className="h-3.5 w-3.5 text-[#0369A1]"
+              className="h-3.5 w-3.5 text-[#255C42]"
               aria-hidden="true"
             />
-            <span className="font-medium text-[#0C4A6E]">Cuenca alta:</span>
-            <span className="font-mono font-semibold text-[#0369A1] tabular-nums">
+            <span>Cuenca alta:</span>
+            <span className="font-mono font-semibold text-[#1F1C1A] tabular-nums">
               {fmtNum(river.rain_upper_3h_mm)} mm/3h
             </span>
-            <span className="text-[#52626D]">·</span>
-            <span className="font-mono text-[#0C4A6E] tabular-nums">
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">
               {fmtNum(river.rain_upper_12h_mm)} mm/12h
             </span>
-          </div>
-          <div className="inline-flex items-center gap-1 rounded-lg border border-[#E2E6DF] bg-[#F6F7F4] px-2.5 py-1 text-xs">
+          </span>
+          <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#1F1C1A] tabular-nums">
             <TrendingDown
-              className="h-3.5 w-3.5 text-[#52626D]"
+              className="h-3.5 w-3.5 text-[#5C554E]"
               aria-hidden="true"
             />
-            <span className="font-mono font-semibold text-[#14212B] tabular-nums">
-              −{fmtNum(river.elevation_drop_m, 0)} m
-            </span>
-          </div>
+            −{fmtNum(river.elevation_drop_m, 0)} m
+          </span>
         </div>
       </div>
 
       {!chart ? (
-        <div className="mt-3 rounded-lg border border-dashed border-[#E2E6DF] bg-[#F6F7F4] p-6 text-center text-xs text-[#52626D]">
+        <p className="mt-3 py-4 text-center text-xs text-[#5C554E]">
           Sin datos de perfil altimétrico para este cauce.
-        </div>
+        </p>
       ) : (
         <div className="mt-3">
           <svg
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-            className="h-auto w-full select-none"
+            className="h-auto w-full select-none rounded-xl bg-[#F6F2EA] p-1"
             role="img"
             aria-label={`Perfil topográfico del ${river.name}: desnivel de ${fmtNum(
               river.elevation_drop_m,
@@ -231,12 +233,11 @@ export default function BasinProfileChart({
                 x2="0"
                 y2="1"
               >
-                <stop offset="0%" stopColor={riskHex} stopOpacity="0.18" />
-                <stop offset="100%" stopColor="#F6F7F4" stopOpacity="0.05" />
+                <stop offset="0%" stopColor={riskHex} stopOpacity="0.2" />
+                <stop offset="100%" stopColor="#F6F2EA" stopOpacity="0.04" />
               </linearGradient>
             </defs>
 
-            {/* Horizontal elevation gridlines */}
             {chart.elevTicks.map((tick) => {
               const y = chart.yForElev(tick);
               return (
@@ -246,15 +247,15 @@ export default function BasinProfileChart({
                     y1={y}
                     x2={SVG_W - PAD.right}
                     y2={y}
-                    stroke="#E2E6DF"
+                    stroke="#DED7C9"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
                   <text
                     x={PAD.left - 8}
-                    y={y + 3.5}
+                    y={y + 4}
                     textAnchor="end"
-                    className="fill-[#52626D] font-mono text-[10px]"
+                    className="fill-[#5C554E] font-mono text-[11px]"
                   >
                     {tick}m
                   </text>
@@ -262,7 +263,6 @@ export default function BasinProfileChart({
               );
             })}
 
-            {/* Area & slope curve */}
             <path
               d={chart.areaPath}
               fill={`url(#basin-fill-${river.slug})`}
@@ -276,39 +276,36 @@ export default function BasinProfileChart({
               points={chart.linePoints}
             />
 
-            {/* Headwater rain callout pill inside viewBox */}
             <g transform={`translate(${PAD.left}, 8)`}>
               <rect
                 x="0"
                 y="0"
-                width="156"
-                height="20"
-                rx="4"
-                fill="#14212B"
+                width="164"
+                height="22"
+                rx="11"
+                fill="#1F1C1A"
               />
               <text
-                x="8"
-                y="13.5"
-                className="fill-white font-mono text-[9.5px] font-semibold"
+                x="11"
+                y="14.5"
+                className="fill-[#FAF7F1] font-mono text-[11px] font-medium"
               >
-                {`▲ Naciente · ${fmtNum(river.rain_upper_3h_mm)} mm/3h`}
+                {`Naciente · ${fmtNum(river.rain_upper_3h_mm)} mm/3h`}
               </text>
             </g>
 
-            {/* Hazard ticks */}
             {chart.hazardCoords.map(({ hz, x, y }) => (
               <g key={hz.id} transform={`translate(${x}, ${y})`}>
                 <title>{`${hz.label} (km ${fmtNum(hz.km_downstream)})`}</title>
                 <polygon
                   points="0,-9 -4.5,-1 4.5,-1"
-                  fill="#B45309"
-                  stroke="#FFFFFF"
+                  fill="#B33A22"
+                  stroke="#FAF7F1"
                   strokeWidth="1"
                 />
               </g>
             ))}
 
-            {/* Clickable checkpoint pins with 44px touch target & focus-visible ring */}
             {chart.checkpointCoords.map(({ cp, idx, trueX, pinX, y }) => {
               const isSelected = cp.id === selectedCheckpointId;
               return (
@@ -318,7 +315,7 @@ export default function BasinProfileChart({
                     y1={y}
                     x2={trueX}
                     y2={PAD.top + PLOT_H}
-                    stroke={isSelected ? "#0E7490" : "#CBD2C7"}
+                    stroke={isSelected ? "#255C42" : "#DED7C9"}
                     strokeWidth={isSelected ? "1.5" : "1"}
                     strokeDasharray="2 2"
                   />
@@ -328,7 +325,7 @@ export default function BasinProfileChart({
                       y1={y}
                       x2={pinX}
                       y2={y}
-                      stroke="#52626D"
+                      stroke="#5C554E"
                       strokeWidth="1"
                     />
                   )}
@@ -353,23 +350,23 @@ export default function BasinProfileChart({
                     )} · ${fmtNum(cp.elevation_m, 0)} m`}</title>
                     <circle r={22} fill="transparent" />
                     <circle
-                      r={13}
+                      r={14}
                       fill="none"
-                      stroke="#0E7490"
+                      stroke="#255C42"
                       strokeWidth="2.5"
                       className="cp-focus-ring opacity-0 transition-opacity"
                     />
                     <circle
-                      r={isSelected ? 10 : 8}
-                      fill={isSelected ? "#0E7490" : "#FFFFFF"}
-                      stroke="#14212B"
+                      r={isSelected ? 11 : 9}
+                      fill={isSelected ? "#1F1C1A" : "#FAF7F1"}
+                      stroke="#1F1C1A"
                       strokeWidth={isSelected ? "2" : "1.5"}
                     />
                     <text
                       y="3.5"
                       textAnchor="middle"
-                      className={`font-mono text-[9.5px] font-bold ${
-                        isSelected ? "fill-white" : "fill-[#14212B]"
+                      className={`font-mono text-[11px] font-semibold ${
+                        isSelected ? "fill-[#FAF7F1]" : "fill-[#1F1C1A]"
                       }`}
                     >
                       {idx}
@@ -379,24 +376,23 @@ export default function BasinProfileChart({
               );
             })}
 
-            {/* Distance X axis */}
             <line
               x1={PAD.left}
               y1={PAD.top + PLOT_H}
               x2={SVG_W - PAD.right}
               y2={PAD.top + PLOT_H}
-              stroke="#CBD2C7"
+              stroke="#DED7C9"
               strokeWidth="1"
             />
             {chart.kmTicks.map((km) => {
               const x = chart.xForKm(km);
               return (
                 <g key={km} transform={`translate(${x}, ${PAD.top + PLOT_H})`}>
-                  <line y1="0" y2="4" stroke="#CBD2C7" strokeWidth="1" />
+                  <line y1="0" y2="4" stroke="#DED7C9" strokeWidth="1" />
                   <text
-                    y="16"
+                    y="17"
                     textAnchor="middle"
-                    className="fill-[#52626D] font-mono text-[10px]"
+                    className="fill-[#5C554E] font-mono text-[11px]"
                   >
                     {km} km
                   </text>
@@ -405,25 +401,23 @@ export default function BasinProfileChart({
             })}
           </svg>
 
-          {/* Legend & selected summary */}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF0EB] pt-2.5 text-[11px] text-[#52626D]">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C554E]">
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-full border border-[#14212B] bg-white" />
-                Balneario (tocá para ver)
+                <span className="inline-block h-2.5 w-2.5 rounded-full border border-[#1F1C1A] bg-[#FAF7F1]" />
+                Balneario (tocá para centrar)
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span
-                  className="inline-block h-0 w-0 border-x-4 border-b-[7px] border-x-transparent border-b-[#B45309]"
+                  className="inline-block h-0 w-0 border-x-4 border-b-[7px] border-x-transparent border-b-[#B33A22]"
                   aria-hidden="true"
                 />
                 Peligro del cauce
               </span>
             </div>
             {selectedCp && (
-              <span className="font-mono text-[11px] font-semibold text-[#0E7490] tabular-nums">
-                Seleccionado: {selectedCp.name} (km{" "}
-                {fmtNum(selectedCp.km_downstream)})
+              <span className="font-mono text-[11px] font-semibold text-[#255C42] tabular-nums">
+                {selectedCp.name} (km {fmtNum(selectedCp.km_downstream)})
               </span>
             )}
           </div>

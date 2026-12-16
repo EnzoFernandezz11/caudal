@@ -11,7 +11,7 @@ interface ReportItemProps {
   report: Report;
   isConfirmed: boolean;
   isConfirming: boolean;
-  onConfirm: (reportId: string) => void;
+  onConfirm: (reportId: number) => void;
   compactLabel?: boolean;
 }
 
@@ -22,23 +22,36 @@ export default function ReportItem({
   onConfirm,
   compactLabel = false,
 }: ReportItemProps) {
-  const rMeta = REPORT_TYPE_META[report.report_type];
+  const rMeta = REPORT_TYPE_META[report.report_type] ?? {
+    label: report.report_type,
+    badgeClass: "bg-[#EAE7E1] text-[#52504D] border-[#D4CFC5]",
+    dotHex: "#52504D",
+  };
+
+  const confirmAriaLabel = isConfirmed
+    ? `Aviso confirmado, ${report.confirmations} confirmaciones`
+    : `Confirmar aviso (+1), actualmente ${report.confirmations} confirmaciones`;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E2E6DF] bg-[#F6F7F4] px-2.5 py-1.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DED7C9] pt-2.5 text-xs first:border-t-0 first:pt-0">
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${rMeta.badgeClass}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${rMeta.badgeClass}`}
           >
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: rMeta.dotHex }}
+              aria-hidden="true"
+            />
             {rMeta.label}
           </span>
-          <span className="text-[11px] text-[#52626D]">
+          <span className="text-[11px] text-[#5C554E]">
             {formatRelativeTime(report.created_at)}
           </span>
         </div>
         {report.note && (
-          <p className="mt-1 break-words text-xs text-[#14212B]">
+          <p className="mt-1 break-words text-xs leading-snug text-[#1F1C1A]">
             {report.note}
           </p>
         )}
@@ -48,10 +61,11 @@ export default function ReportItem({
         type="button"
         disabled={isConfirming || isConfirmed}
         onClick={() => onConfirm(report.id)}
-        className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7490] ${
+        aria-label={compactLabel ? confirmAriaLabel : undefined}
+        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-sans text-[11px] font-semibold tabular-nums transition-colors ${
           isConfirmed
-            ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] cursor-default"
-            : "border-[#E2E6DF] bg-white text-[#14212B] hover:border-[#14212B] cursor-pointer disabled:opacity-60"
+            ? "border-[#BFD4C7] bg-[#E6F0EA] text-[#255C42] cursor-default"
+            : "border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] hover:border-[#1F1C1A] cursor-pointer disabled:opacity-60"
         }`}
       >
         {isConfirmed ? (

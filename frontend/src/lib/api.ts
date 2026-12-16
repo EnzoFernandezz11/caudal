@@ -57,7 +57,7 @@ export interface RiversResponse {
 }
 
 export interface Report {
-  id: string;
+  id: number;
   river_slug: string;
   checkpoint_id: string;
   report_type: ReportType;
@@ -107,7 +107,7 @@ export interface Checkpoint {
   km_downstream: number | null;
   elevation_m: number | null;
   has_lifeguard: boolean;
-  cell_signal: boolean | string;
+  cell_signal: boolean | string | null;
   permanent_hazards: string[];
   safety_note: string | null;
   active_reports: Report[];
@@ -121,7 +121,7 @@ export interface Hazard {
   lon: number;
   km_downstream: number | null;
   source: string;
-  severity: string;
+  severity: string | null;
   description: string | null;
 }
 
@@ -214,11 +214,18 @@ export function createReport(payload: CreateReportPayload): Promise<Report> {
   });
 }
 
-export function confirmReport(reportId: string): Promise<Report> {
+export function confirmReport(reportId: number): Promise<Report> {
   return apiFetch<Report>(
-    `/api/v1/reports/${encodeURIComponent(reportId)}/confirm`,
+    `/api/v1/reports/${encodeURIComponent(String(reportId))}/confirm`,
     { method: "POST" }
   );
+}
+
+export function normalizeText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "");
 }
 
 export function fmtNum(v: number | null | undefined, digits = 1): string {
@@ -227,8 +234,11 @@ export function fmtNum(v: number | null | undefined, digits = 1): string {
 
 export function formatFloodEtaWindow(eta: FloodEta): string | null {
   if (eta.min_hours == null || eta.max_hours == null) return null;
-  // Avoid duplicating window if backend message already states hours
-  if (/\d+\s*[–-]\s*\d+\s*h|horas?|ventana/i.test(eta.message)) {
+  if (
+    /\d+(?:[.,]\d+)?\s*(?:[–-]|a)\s*\d+(?:[.,]\d+)?\s*(?:h|horas?)|horas?|ventana/i.test(
+      eta.message
+    )
+  ) {
     return null;
   }
   return `${fmtNum(eta.min_hours, 1)}–${fmtNum(eta.max_hours, 1)} h`;
@@ -239,45 +249,63 @@ export const RISK_META: Record<
   {
     label: string;
     hex: string;
-    textClass: string;
-    bgSoftClass: string;
-    borderClass: string;
     pillClass: string;
   }
 > = {
   bajo: {
-    label: "Bajo",
-    hex: "#059669",
-    textClass: "text-[#059669]",
-    bgSoftClass: "bg-[#ECFDF5]",
-    borderClass: "border-[#A7F3D0]",
-    pillClass: "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]",
+    label: "Tranquilo",
+    hex: "#255C42",
+    pillClass: "bg-[#E6F0EA] text-[#255C42] border-[#BFD4C7]",
   },
   precaucion: {
     label: "Precaución",
-    hex: "#D97706",
-    textClass: "text-[#B45309]",
-    bgSoftClass: "bg-[#FFFBEB]",
-    borderClass: "border-[#FDE68A]",
-    pillClass: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
+    hex: "#9A5B0A",
+    pillClass: "bg-[#FBF2E1] text-[#9A5B0A] border-[#E6CE9E]",
   },
   peligro: {
-    label: "Peligro",
-    hex: "#DC2626",
-    textClass: "text-[#DC2626]",
-    bgSoftClass: "bg-[#FEF2F2]",
-    borderClass: "border-[#FECACA]",
-    pillClass: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
+    label: "Alerta crecida",
+    hex: "#B33A22",
+    pillClass: "bg-[#FCECE8] text-[#B33A22] border-[#E9C0B7]",
   },
   sin_datos: {
-    label: "Sin datos en vivo",
-    hex: "#475569",
-    textClass: "text-[#475569]",
-    bgSoftClass: "bg-[#F1F5F9]",
-    borderClass: "border-[#CBD5E1]",
-    pillClass: "bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]",
+    label: "Sin datos",
+    hex: "#52504D",
+    pillClass: "bg-[#EAE7E1] text-[#52504D] border-[#D4CFC5]",
   },
 };
+
+export function buildHumanSummary(river: RiverSummary): string {
+  if (river.risk_level === "peligro") {
+    return "alerta de crecida en camino, no bajar al cauce";
+  }
+  if (river.risk_level === "precaucion") {
+    if (river.flood_eta?.active) {
+      return "baja agua desde la sierra, no alejarse de la orilla";
+    }
+    if (
+      (river.rain_upper_3h_mm ?? 0) >= 2 ||
+      (river.rain_upper_12h_mm ?? 0) >= 8
+    ) {
+      return "llovió arriba en las sierras, conviene vigilar el río";
+    }
+    return "cauce con movimiento hoy, mirar la orilla antes de entrar";
+  }
+  if (river.risk_level === "sin_datos") {
+    return "sin datos en vivo ahora, no asumir cauce seguro";
+  }
+
+  const wCode = river.balneario_weather_code;
+  const localRain = wCode != null && wCode >= 51 && wCode <= 99;
+  const overcast =
+    wCode != null && (wCode === 2 || wCode === 3 || wCode === 45 || wCode === 48);
+  const slightUpperRain =
+    (river.rain_upper_3h_mm ?? 0) > 0.5 || (river.rain_upper_12h_mm ?? 0) > 2;
+
+  if (localRain || overcast || slightUpperRain) {
+    return "cauce tranquilo, algo nublado en el valle";
+  }
+  return "agua clara hoy, sin lluvias en las sierras";
+}
 
 export const REPORT_TYPE_META: Record<
   ReportType,
@@ -289,28 +317,28 @@ export const REPORT_TYPE_META: Record<
 > = {
   agua_turbia: {
     label: "Agua turbia / creciendo",
-    badgeClass: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-    dotHex: "#D97706",
+    badgeClass: "bg-[#FBF2E1] text-[#9A5B0A] border-[#E6CE9E]",
+    dotHex: "#9A5B0A",
   },
   vado_cortado: {
     label: "Vado cortado",
-    badgeClass: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
-    dotHex: "#DC2626",
+    badgeClass: "bg-[#FCECE8] text-[#B33A22] border-[#E9C0B7]",
+    dotHex: "#B33A22",
   },
   corriente_fuerte: {
     label: "Corriente fuerte",
-    badgeClass: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
-    dotHex: "#DC2626",
+    badgeClass: "bg-[#FCECE8] text-[#B33A22] border-[#E9C0B7]",
+    dotHex: "#B33A22",
   },
   guardavidas: {
     label: "Hay guardavidas",
-    badgeClass: "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]",
-    dotHex: "#2563EB",
+    badgeClass: "bg-[#E6F0EA] text-[#255C42] border-[#BFD4C7]",
+    dotHex: "#255C42",
   },
   tranquilo: {
     label: "Tranquilo / agua clara",
-    badgeClass: "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]",
-    dotHex: "#059669",
+    badgeClass: "bg-[#E6F0EA] text-[#255C42] border-[#BFD4C7]",
+    dotHex: "#255C42",
   },
 };
 
@@ -320,19 +348,19 @@ export const HAZARD_TYPE_META: Record<
 > = {
   weir: {
     label: "Azud / resalto",
-    colorClass: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
+    colorClass: "bg-[#FBF2E1] text-[#9A5B0A] border-[#E6CE9E]",
   },
   ford: {
     label: "Vado inundable",
-    colorClass: "bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]",
+    colorClass: "bg-[#FCECE8] text-[#B33A22] border-[#E9C0B7]",
   },
   steep_drop: {
     label: "Quiebre de pendiente",
-    colorClass: "bg-[#EEF0EB] text-[#14212B] border-[#CBD2C7]",
+    colorClass: "bg-[#ECE6DA] text-[#1F1C1A] border-[#DED7C9]",
   },
   confluence: {
     label: "Confluencia",
-    colorClass: "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]",
+    colorClass: "bg-[#E6F0EA] text-[#255C42] border-[#BFD4C7]",
   },
 };
 
@@ -368,39 +396,78 @@ export function formatRelativeTime(iso: string | null | undefined): string {
   return `hace ${diffD} d`;
 }
 
+export function parseHourlyTimestampMs(iso: string | null | undefined): number {
+  if (!iso) return Number.NaN;
+  const trimmed = iso.trim();
+  const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+  const normalized = hasOffset ? trimmed : `${trimmed}-03:00`;
+  return new Date(normalized).getTime();
+}
+
 export function formatClockTime(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "—";
+  const ms = parseHourlyTimestampMs(iso);
+  if (Number.isNaN(ms)) return "—";
   return new Intl.DateTimeFormat("es-AR", {
     hour: "2-digit",
     minute: "2-digit",
-  }).format(parsed);
+    timeZone: "America/Argentina/Cordoba",
+  }).format(new Date(ms));
 }
 
-export function formatCellSignal(signal: boolean | string): {
+export function formatCellSignal(
+  signal: boolean | string | null | undefined
+): {
   ok: boolean;
   label: string;
 } {
+  if (signal === null || signal === undefined) {
+    return { ok: false, label: "Sin dato" };
+  }
   if (typeof signal === "boolean") {
     return signal
       ? { ok: true, label: "Con señal" }
       : { ok: false, label: "Sin señal" };
   }
-  const normalized = signal.toLowerCase();
+  const normalized = signal.trim().toLowerCase();
+  if (!normalized) {
+    return { ok: false, label: "Sin dato" };
+  }
   if (
     normalized === "none" ||
     normalized === "sin_senal" ||
+    normalized === "sin señal" ||
     normalized === "no" ||
     normalized === "false"
   ) {
     return { ok: false, label: "Sin señal" };
   }
-  if (normalized === "weak" || normalized === "debil") {
-    return { ok: true, label: "Señal débil" };
+  if (
+    normalized === "baja" ||
+    normalized === "low" ||
+    normalized === "weak" ||
+    normalized === "debil" ||
+    normalized === "débil"
+  ) {
+    return { ok: false, label: "Señal baja" };
   }
-  return { ok: true, label: signal === "good" ? "Señal OK" : signal };
+  if (
+    normalized === "media" ||
+    normalized === "medium" ||
+    normalized === "regular"
+  ) {
+    return { ok: true, label: "Señal media" };
+  }
+  if (
+    normalized === "alta" ||
+    normalized === "high" ||
+    normalized === "good" ||
+    normalized === "buena" ||
+    normalized === "ok"
+  ) {
+    return { ok: true, label: "Señal alta" };
+  }
+  return { ok: true, label: signal };
 }
 
 export const SAFETY_NOTICE =
-  "Datos orientativos en tiempo real. En las sierras una creciente puede llegar sin lluvia local. Respetá siempre guardavidas, Defensa Civil y cartelería.";
+  "Datos orientativos. En las sierras una creciente puede llegar sin lluvia local; respetá guardavidas y cartelería.";
