@@ -8,18 +8,18 @@ import {
   ArrowLeft,
   ChevronDown,
   ChevronUp,
-  Clock,
-  CloudRain,
   LocateFixed,
   Plus,
   RefreshCw,
-  Sun,
   X,
 } from "lucide-react";
 import BasinProfileChart from "@/components/BasinProfileChart";
 import ReportItem from "@/components/ReportItem";
 import ReportModal from "@/components/ReportModal";
-import RiverMap, { type BasemapKind } from "@/components/RiverMap";
+import RiverMap, {
+  type BasemapKind,
+  type MapFocusPoint,
+} from "@/components/RiverMap";
 import RiverRouteTimeline from "@/components/RiverRouteTimeline";
 import {
   ApiError,
@@ -27,8 +27,6 @@ import {
   confirmReport,
   fmtNum,
   formatCellSignal,
-  formatClockTime,
-  formatFloodEtaWindow,
   formatRelativeTime,
   getRiverDetail,
   normalizeText,
@@ -37,6 +35,7 @@ import {
   SAFETY_NOTICE,
   weatherCodeToLabel,
   type Report,
+  type RiskLevel,
   type RiverDetail,
 } from "@/lib/api";
 import {
@@ -52,6 +51,20 @@ import {
 const DETAIL_ERROR_MSG =
   "No pudimos cargar los datos de este río. Verificá tu conexión o volvé a elegir río.";
 
+type DrawerTab = "lluvia" | "recorrido";
+
+const STEP_LEVELS: Array<{
+  level: Exclude<RiskLevel, "sin_datos">;
+  label: string;
+  hex: string;
+}> = [
+  { level: "bajo", label: "Tranquilo", hex: "#255C42" },
+  { level: "precaucion", label: "Precaución", hex: "#C97A10" },
+  { level: "peligro", label: "Alerta crecida", hex: "#C63622" },
+];
+
+const BLOCK_LABELS = ["-3 h", "-2 h", "-1 h", "Ahora", "+1 h", "+2 h"];
+
 function sourcePillClass(status: string): string {
   if (status === "live") {
     return "border-[#BFD4C7] bg-[#E6F0EA] text-[#255C42]";
@@ -66,6 +79,29 @@ function sourceStatusText(status: string): string {
   if (status === "live") return "En línea";
   if (status === "stale") return "Demorado";
   return "No disponible";
+}
+
+function friendlySkyLabel(code: number | null | undefined): string {
+  if (code === 0) return "Sol";
+  return weatherCodeToLabel(code);
+}
+
+function sensorTrendText(delta3h: number): string {
+  if (delta3h >= 0.15) return "subiendo rápido";
+  if (delta3h >= 0.04) return "subiendo despacio";
+  if (delta3h <= -0.05) return "bajando";
+  return "nivel estable";
+}
+
+function formatHourShort(iso: string): string {
+  const ms = parseHourlyTimestampMs(iso);
+  if (Number.isNaN(ms)) return "—";
+  const hh = new Intl.DateTimeFormat("es-AR", {
+    hour: "2-digit",
+    hour12: false,
+    timeZone: "America/Argentina/Cordoba",
+  }).format(new Date(ms));
+  return `${hh} h`;
 }
 
 function DetailLoadingView() {
@@ -104,11 +140,15 @@ function RiverDetailContent() {
   >(null);
   const [zoomTrigger, setZoomTrigger] = useState(0);
   const [recenterTrigger, setRecenterTrigger] = useState(0);
+  const [corridorTrigger, setCorridorTrigger] = useState(0);
+  const [focusPoint, setFocusPoint] = useState<MapFocusPoint | null>(null);
 
   const [techOpen, setTechOpen] = useState(false);
-  const [showBreakdown, setShowBreakdown] = useState(false);
+  const [activeTab, setActiveTab] = useState<DrawerTab>("lluvia");
   const techDrawerRef = useRef<HTMLElement | null>(null);
   const techPrevFocusRef = useRef<HTMLElement | null>(null);
+  const tabLluviaRef = useRef<HTMLButtonElement | null>(null);
+  const tabRecorridoRef = useRef<HTMLButtonElement | null>(null);
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reportModalCheckpointId, setReportModalCheckpointId] = useState<
@@ -177,7 +217,7 @@ function RiverDetailContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
-  // Focus trap, initial focus, Escape close, and focus restoration for "Datos técnicos" drawer
+  // Strict focus trap, initial focus, Escape close, and focus restoration for info drawer
   useEffect(() => {
     if (!techOpen) return;
     techPrevFocusRef.current = document.activeElement as HTMLElement | null;
@@ -187,7 +227,7 @@ function RiverDetailContent() {
       if (!drawerEl) return [];
       return Array.from(
         drawerEl.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), a[href], select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          'button:not([disabled]), a[href], summary, select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )
       );
     };
@@ -207,6 +247,11 @@ function RiverDetailContent() {
 
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
+      if (!drawerEl || !drawerEl.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+        return;
+      }
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
@@ -271,6 +316,21 @@ function RiverDetailContent() {
     }
   };
 
+  const handleFocusHazardPoint = (point: {
+    lat: number;
+    lon: number;
+    hazardId?: string;
+  }) => {
+    setTechOpen(false);
+    setFocusPoint((prev) => ({
+      lat: point.lat,
+      lon: point.lon,
+      zoom: 15.4,
+      hazardId: point.hazardId,
+      trigger: (prev?.trigger ?? 0) + 1,
+    }));
+  };
+
   const handleRecenterGps = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setFeedbackNotice("Tu navegador no permite usar ubicación.");
@@ -289,7 +349,9 @@ function RiverDetailContent() {
           const distKm = distanceToRiverKm(river, coords);
           if (distKm > NEARBY_THRESHOLD_KM) {
             setFeedbackNotice(
-              `Estás a ${Math.round(distKm)} km de este río; mantenemos el mapa en el tramo.`
+              `Estás a ${Math.round(
+                distKm
+              )} km de este río; mantenemos el mapa en el tramo.`
             );
           } else {
             const nextCorridor = computeLocalCorridor(river, coords, null);
@@ -376,6 +438,14 @@ function RiverDetailContent() {
     );
   }, [river, selectedCheckpointId]);
 
+  const checkpointNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const cp of river?.checkpoints ?? []) {
+      map.set(cp.id, cp.name);
+    }
+    return map;
+  }, [river]);
+
   const spotDistanceKm = useMemo(() => {
     if (!selectedCheckpoint || !userCoords) return null;
     const d = haversineKm(userCoords, {
@@ -385,41 +455,68 @@ function RiverDetailContent() {
     return d <= 200 ? Math.max(1, Math.round(d)) : null;
   }, [selectedCheckpoint, userCoords]);
 
-  const spotReports = useMemo(() => {
-    if (!river) return [];
+  const spotReportsInfo = useMemo(() => {
+    if (!river) return { reports: [] as Report[], isFallback: false };
     const cpReports = selectedCheckpoint?.active_reports ?? [];
-    if (cpReports.length > 0) return cpReports.slice(0, 2);
-    return (river.active_reports ?? []).slice(0, 2);
+    if (cpReports.length > 0) {
+      return { reports: cpReports.slice(0, 2), isFallback: false };
+    }
+    const riverReports = (river.active_reports ?? []).slice(0, 2);
+    return { reports: riverReports, isFallback: riverReports.length > 0 };
   }, [river, selectedCheckpoint]);
 
   const riskMeta = river
     ? RISK_META[river.risk_level] ?? RISK_META.sin_datos
     : null;
 
-  const hourlyBars = useMemo(() => {
-    const raw = (river?.hourly_rain_upper ?? []).slice(-24);
+  // Summarize hourly_rain_upper into 6 readable blocks; use real clock hours if upper-basin source is not live
+  const sixRainBlocks = useMemo(() => {
+    const raw = river?.hourly_rain_upper ?? [];
     if (raw.length === 0) return [];
-    const refMs = fetchedAtMs;
-    const maxMm = Math.max(1, ...raw.map((h) => h.mm));
-    return raw.map((slot) => {
+
+    const rainSource = (river?.sources_status ?? []).find((s) =>
+      /cuenca|open-meteo/i.test(s.name)
+    );
+    const rainSourceLive = !rainSource || rainSource.status === "live";
+
+    const past: typeof raw = [];
+    const future: typeof raw = [];
+    for (const slot of raw) {
       const tMs = parseHourlyTimestampMs(slot.time);
-      const isForecast = refMs > 0 && !Number.isNaN(tMs) && tMs > refMs;
-      const pct = Math.max(
-        slot.mm > 0 ? 14 : 5,
-        Math.round((slot.mm / maxMm) * 100)
-      );
-      return { slot, isForecast, pct };
+      if (fetchedAtMs > 0 && !Number.isNaN(tMs) && tMs > fetchedAtMs) {
+        future.push(slot);
+      } else {
+        past.push(slot);
+      }
+    }
+
+    let picked: typeof raw;
+    if (past.length >= 4 && future.length >= 2) {
+      picked = [...past.slice(-4), ...future.slice(0, 2)];
+    } else {
+      picked = raw.slice(-6);
+    }
+
+    return picked.map((slot, idx) => {
+      const mm = slot.mm ?? 0;
+      const level = mm >= 5 ? "Fuerte" : mm >= 0.5 ? "Suave" : "Seco";
+      const barColor =
+        mm >= 5 ? "#C63622" : mm >= 0.5 ? "#C97A10" : "#DED7C9";
+      const barHeightClass =
+        mm >= 5 ? "h-9" : mm >= 0.5 ? "h-5" : "h-2";
+      const offsetIdx = BLOCK_LABELS.length - picked.length + idx;
+      const timeLabel = rainSourceLive
+        ? BLOCK_LABELS[offsetIdx] ?? formatHourShort(slot.time)
+        : formatHourShort(slot.time);
+      return {
+        key: `${slot.time}-${idx}`,
+        timeLabel,
+        level,
+        barColor,
+        barHeightClass,
+      };
     });
   }, [river, fetchedAtMs]);
-
-  const maxHourlyMm = useMemo(() => {
-    if (hourlyBars.length === 0) return 0;
-    return Math.max(...hourlyBars.map((b) => b.slot.mm));
-  }, [hourlyBars]);
-
-  const etaWindow = river?.flood_eta?.active
-    ? formatFloodEtaWindow(river.flood_eta)
-    : null;
 
   if (loading && !river) {
     return <DetailLoadingView />;
@@ -463,8 +560,6 @@ function RiverDetailContent() {
   const spotSubtitleParts: string[] = [];
   if (spotDistanceKm !== null) {
     spotSubtitleParts.push(`A ${spotDistanceKm} km`);
-  } else if (selectedCheckpoint?.km_downstream != null) {
-    spotSubtitleParts.push(`km ${fmtNum(selectedCheckpoint.km_downstream)}`);
   }
   if (selectedCheckpoint) {
     spotSubtitleParts.push(
@@ -483,214 +578,305 @@ function RiverDetailContent() {
         )}.`
       : buildHumanSummary(river));
 
-  const headwaterName = river.headwater?.name ?? "Naciente";
-  const headwaterElev = river.headwater?.elevation_m ?? 0;
-  const balnearioName = river.balneario_ref?.name ?? "Balneario";
+  const headwaterName = river.headwater?.name ?? "la sierra";
+  const rain3h = river.rain_upper_3h_mm ?? 0;
+  const rain12h = river.rain_upper_12h_mm ?? 0;
+  const isHeavyRain = rain12h >= 15 || rain3h >= 5;
+  const isSoftRain = !isHeavyRain && (rain12h >= 2 || rain3h >= 0.5);
+
+  const etaPlainSentence = river.flood_eta?.active
+    ? river.flood_eta.min_hours != null && river.flood_eta.max_hours != null
+      ? `Si bajara agua desde la sierra, podría llegar en ${fmtNum(
+          river.flood_eta.min_hours,
+          1
+        )} a ${fmtNum(
+          river.flood_eta.max_hours,
+          1
+        )} horas. Alejate de la orilla.`
+      : "Si bajara agua desde la sierra, podría llegar en las próximas horas. Alejate de la orilla."
+    : null;
+
+  const upperRainPhrase = isHeavyRain
+    ? river.flood_eta?.active &&
+      river.flood_eta.min_hours != null &&
+      river.flood_eta.max_hours != null
+      ? `Llovió fuerte hace poco — puede bajar agua en ${fmtNum(
+          river.flood_eta.min_hours,
+          1
+        )} a ${fmtNum(river.flood_eta.max_hours, 1)} h`
+      : "Llovió fuerte hace poco — conviene mirar la orilla"
+    : isSoftRain
+    ? "Llovió suave en las últimas horas"
+    : "No llovió en las últimas horas";
+
+  const rainBarsActive = isHeavyRain ? 3 : isSoftRain ? 2 : 1;
+  const rainBarsColor = isHeavyRain
+    ? "#C63622"
+    : isSoftRain
+    ? "#C97A10"
+    : "#255C42";
+  const rainStatusWord = isHeavyRain
+    ? "Lluvia fuerte"
+    : isSoftRain
+    ? "Lluvia suave"
+    : "Sin lluvia";
+
+  const modalOpen = techOpen || reportModalOpen;
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (
+      e.key === "ArrowRight" ||
+      e.key === "ArrowLeft" ||
+      e.key === "Home" ||
+      e.key === "End"
+    ) {
+      e.preventDefault();
+      if (e.key === "Home") {
+        setActiveTab("lluvia");
+        tabLluviaRef.current?.focus();
+      } else if (e.key === "End") {
+        setActiveTab("recorrido");
+        tabRecorridoRef.current?.focus();
+      } else {
+        const next: DrawerTab = activeTab === "lluvia" ? "recorrido" : "lluvia";
+        setActiveTab(next);
+        (next === "lluvia" ? tabLluviaRef : tabRecorridoRef).current?.focus();
+      }
+    }
+  };
 
   return (
     <main
       id="main-content"
       className="relative h-dvh w-full overflow-hidden bg-[#ECE6DA] text-[#1F1C1A]"
     >
-      {/* Full-bleed bounded local map */}
-      <RiverMap
-        river={river}
-        basemap={basemap}
-        initialCenter={corridor.center}
-        initialZoom={corridor.zoom}
-        minZoom={corridor.minZoom}
-        maxBounds={corridor.maxBounds}
-        userCoords={userCoords}
-        selectedCheckpointId={selectedCheckpoint?.id ?? null}
-        onSelectCheckpoint={handleSelectCheckpoint}
-        showHazards={techOpen}
-        recenterTrigger={recenterTrigger}
-        zoomTrigger={zoomTrigger}
-        className="h-full w-full"
-      />
+      {/* Background map + floating controls (inert when drawer or report modal is open) */}
+      <div inert={modalOpen} className="h-full w-full">
+        <RiverMap
+          river={river}
+          basemap={basemap}
+          initialCenter={corridor.center}
+          initialZoom={corridor.zoom}
+          corridorBounds={corridor.corridorBounds}
+          minZoom={corridor.minZoom}
+          maxBounds={corridor.maxBounds}
+          userCoords={userCoords}
+          selectedCheckpointId={selectedCheckpoint?.id ?? null}
+          onSelectCheckpoint={handleSelectCheckpoint}
+          showHazards={techOpen && activeTab === "recorrido"}
+          recenterTrigger={recenterTrigger}
+          corridorTrigger={corridorTrigger}
+          zoomTrigger={zoomTrigger}
+          focusPoint={focusPoint}
+          className="h-full w-full"
+        />
 
-      {/* Top floating controls (wraps cleanly at 360px) */}
-      <div className="pointer-events-none fixed inset-x-2.5 top-2.5 z-20 flex flex-wrap items-center justify-between gap-1.5 sm:inset-x-5 sm:top-4 sm:gap-2">
-        <Link
-          href={`/?rio=${encodeURIComponent(river.slug)}`}
-          className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-3 py-1.5 text-[11px] font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Volver</span>
-        </Link>
-
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] sm:px-3 sm:py-2 sm:text-xs">
-            <span
-              className="h-2 w-2 rounded-full shrink-0"
-              style={{ backgroundColor: riskMeta.hex }}
-              aria-hidden="true"
-            />
-            <span>{riskMeta.label}</span>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Tipo de mapa"
-            className="inline-flex items-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] p-0.5 shadow-[0_4px_14px_rgba(31,28,26,0.1)]"
+        {/* Top floating controls (single row at 360px by hiding redundant status pill on < sm) */}
+        <div className="pointer-events-none fixed inset-x-2.5 top-2.5 z-20 flex items-center justify-between gap-1.5 sm:inset-x-5 sm:top-4 sm:gap-2">
+          <Link
+            href={`/?rio=${encodeURIComponent(river.slug)}`}
+            className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
           >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Volver</span>
+          </Link>
+
+          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+            <div className="hidden items-center gap-1.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-3 py-2 text-xs font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] sm:inline-flex">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: riskMeta.hex }}
+                aria-hidden="true"
+              />
+              <span>{riskMeta.label}</span>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Tipo de mapa"
+              className="inline-flex items-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] p-0.5 shadow-[0_4px_14px_rgba(31,28,26,0.1)]"
+            >
+              <button
+                type="button"
+                aria-pressed={basemap === "topo"}
+                onClick={() => setBasemap("topo")}
+                className={`rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                  basemap === "topo"
+                    ? "bg-[#1F1C1A] text-[#FAF7F1]"
+                    : "text-[#5C554E] hover:text-[#1F1C1A]"
+                }`}
+              >
+                Mapa
+              </button>
+              <button
+                type="button"
+                aria-pressed={basemap === "satellite"}
+                onClick={() => setBasemap("satellite")}
+                className={`rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                  basemap === "satellite"
+                    ? "bg-[#1F1C1A] text-[#FAF7F1]"
+                    : "text-[#5C554E] hover:text-[#1F1C1A]"
+                }`}
+              >
+                Satélite
+              </button>
+            </div>
+
             <button
               type="button"
-              aria-pressed={basemap === "topo"}
-              onClick={() => setBasemap("topo")}
-              className={`rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1.5 sm:text-xs ${
-                basemap === "topo"
-                  ? "bg-[#1F1C1A] text-[#FAF7F1]"
-                  : "text-[#5C554E] hover:text-[#1F1C1A]"
-              }`}
+              onClick={() => setCorridorTrigger((n) => n + 1)}
+              aria-label="Ver todo el tramo del río"
+              className="inline-flex items-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] cursor-pointer sm:px-3 sm:py-2 sm:text-xs"
             >
-              Mapa
+              Ver tramo
             </button>
+
             <button
               type="button"
-              aria-pressed={basemap === "satellite"}
-              onClick={() => setBasemap("satellite")}
-              className={`rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1.5 sm:text-xs ${
-                basemap === "satellite"
-                  ? "bg-[#1F1C1A] text-[#FAF7F1]"
-                  : "text-[#5C554E] hover:text-[#1F1C1A]"
-              }`}
+              onClick={handleRecenterGps}
+              aria-label="Centrar en mi ubicación"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] cursor-pointer sm:h-9 sm:w-9"
             >
-              Satélite
+              <LocateFixed
+                className="h-3.5 w-3.5 text-[#1A73E8] sm:h-4 sm:w-4"
+                aria-hidden="true"
+              />
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleRecenterGps}
-            aria-label="Centrar en mi ubicación"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] cursor-pointer sm:h-9 sm:w-9"
-          >
-            <LocateFixed
-              className="h-3.5 w-3.5 text-[#1A73E8] sm:h-4 sm:w-4"
-              aria-hidden="true"
-            />
-          </button>
         </div>
+
+        {/* Feedback notice pill (wraps cleanly without truncating important messages) */}
+        {feedbackNotice && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed top-24 left-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-start gap-2 rounded-2xl border border-[#BFD4C7] bg-[#E6F0EA] px-4 py-2 text-xs font-semibold leading-snug text-[#255C42] shadow-[0_6px_20px_rgba(31,28,26,0.12)] sm:top-16"
+          >
+            <span className="min-w-0">{feedbackNotice}</span>
+            <button
+              type="button"
+              onClick={() => setFeedbackNotice(null)}
+              aria-label="Descartar aviso"
+              className="shrink-0 rounded-full p-0.5 hover:bg-[#FAF7F1]/70 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {/* Progressive Floating Bottom Sheet */}
+        <section
+          aria-label="Ficha del balneario"
+          className="fixed inset-x-3 bottom-3 z-20 max-h-[54dvh] overflow-y-auto rounded-2xl border border-[#DED7C9] bg-[#FAF7F1] p-4 shadow-[0_14px_36px_rgba(31,28,26,0.16)] sm:inset-x-5 sm:bottom-5 lg:right-auto lg:w-[410px]"
+        >
+          {river.checkpoints.length > 0 && (
+            <div
+              role="group"
+              aria-label="Elegir balneario"
+              className="no-scrollbar -mx-1 mb-3 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-1"
+            >
+              {river.checkpoints.map((cp) => {
+                const active = selectedCheckpoint?.id === cp.id;
+                return (
+                  <button
+                    key={cp.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleSelectCheckpoint(cp.id)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#1F1C1A] text-[#FAF7F1]"
+                        : "bg-[#ECE6DA] text-[#5C554E] hover:text-[#1F1C1A]"
+                    }`}
+                  >
+                    {cp.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight text-[#1F1C1A] text-balance">
+              {selectedCheckpoint ? selectedCheckpoint.name : river.name}
+            </h1>
+            <p className="mt-0.5 text-xs text-[#5C554E]">
+              {spotSubtitleParts.join(" · ")}
+            </p>
+          </div>
+
+          <p className="mt-2.5 text-sm leading-snug text-[#1F1C1A]">
+            {spotNote}
+          </p>
+
+          {etaPlainSentence && (
+            <p
+              className={`mt-2.5 border-t border-[#DED7C9] pt-2 text-xs font-medium leading-snug ${
+                river.risk_level === "peligro"
+                  ? "text-[#B33A22]"
+                  : "text-[#9A5B0A]"
+              }`}
+            >
+              {etaPlainSentence}
+            </p>
+          )}
+
+          {spotReportsInfo.reports.length > 0 && (
+            <div className="mt-3 space-y-2.5 border-t border-[#DED7C9] pt-3">
+              {spotReportsInfo.isFallback && (
+                <p className="text-[11px] font-medium text-[#5C554E]">
+                  En otros sectores de este río:
+                </p>
+              )}
+              {spotReportsInfo.reports.map((rep) => (
+                <ReportItem
+                  key={rep.id}
+                  report={rep}
+                  isConfirmed={confirmedReportIds.has(rep.id)}
+                  isConfirming={confirmingReportId === rep.id}
+                  onConfirm={handleConfirmReport}
+                  compactLabel
+                  locationLabel={
+                    spotReportsInfo.isFallback
+                      ? checkpointNameById.get(rep.checkpoint_id)
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-[#DED7C9] pt-3">
+            <button
+              type="button"
+              onClick={() => handleOpenReport(selectedCheckpoint?.id)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#9A5B0A] bg-[#FBF2E1]/60 px-4 py-2 text-xs font-semibold text-[#9A5B0A] transition-colors hover:bg-[#FBF2E1] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Avisar</span>
+            </button>
+
+            <button
+              type="button"
+              aria-expanded={techOpen}
+              onClick={() => {
+                setActiveTab("lluvia");
+                setTechOpen((v) => !v);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-[#1F1C1A] hover:bg-[#ECE6DA] cursor-pointer"
+            >
+              <span>Ver cómo está el río</span>
+              {techOpen ? (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </section>
       </div>
 
-      {/* Feedback notice pill (clears MapLibre top controls on mobile) */}
-      {feedbackNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-24 left-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-[#BFD4C7] bg-[#E6F0EA] px-4 py-2 text-xs font-semibold text-[#255C42] shadow-[0_6px_20px_rgba(31,28,26,0.12)] sm:top-16"
-        >
-          <span className="min-w-0 truncate">{feedbackNotice}</span>
-          <button
-            type="button"
-            onClick={() => setFeedbackNotice(null)}
-            aria-label="Descartar aviso"
-            className="shrink-0 rounded-full p-0.5 hover:bg-[#FAF7F1]/70 cursor-pointer"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {/* Progressive Floating Bottom Sheet */}
-      <section
-        aria-label="Ficha del balneario"
-        className="fixed inset-x-3 bottom-3 z-20 max-h-[54dvh] overflow-y-auto rounded-2xl border border-[#DED7C9] bg-[#FAF7F1] p-4 shadow-[0_14px_36px_rgba(31,28,26,0.16)] sm:inset-x-5 sm:bottom-5 lg:right-auto lg:w-[410px]"
-      >
-        {river.checkpoints.length > 0 && (
-          <div
-            role="group"
-            aria-label="Elegir balneario"
-            className="no-scrollbar -mx-1 mb-3 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-1"
-          >
-            {river.checkpoints.map((cp) => {
-              const active = selectedCheckpoint?.id === cp.id;
-              return (
-                <button
-                  key={cp.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => handleSelectCheckpoint(cp.id)}
-                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[#1F1C1A] text-[#FAF7F1]"
-                      : "bg-[#ECE6DA] text-[#5C554E] hover:text-[#1F1C1A]"
-                  }`}
-                >
-                  {cp.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-[#1F1C1A] text-balance">
-            {selectedCheckpoint ? selectedCheckpoint.name : river.name}
-          </h1>
-          <p className="mt-0.5 text-xs text-[#5C554E]">
-            {spotSubtitleParts.join(" · ")}
-          </p>
-        </div>
-
-        <p className="mt-2.5 text-sm leading-snug text-[#1F1C1A]">{spotNote}</p>
-
-        {river.flood_eta?.active && (
-          <p
-            className={`mt-2.5 border-t border-[#DED7C9] pt-2 text-xs font-medium ${
-              river.risk_level === "peligro"
-                ? "text-[#B33A22]"
-                : "text-[#9A5B0A]"
-            }`}
-          >
-            {river.flood_eta.message}
-            {etaWindow ? ` (${etaWindow})` : ""}
-          </p>
-        )}
-
-        {spotReports.length > 0 && (
-          <div className="mt-3 space-y-2.5 border-t border-[#DED7C9] pt-3">
-            {spotReports.map((rep) => (
-              <ReportItem
-                key={rep.id}
-                report={rep}
-                isConfirmed={confirmedReportIds.has(rep.id)}
-                isConfirming={confirmingReportId === rep.id}
-                onConfirm={handleConfirmReport}
-                compactLabel
-              />
-            ))}
-          </div>
-        )}
-
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-[#DED7C9] pt-3">
-          <button
-            type="button"
-            onClick={() => handleOpenReport(selectedCheckpoint?.id)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#9A5B0A] bg-[#FBF2E1]/60 px-4 py-2 text-xs font-semibold text-[#9A5B0A] transition-colors hover:bg-[#FBF2E1] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Avisar</span>
-          </button>
-
-          <button
-            type="button"
-            aria-expanded={techOpen}
-            onClick={() => setTechOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-[#1F1C1A] hover:bg-[#ECE6DA] cursor-pointer"
-          >
-            <span>Datos técnicos</span>
-            {techOpen ? (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-      </section>
-
-      {/* Collapsed "Datos técnicos" Drawer (only mounted when open) */}
+      {/* Human-friendly 2-tab drawer */}
       {techOpen && (
         <div
           className="fixed inset-0 z-40 bg-[#1F1C1A]/40 overscroll-contain"
@@ -700,22 +886,20 @@ function RiverDetailContent() {
             ref={techDrawerRef}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="tech-drawer-title"
+            aria-labelledby="river-drawer-title"
             onClick={(e) => e.stopPropagation()}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[86dvh] overflow-y-auto rounded-t-3xl border-t border-[#DED7C9] bg-[#FAF7F1] p-5 shadow-[0_-16px_40px_rgba(31,28,26,0.18)] overscroll-contain lg:inset-y-4 lg:right-4 lg:left-auto lg:w-[500px] lg:max-h-none lg:rounded-2xl lg:border"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[86dvh] overflow-y-auto rounded-t-3xl border-t border-[#DED7C9] bg-[#FAF7F1] p-5 shadow-[0_-16px_40px_rgba(31,28,26,0.18)] overscroll-contain lg:inset-y-4 lg:right-4 lg:left-auto lg:w-[480px] lg:max-h-none lg:rounded-2xl lg:border"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#DED7C9] pb-3.5">
+            <div className="flex items-start justify-between gap-3">
               <div>
                 <h2
-                  id="tech-drawer-title"
-                  className="text-base font-semibold text-[#1F1C1A]"
+                  id="river-drawer-title"
+                  className="text-lg font-semibold text-[#1F1C1A]"
                 >
-                  Datos técnicos · {river.name}
+                  {river.name}
                 </h2>
-                <p className="mt-0.5 font-mono text-[11px] text-[#5C554E] tabular-nums">
-                  {fmtNum(river.length_km)} km · −
-                  {fmtNum(river.elevation_drop_m, 0)} m de desnivel ·{" "}
-                  {river.valley}
+                <p className="mt-0.5 text-xs text-[#5C554E]">
+                  Valle de {river.valley}
                 </p>
               </div>
 
@@ -737,7 +921,7 @@ function RiverDetailContent() {
                 <button
                   type="button"
                   onClick={() => setTechOpen(false)}
-                  aria-label="Cerrar datos técnicos"
+                  aria-label="Cerrar panel"
                   className="rounded-full border border-[#DED7C9] bg-[#F6F2EA] p-2 text-[#5C554E] hover:border-[#1F1C1A] hover:text-[#1F1C1A] cursor-pointer"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -745,321 +929,378 @@ function RiverDetailContent() {
               </div>
             </div>
 
-            <div className="mt-4 space-y-5">
-              <section aria-label="Resumen hidrológico">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${riskMeta.pillClass}`}
-                  >
-                    <span className="font-mono tabular-nums">
-                      IRC {fmtNum(river.irc_score, 0)}/100
-                    </span>
-                    <span>·</span>
-                    <span>{riskMeta.label}</span>
-                  </span>
+            {/* 2 clean tabs with ArrowLeft/ArrowRight keyboard navigation */}
+            <div
+              role="tablist"
+              aria-label="Secciones del río"
+              className="mt-4 flex items-center gap-6 border-b border-[#DED7C9]"
+            >
+              <button
+                ref={tabLluviaRef}
+                type="button"
+                role="tab"
+                id="tab-lluvia"
+                tabIndex={activeTab === "lluvia" ? 0 : -1}
+                aria-selected={activeTab === "lluvia"}
+                aria-controls="panel-lluvia"
+                onClick={() => setActiveTab("lluvia")}
+                onKeyDown={handleTabKeyDown}
+                className={`pb-2.5 text-sm transition-colors cursor-pointer border-b-2 -mb-px ${
+                  activeTab === "lluvia"
+                    ? "border-[#1F1C1A] font-semibold text-[#1F1C1A]"
+                    : "border-transparent text-[#5C554E] hover:text-[#1F1C1A]"
+                }`}
+              >
+                Lluvia y crecida
+              </button>
+              <button
+                ref={tabRecorridoRef}
+                type="button"
+                role="tab"
+                id="tab-recorrido"
+                tabIndex={activeTab === "recorrido" ? 0 : -1}
+                aria-selected={activeTab === "recorrido"}
+                aria-controls="panel-recorrido"
+                onClick={() => setActiveTab("recorrido")}
+                onKeyDown={handleTabKeyDown}
+                className={`pb-2.5 text-sm transition-colors cursor-pointer border-b-2 -mb-px ${
+                  activeTab === "recorrido"
+                    ? "border-[#1F1C1A] font-semibold text-[#1F1C1A]"
+                    : "border-transparent text-[#5C554E] hover:text-[#1F1C1A]"
+                }`}
+              >
+                Recorrido y cuidados
+              </button>
+            </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {river.sources_status?.map((src) => (
-                      <span
-                        key={src.name}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${sourcePillClass(
-                          src.status
-                        )}`}
-                        title={
-                          src.updated_at
-                            ? `${src.name}: ${formatRelativeTime(src.updated_at)}`
-                            : src.name
-                        }
-                      >
-                        <span>{src.name}</span>
-                        <span>· {sourceStatusText(src.status)}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <p className="mt-2.5 text-sm font-medium leading-snug text-[#1F1C1A]">
-                  {river.headline}
-                </p>
-
-                <div className="mt-3 grid grid-cols-1 gap-3 border-t border-[#DED7C9] pt-3 text-xs sm:grid-cols-2">
-                  <div className="flex items-start gap-2">
-                    <Sun
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#9A5B0A]"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <div className="text-[11px] text-[#5C554E]">
-                        En {balnearioName}
+            {/* TAB 1: Lluvia y crecida */}
+            {activeTab === "lluvia" && (
+              <div
+                id="panel-lluvia"
+                role="tabpanel"
+                aria-labelledby="tab-lluvia"
+                className="mt-5 space-y-5"
+              >
+                {/* 1. 3-step visual meter */}
+                <section aria-label="Estado general del río">
+                  {river.risk_level === "sin_datos" ? (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <div className="h-2 rounded-full bg-[#DED7C9]" />
+                        <div className="h-2 rounded-full bg-[#DED7C9]" />
+                        <div className="h-2 rounded-full bg-[#DED7C9]" />
                       </div>
-                      <div className="font-semibold text-[#1F1C1A] tabular-nums">
-                        {river.balneario_temp_c !== null
-                          ? `${fmtNum(river.balneario_temp_c, 0)}°C`
-                          : "—°C"}{" "}
-                        · {weatherCodeToLabel(river.balneario_weather_code)}
-                      </div>
+                      <p className="text-xs font-semibold text-[#52504D]">
+                        Sin datos en vivo
+                      </p>
                     </div>
-                  </div>
-
-                  <div className="flex items-start gap-2">
-                    <CloudRain
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#255C42]"
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <div className="text-[11px] text-[#5C554E]">
-                        Cuenca alta ({headwaterName})
-                      </div>
-                      <div className="font-mono font-semibold text-[#1F1C1A] tabular-nums">
-                        3h: {fmtNum(river.rain_upper_3h_mm)} mm · 12h:{" "}
-                        {fmtNum(river.rain_upper_12h_mm)} mm
-                      </div>
-                      <div className="font-mono text-[11px] text-[#5C554E] tabular-nums">
-                        24h: {fmtNum(river.rain_upper_24h_mm)} mm
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* INA sensor row (flat divider, no nested card) */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#DED7C9] pt-3 text-xs">
-                  <div className="flex items-center gap-2">
-                    <Activity
-                      className="h-3.5 w-3.5 text-[#255C42]"
-                      aria-hidden="true"
-                    />
-                    {river.ina_sensor ? (
-                      <span>
-                        <span className="font-semibold text-[#1F1C1A]">
-                          INA {river.ina_sensor.station}:
-                        </span>{" "}
-                        <span className="font-mono font-semibold text-[#1F1C1A] tabular-nums">
-                          {river.ina_sensor.value !== null
-                            ? `${river.ina_sensor.value} ${river.ina_sensor.unit}`
-                            : "Sin lectura"}
-                        </span>
-                        {river.ina_sensor.delta_3h !== null && (
-                          <span className="ml-1.5 font-mono text-[11px] text-[#5C554E] tabular-nums">
-                            ({river.ina_sensor.delta_3h >= 0 ? "+" : ""}
-                            {fmtNum(river.ina_sensor.delta_3h, 2)}{" "}
-                            {river.ina_sensor.unit}/3h)
-                          </span>
-                        )}
-                      </span>
-                    ) : (
-                      <span className="text-[#5C554E]">
-                        Sin estación telemétrica INA directa en este tramo
-                      </span>
-                    )}
-                  </div>
-                  {river.ina_sensor && (
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#5C554E]">
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {formatRelativeTime(river.ina_sensor.updated_at)}
-                    </span>
-                  )}
-                </div>
-
-                {/* Hourly upper-basin rainfall bars */}
-                {hourlyBars.length > 0 && (
-                  <div className="mt-4 border-t border-[#DED7C9] pt-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C554E]">
-                      <span className="font-semibold text-[#1F1C1A]">
-                        Lluvia horaria en cuenca alta
-                      </span>
-                      <span className="font-mono tabular-nums">
-                        Pico: {fmtNum(maxHourlyMm)} mm/h
-                      </span>
-                    </div>
-                    <div
-                      role="img"
-                      aria-label={`Lluvia horaria en cuenca alta: ${hourlyBars.length} franjas horarias, pico de ${fmtNum(
-                        maxHourlyMm
-                      )} milímetros por hora.`}
-                      className="mt-2 flex h-12 items-end gap-0.5 rounded-xl bg-[#F6F2EA] p-2"
-                    >
-                      {hourlyBars.map(({ slot, isForecast, pct }) => {
-                        const titleText = `${formatClockTime(slot.time)}: ${fmtNum(
-                          slot.mm
-                        )} mm (${isForecast ? "pronosticado" : "observado"})`;
-                        const solidColor =
-                          slot.mm >= 10
-                            ? "#B33A22"
-                            : slot.mm >= 3
-                            ? "#9A5B0A"
-                            : slot.mm > 0
-                            ? "#255C42"
-                            : "#DED7C9";
+                  ) : (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {STEP_LEVELS.map((step) => {
+                        const isCurrent = river.risk_level === step.level;
                         return (
-                          <div
-                            key={slot.time}
-                            title={titleText}
-                            className={`flex-1 rounded-t-xs transition-[height,background-color] ${
-                              isForecast
-                                ? "border border-dashed border-[#255C42] bg-[#E6F0EA]"
-                                : ""
-                            }`}
-                            style={{
-                              height: `${pct}%`,
-                              ...(isForecast
-                                ? {}
-                                : { backgroundColor: solidColor }),
-                            }}
-                          />
+                          <div key={step.level} className="space-y-1.5">
+                            <div
+                              className="h-2 rounded-full transition-colors"
+                              style={{
+                                backgroundColor: isCurrent
+                                  ? step.hex
+                                  : "#DED7C9",
+                              }}
+                            />
+                            <span
+                              className={`block text-[11px] ${
+                                isCurrent
+                                  ? "font-semibold text-[#1F1C1A]"
+                                  : "text-[#5C554E]"
+                              }`}
+                            >
+                              {step.label}
+                            </span>
+                          </div>
                         );
                       })}
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-[#5C554E]">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="inline-block h-2.5 w-2.5 rounded-xs bg-[#255C42]" />
-                        Observada
+                  )}
+
+                  <p className="mt-3 font-editorial italic text-xl leading-snug text-[#1F1C1A]">
+                    {buildHumanSummary(river)}
+                  </p>
+                </section>
+
+                {/* 2. Simple 2-column comparison (sierras vs balneario) */}
+                <section
+                  aria-label="Comparación entre la sierra y el balneario"
+                  className="grid grid-cols-1 gap-4 border-t border-[#DED7C9] pt-4 sm:grid-cols-2"
+                >
+                  <div>
+                    <p className="text-xs font-semibold text-[#1F1C1A]">
+                      Arriba en las sierras
+                    </p>
+                    <p className="text-[11px] text-[#5C554E]">
+                      {headwaterName}
+                    </p>
+
+                    <div className="mt-2.5 flex items-end gap-1.5">
+                      <span
+                        className="h-2.5 w-3 rounded-xs"
+                        style={{ backgroundColor: rainBarsColor }}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="h-4 w-3 rounded-xs"
+                        style={{
+                          backgroundColor:
+                            rainBarsActive >= 2 ? rainBarsColor : "#DED7C9",
+                        }}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="h-6 w-3 rounded-xs"
+                        style={{
+                          backgroundColor:
+                            rainBarsActive >= 3 ? rainBarsColor : "#DED7C9",
+                        }}
+                        aria-hidden="true"
+                      />
+                      <span className="ml-1.5 text-xs font-semibold text-[#1F1C1A]">
+                        {rainStatusWord}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="inline-block h-2.5 w-2.5 rounded-xs border border-dashed border-[#255C42] bg-[#E6F0EA]" />
-                        Próx. horas pronosticadas
+                    </div>
+
+                    <p className="mt-1.5 text-xs leading-snug text-[#5C554E]">
+                      {upperRainPhrase}
+                    </p>
+                  </div>
+
+                  <div className="border-t border-[#DED7C9] pt-4 sm:border-t-0 sm:pt-0">
+                    <p className="text-xs font-semibold text-[#1F1C1A]">
+                      Acá en el balneario
+                    </p>
+                    <p className="text-[11px] text-[#5C554E]">
+                      {selectedCheckpoint?.name ??
+                        river.balneario_ref?.name ??
+                        river.name}
+                    </p>
+
+                    <div className="mt-2 flex items-baseline gap-2.5">
+                      <span className="text-3xl font-normal leading-none tracking-tight text-[#1F1C1A] tabular-nums">
+                        {river.balneario_temp_c !== null
+                          ? `${fmtNum(river.balneario_temp_c, 0)}°`
+                          : "—°"}
+                      </span>
+                      <span className="text-sm font-medium text-[#1F1C1A]">
+                        {friendlySkyLabel(river.balneario_weather_code)}
                       </span>
                     </div>
                   </div>
+                </section>
+
+                {/* 3. Simple 6-block timeline "Lluvia en la sierra" */}
+                {sixRainBlocks.length > 0 && (
+                  <section
+                    aria-label="Lluvia en la sierra por bloques"
+                    className="border-t border-[#DED7C9] pt-4"
+                  >
+                    <p className="text-xs font-semibold text-[#1F1C1A]">
+                      Lluvia en la sierra
+                    </p>
+                    <div className="mt-3 grid grid-cols-6 gap-2 text-center">
+                      {sixRainBlocks.map((block) => (
+                        <div
+                          key={block.key}
+                          className="flex flex-col items-center justify-end"
+                        >
+                          <div className="flex h-10 w-full items-end justify-center">
+                            <span
+                              className={`w-full max-w-[34px] rounded-md ${block.barHeightClass}`}
+                              style={{ backgroundColor: block.barColor }}
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <span className="mt-1.5 text-[11px] font-medium text-[#1F1C1A]">
+                            {block.level}
+                          </span>
+                          <span className="text-[11px] text-[#5C554E]">
+                            {block.timeLabel}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
                 )}
 
-                {/* IRC Breakdown disclosure (flat rows, no nested card) */}
-                <div className="mt-4 border-t border-[#DED7C9] pt-3">
-                  <button
-                    type="button"
-                    aria-expanded={showBreakdown}
-                    onClick={() => setShowBreakdown((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-full bg-[#ECE6DA]/70 px-3.5 py-2 text-xs font-semibold text-[#1F1C1A] hover:bg-[#ECE6DA] cursor-pointer"
+                {/* 4. Flood arrival notice (only if active) */}
+                {etaPlainSentence && (
+                  <p
+                    className={`border-t border-[#DED7C9] pt-4 text-sm font-medium leading-snug ${
+                      river.risk_level === "peligro"
+                        ? "text-[#B33A22]"
+                        : "text-[#9A5B0A]"
+                    }`}
                   >
-                    <span>
-                      Cómo se calculó el IRC ({fmtNum(river.irc_score, 0)}/100)
-                    </span>
-                    {showBreakdown ? (
-                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
+                    {etaPlainSentence}
+                  </p>
+                )}
 
-                  {showBreakdown && (
-                    <div className="mt-3 space-y-3 text-xs">
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono tabular-nums">
-                        <div className="border-b border-[#DED7C9] pb-1.5">
-                          <div className="font-sans text-[11px] text-[#5C554E]">
-                            Lluvia cuenca
-                          </div>
-                          <div className="font-semibold text-[#1F1C1A]">
-                            {fmtNum(river.breakdown.rain_score)}
-                            {river.breakdown.weights_used?.rain !== undefined && (
-                              <span className="ml-1 text-[11px] font-normal text-[#5C554E]">
-                                (×{river.breakdown.weights_used.rain})
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="border-b border-[#DED7C9] pb-1.5">
-                          <div className="font-sans text-[11px] text-[#5C554E]">
-                            Sensor INA
-                          </div>
-                          <div className="font-semibold text-[#1F1C1A]">
-                            {fmtNum(river.breakdown.sensor_score)}
-                            {river.breakdown.weights_used?.sensor !==
-                              undefined && (
-                              <span className="ml-1 text-[11px] font-normal text-[#5C554E]">
-                                (×{river.breakdown.weights_used.sensor})
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="border-b border-[#DED7C9] pb-1.5">
-                          <div className="font-sans text-[11px] text-[#5C554E]">
-                            Modelo GloFAS
-                          </div>
-                          <div className="font-semibold text-[#1F1C1A]">
-                            {fmtNum(river.breakdown.glofas_score)}
-                            {river.breakdown.weights_used?.glofas !==
-                              undefined && (
-                              <span className="ml-1 text-[11px] font-normal text-[#5C554E]">
-                                (×{river.breakdown.weights_used.glofas})
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="border-b border-[#DED7C9] pb-1.5">
-                          <div className="font-sans text-[11px] text-[#5C554E]">
-                            Avisos locales
-                          </div>
-                          <div className="font-semibold text-[#1F1C1A]">
-                            {fmtNum(river.breakdown.reports_score)}
-                            {river.breakdown.weights_used?.reports !==
-                              undefined && (
-                              <span className="ml-1 text-[11px] font-normal text-[#5C554E]">
-                                (×{river.breakdown.weights_used.reports})
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap gap-3 font-mono text-[11px] text-[#5C554E] tabular-nums">
-                        <span>
-                          Suelo: ×{fmtNum(river.breakdown.soil_multiplier, 2)}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>
-                          Pendiente: ×
-                          {fmtNum(river.breakdown.slope_multiplier, 2)}
-                        </span>
-                      </div>
-
-                      {river.breakdown.explanation_bullets?.length > 0 && (
-                        <ul className="list-disc space-y-1 pl-4 text-[#1F1C1A]">
-                          {river.breakdown.explanation_bullets.map(
-                            (bullet, i) => (
-                              <li key={i} className="leading-snug">
-                                {bullet}
-                              </li>
-                            )
-                          )}
-                        </ul>
-                      )}
+                {/* 5. Human-readable river sensor (never claims stable if stale or delta_3h === null) */}
+                {river.ina_sensor &&
+                  river.ina_sensor.status !== "unavailable" && (
+                    <div className="flex items-start gap-2 border-t border-[#DED7C9] pt-4 text-xs text-[#1F1C1A]">
+                      <Activity
+                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                          river.ina_sensor.status === "stale"
+                            ? "text-[#9A5B0A]"
+                            : "text-[#255C42]"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <p className="leading-snug">
+                        {river.ina_sensor.status === "stale" ? (
+                          <>
+                            <span className="font-semibold">
+                              Último dato del sensor demorado
+                            </span>{" "}
+                            (puede estar desactualizado)
+                          </>
+                        ) : river.ina_sensor.delta_3h === null ? (
+                          <>
+                            <span className="font-semibold">
+                              Medidor en {river.ina_sensor.station}:
+                            </span>{" "}
+                            sin dato reciente de variación
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-semibold">
+                              Medidor en {river.ina_sensor.station}:
+                            </span>{" "}
+                            {sensorTrendText(river.ina_sensor.delta_3h)}
+                          </>
+                        )}
+                        {river.ina_sensor.updated_at && (
+                          <span className="text-[#5C554E]">
+                            {" "}
+                            · {formatRelativeTime(river.ina_sensor.updated_at)}
+                          </span>
+                        )}
+                      </p>
                     </div>
                   )}
-                </div>
-              </section>
 
-              {/* Basin topographic profile */}
-              <BasinProfileChart
-                river={river}
-                selectedCheckpointId={selectedCheckpoint?.id ?? null}
-                onSelectCheckpoint={(id) => {
-                  handleSelectCheckpoint(id);
-                }}
-              />
+                {/* 6. Discrete closed-by-default technical details */}
+                <details className="border-t border-[#DED7C9] pt-4 text-xs">
+                  <summary className="cursor-pointer select-none font-medium text-[#5C554E] hover:text-[#1F1C1A]">
+                    Ver fuentes y datos técnicos
+                  </summary>
 
-              {/* Full route timeline & hydraulic hazards */}
-              <RiverRouteTimeline
-                headwaterName={headwaterName}
-                headwaterElevation={headwaterElev}
-                checkpoints={river.checkpoints}
-                hazards={river.hazards}
-                selectedCheckpointId={selectedCheckpoint?.id ?? null}
-                confirmingReportId={confirmingReportId}
-                confirmedReportIds={confirmedReportIds}
-                onSelectCheckpoint={(id) => {
-                  handleSelectCheckpoint(id);
-                  setTechOpen(false);
-                }}
-                onConfirmReport={handleConfirmReport}
-                onOpenReportForCheckpoint={(id) => {
-                  setTechOpen(false);
-                  handleOpenReport(id);
-                }}
-              />
+                  <div className="mt-3 space-y-3 text-xs text-[#1F1C1A]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {river.sources_status?.map((src) => (
+                        <span
+                          key={src.name}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${sourcePillClass(
+                            src.status
+                          )}`}
+                        >
+                          <span>{src.name}</span>
+                          <span>· {sourceStatusText(src.status)}</span>
+                        </span>
+                      ))}
+                    </div>
 
-              <p className="border-t border-[#DED7C9] pt-4 text-xs leading-relaxed text-[#5C554E]">
-                {SAFETY_NOTICE}
-              </p>
-            </div>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono tabular-nums">
+                      <div className="border-b border-[#DED7C9] pb-1.5">
+                        <div className="font-sans text-[11px] text-[#5C554E]">
+                          Índice IRC
+                        </div>
+                        <div className="font-semibold">
+                          {fmtNum(river.irc_score, 0)}/100
+                        </div>
+                      </div>
+                      <div className="border-b border-[#DED7C9] pb-1.5">
+                        <div className="font-sans text-[11px] text-[#5C554E]">
+                          Lluvia cuenca alta
+                        </div>
+                        <div className="font-semibold">
+                          {fmtNum(river.rain_upper_3h_mm)} /{" "}
+                          {fmtNum(river.rain_upper_12h_mm)} /{" "}
+                          {fmtNum(river.rain_upper_24h_mm)} mm
+                        </div>
+                      </div>
+                      {river.ina_sensor && (
+                        <div className="border-b border-[#DED7C9] pb-1.5">
+                          <div className="font-sans text-[11px] text-[#5C554E]">
+                            Sensor INA ({river.ina_sensor.station})
+                          </div>
+                          <div className="font-semibold">
+                            {river.ina_sensor.value !== null
+                              ? `${river.ina_sensor.value} ${river.ina_sensor.unit}`
+                              : "Sin lectura"}
+                            {river.ina_sensor.delta_3h !== null &&
+                              ` (${
+                                river.ina_sensor.delta_3h >= 0 ? "+" : ""
+                              }${fmtNum(river.ina_sensor.delta_3h, 2)})`}
+                          </div>
+                        </div>
+                      )}
+                      <div className="border-b border-[#DED7C9] pb-1.5">
+                        <div className="font-sans text-[11px] text-[#5C554E]">
+                          Componentes
+                        </div>
+                        <div className="font-semibold">
+                          L {fmtNum(river.breakdown.rain_score, 0)} · S{" "}
+                          {fmtNum(river.breakdown.sensor_score, 0)} · G{" "}
+                          {fmtNum(river.breakdown.glofas_score, 0)} · R{" "}
+                          {fmtNum(river.breakdown.reports_score, 0)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {river.breakdown.explanation_bullets?.length > 0 && (
+                      <ul className="list-disc space-y-1 pl-4 text-[#5C554E]">
+                        {river.breakdown.explanation_bullets.map(
+                          (bullet, i) => (
+                            <li key={i} className="leading-snug">
+                              {bullet}
+                            </li>
+                          )
+                        )}
+                      </ul>
+                    )}
+                  </div>
+                </details>
+              </div>
+            )}
+
+            {/* TAB 2: Recorrido y cuidados */}
+            {activeTab === "recorrido" && (
+              <div
+                id="panel-recorrido"
+                role="tabpanel"
+                aria-labelledby="tab-recorrido"
+                className="mt-5 space-y-5"
+              >
+                <BasinProfileChart
+                  river={river}
+                  selectedCheckpointId={selectedCheckpoint?.id ?? null}
+                  onSelectCheckpoint={(id) => {
+                    setTechOpen(false);
+                    handleSelectCheckpoint(id);
+                  }}
+                />
+
+                <RiverRouteTimeline
+                  checkpoints={river.checkpoints}
+                  hazards={river.hazards}
+                  onFocusPoint={handleFocusHazardPoint}
+                />
+              </div>
+            )}
+
+            <p className="mt-5 border-t border-[#DED7C9] pt-4 text-xs leading-relaxed text-[#5C554E]">
+              {SAFETY_NOTICE}
+            </p>
           </aside>
         </div>
       )}

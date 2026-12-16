@@ -20,10 +20,12 @@ IDECOR_WFS = "https://idecor-ws.mapascordoba.gob.ar/geoserver/idecor/wfs"
 OPEN_METEO_ELEV = "https://api.open-meteo.com/v1/elevation"
 
 SAMPLE_POINTS = 35
-SIMPLIFY_TOLERANCE_DEG = 0.0004
+SIMPLIFY_TOLERANCE_DEG = 0.00006
 STEEP_DROP_THRESHOLD = 25.0
 MAX_AUTO_STEEP_DROPS = 4
 MIN_STEEP_DROP_SPACING_KM = 2.0
+MAX_SNAP_KM = 1.5
+MIN_CHECKPOINT_SPACING_KM = 0.25
 SOURCE_LABEL = "IDECOR WFS (cursos_agua) + Open-Meteo DEM"
 
 
@@ -120,8 +122,25 @@ def fetch_elevations(client: httpx.Client, lon_lat_pairs: list[tuple[float, floa
     return [float(x) for x in np.interp(range(len(elevs)), vx, vy)]
 
 
-def detect_steep_drops(slug: str, profile: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    candidates = [p for p in profile if p["slope_m_per_km"] > STEEP_DROP_THRESHOLD]
+def snap_to_river(
+    line: LineString, length_km: float, lon: float, lat: float, ctx: str
+) -> tuple[Point, float, float]:
+    pt_orig = Point(lon, lat)
+    pt_on_line = line.interpolate(line.project(pt_orig))
+    dist_km = haversine_km(lon, lat, pt_on_line.x, pt_on_line.y)
+    assert dist_km < MAX_SNAP_KM, f"{ctx}: {dist_km:.2f} km from river line (>= {MAX_SNAP_KM} km)"
+    km_down = round(line.project(pt_orig, normalized=True) * length_km, 2)
+    return pt_on_line, km_down, dist_km
+
+
+def detect_steep_drops(
+    slug: str, profile: list[dict[str, Any]], min_km: float, max_km: float
+) -> list[dict[str, Any]]:
+    candidates = [
+        p
+        for p in profile
+        if min_km <= p["km"] <= max_km and p["slope_m_per_km"] > STEEP_DROP_THRESHOLD
+    ]
     candidates.sort(key=lambda p: p["slope_m_per_km"], reverse=True)
     selected: list[dict[str, Any]] = []
     for pt in candidates:
@@ -131,13 +150,13 @@ def detect_steep_drops(slug: str, profile: list[dict[str, Any]]) -> list[dict[st
             {
                 "id": f"{slug}-steep-{len(selected) + 1}",
                 "type": "steep_drop",
-                "label": f"Pendiente pronunciada (km {pt['km']:.1f})",
+                "label": "Zona de saltos y ollas",
                 "lat": pt["lat"],
                 "lon": pt["lon"],
                 "km_downstream": pt["km"],
                 "severity": "high" if pt["slope_m_per_km"] > 45.0 else "medium",
                 "description": (
-                    f"Desnivel abrupto de {pt['slope_m_per_km']:.1f} m/km detectado por modelo de elevación (DEM)."
+                    "El río baja con pendiente fuerte entre piedras: puede haber pozones profundos y corriente rápida."
                 ),
                 "source": "dem",
             }
@@ -162,25 +181,37 @@ def build_river(client: httpx.Client, entry: dict[str, Any]) -> dict[str, Any]:
 
     headwater = dict(entry["headwater"])
     balneario_ref = dict(entry["balneario_ref"])
-    checkpoints_in = entry["checkpoints"]
+    snapped_cps: list[tuple[dict[str, Any], Point, float]] = []
+    max_snap_km = 0.0
+    for cp in entry["checkpoints"]:
+        pt_on_line, km_down, dist_km = snap_to_river(
+            line, length_km, cp["lon"], cp["lat"], f"{slug}/checkpoint/{cp['id']}"
+        )
+        max_snap_km = max(max_snap_km, dist_km)
+        snapped_cps.append((cp, pt_on_line, km_down))
 
     batch_coords: list[tuple[float, float]] = [(p.x, p.y) for p in sample_pts]
     batch_coords.append((headwater["lon"], headwater["lat"]))
     batch_coords.append((balneario_ref["lon"], balneario_ref["lat"]))
-    batch_coords.extend((cp["lon"], cp["lat"]) for cp in checkpoints_in)
 
     elevs = fetch_elevations(client, batch_coords)
-    sample_elevs = elevs[:SAMPLE_POINTS]
+    raw_sample_elevs = elevs[:SAMPLE_POINTS]
     headwater["elevation_m"] = round(elevs[SAMPLE_POINTS], 1)
     balneario_ref["elevation_m"] = round(elevs[SAMPLE_POINTS + 1], 1)
-    cp_elevs = elevs[SAMPLE_POINTS + 2 :]
+
+    # Enforce monotonically non-increasing elevation downstream to smooth DEM noise.
+    mono_elevs: list[float] = []
+    running_min = float("inf")
+    for e in raw_sample_elevs:
+        running_min = min(running_min, e)
+        mono_elevs.append(round(running_min, 1))
 
     profile: list[dict[str, Any]] = []
     for i, pt in enumerate(sample_pts):
         km = round((i / (SAMPLE_POINTS - 1)) * length_km, 2)
         if i > 0:
             dk = km - profile[-1]["km"]
-            slope = round((sample_elevs[i - 1] - sample_elevs[i]) / dk, 2) if dk > 0 else 0.0
+            slope = round((mono_elevs[i - 1] - mono_elevs[i]) / dk, 2) if dk > 0 else 0.0
         else:
             slope = 0.0
         profile.append(
@@ -188,7 +219,7 @@ def build_river(client: httpx.Client, entry: dict[str, Any]) -> dict[str, Any]:
                 "km": km,
                 "lat": round(pt.y, 5),
                 "lon": round(pt.x, 5),
-                "elevation_m": round(sample_elevs[i], 1),
+                "elevation_m": mono_elevs[i],
                 "slope_m_per_km": slope,
             }
         )
@@ -196,18 +227,39 @@ def build_river(client: httpx.Client, entry: dict[str, Any]) -> dict[str, Any]:
     drop_m = round(profile[0]["elevation_m"] - profile[-1]["elevation_m"], 1)
     avg_slope = round(drop_m / length_km, 2) if length_km > 0 else 0.0
 
+    prof_kms = [p["km"] for p in profile]
     checkpoints = []
-    for cp, elev in zip(checkpoints_in, cp_elevs):
-        km_down = round(line.project(Point(cp["lon"], cp["lat"]), normalized=True) * length_km, 2)
-        checkpoints.append({**cp, "km_downstream": km_down, "elevation_m": round(elev, 1)})
+    for cp, pt_on_line, km_down in snapped_cps:
+        elev_m = round(float(np.interp(km_down, prof_kms, mono_elevs)), 1)
+        checkpoints.append(
+            {
+                **cp,
+                "lat": round(pt_on_line.y, 6),
+                "lon": round(pt_on_line.x, 6),
+                "km_downstream": km_down,
+                "elevation_m": elev_m,
+            }
+        )
     checkpoints.sort(key=lambda c: c["km_downstream"])
 
     # shortcut: hazards use curated Córdoba structures + automated DEM steep-drop detection; add OSM Overpass sync when mirror is stable.
     hazards = []
     for hz in entry.get("hazards", []):
-        km_down = round(line.project(Point(hz["lon"], hz["lat"]), normalized=True) * length_km, 2)
-        hazards.append({**hz, "km_downstream": km_down})
-    hazards.extend(detect_steep_drops(slug, profile))
+        pt_on_line, km_down, dist_km = snap_to_river(
+            line, length_km, hz["lon"], hz["lat"], f"{slug}/hazard/{hz['id']}"
+        )
+        max_snap_km = max(max_snap_km, dist_km)
+        hazards.append(
+            {
+                **hz,
+                "lat": round(pt_on_line.y, 6),
+                "lon": round(pt_on_line.x, 6),
+                "km_downstream": km_down,
+            }
+        )
+    first_cp_km = checkpoints[0]["km_downstream"]
+    last_cp_km = checkpoints[-1]["km_downstream"]
+    hazards.extend(detect_steep_drops(slug, profile, first_cp_km - 5.0, last_cp_km + 2.0))
     hazards.sort(key=lambda h: h["km_downstream"])
 
     simplified = line.simplify(SIMPLIFY_TOLERANCE_DEG)
@@ -221,6 +273,7 @@ def build_river(client: httpx.Client, entry: dict[str, Any]) -> dict[str, Any]:
         "length_km": length_km,
         "elevation_drop_m": drop_m,
         "avg_slope_m_per_km": avg_slope,
+        "max_checkpoint_snap_km": round(max_snap_km, 3),
         "headwater": headwater,
         "balneario_ref": balneario_ref,
         "geometry": {"type": "LineString", "coordinates": coords},
@@ -241,8 +294,23 @@ def validate_output(geo: dict[str, Any], expected_slugs: list[str]) -> None:
         assert r["elevation_profile"][-1]["km"] == r["length_km"], (
             f"{slug}: profile end {r['elevation_profile'][-1]['km']} != length_km {r['length_km']}"
         )
+        prof_elevs = [p["elevation_m"] for p in r["elevation_profile"]]
+        assert all(prof_elevs[i] <= prof_elevs[i - 1] for i in range(1, len(prof_elevs))), (
+            f"{slug}: elevation_profile not monotone downstream"
+        )
         kms = [c["km_downstream"] for c in r["checkpoints"]]
         assert kms == sorted(kms), f"{slug}: checkpoints not sorted"
+        for i in range(1, len(kms)):
+            assert kms[i] - kms[i - 1] >= MIN_CHECKPOINT_SPACING_KM, (
+                f"{slug}: checkpoints too close ({kms[i - 1]} vs {kms[i]} km)"
+            )
+        cp_elevs = [c["elevation_m"] for c in r["checkpoints"]]
+        assert all(cp_elevs[i] <= cp_elevs[i - 1] for i in range(1, len(cp_elevs))), (
+            f"{slug}: checkpoint elevations not monotone downstream"
+        )
+        assert cp_elevs[0] <= prof_elevs[0] and cp_elevs[-1] >= prof_elevs[-1], (
+            f"{slug}: checkpoint elevations outside profile bounds"
+        )
         for h in r["hazards"]:
             assert isinstance(h.get("label"), str) and h["label"].strip(), f"{slug}: hazard missing label: {h}"
 
@@ -255,10 +323,11 @@ def main() -> None:
             names = entry.get("idecor_names") or [entry["idecor_name"]]
             print(f"Building {slug} ({' + '.join(names)})...")
             river = build_river(client, entry)
+            max_snap = river.pop("max_checkpoint_snap_km")
             geo[slug] = river
             print(
                 f"  -> {river['length_km']} km | drop {river['elevation_drop_m']} m | "
-                f"{len(river['geometry']['coordinates'])} coords | "
+                f"{len(river['geometry']['coordinates'])} coords | max_snap {max_snap:.3f} km | "
                 f"{len(river['checkpoints'])} checkpoints | {len(river['hazards'])} hazards"
             )
 

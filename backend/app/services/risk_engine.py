@@ -138,6 +138,8 @@ def compute_irc(
     length_km: float | None,
     ina_level_m: float | None = None,
     ina_rain_3h_mm: float | None = None,
+    has_ina_level: bool = True,
+    ina_rain_status: str | None = None,
 ) -> dict[str, Any]:
     rain_score = _score_rain(rain_upper_3h_mm, rain_upper_12h_mm, forecast_next_3h_mm, ina_rain_3h_mm)
     sensor_score = _score_sensor(ina_status, ina_delta_3h)
@@ -157,7 +159,12 @@ def compute_irc(
     soil_mult = _soil_multiplier(soil_moisture, rain_prev_72h_mm)
     slope_mult = _slope_multiplier(avg_slope_m_per_km)
 
-    no_live_sources = rain_upper_3h_mm is None and ina_status != "live" and glofas_ratio is None
+    no_live_sources = (
+        rain_upper_3h_mm is None
+        and ina_status != "live"
+        and ina_rain_status != "live"
+        and glofas_ratio is None
+    )
     if no_live_sources:
         irc_score = 0
         risk_level = "sin_datos"
@@ -210,9 +217,13 @@ def compute_irc(
     if ina_status == "live" and ina_level_m is not None:
         delta_txt = f"{ina_delta_3h:+.2f} m" if ina_delta_3h is not None else "sin variación 3h"
         bullets.append(f"Sensor INA en vivo: nivel {ina_level_m:.2f} m (cambio 3h: {delta_txt}).")
+    elif ina_rain_status == "live":
+        bullets.append(
+            f"Pluviómetro INA en vivo: {ina_rain_3h_mm or 0.0:.1f} mm acumulados en las últimas 3h."
+        )
     elif ina_status == "stale":
         bullets.append("Sensor INA desactualizado (>6h); su peso se redistribuyó a lluvia y GloFAS.")
-    else:
+    elif has_ina_level:
         bullets.append("Sensor INA sin datos recientes; peso redistribuido a lluvia y GloFAS.")
 
     if glofas_ratio is not None:

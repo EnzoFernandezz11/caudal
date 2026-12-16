@@ -13,6 +13,7 @@ interface ReportItemProps {
   isConfirming: boolean;
   onConfirm: (reportId: number) => void;
   compactLabel?: boolean;
+  locationLabel?: string;
 }
 
 export default function ReportItem({
@@ -21,6 +22,7 @@ export default function ReportItem({
   isConfirming,
   onConfirm,
   compactLabel = false,
+  locationLabel,
 }: ReportItemProps) {
   const rMeta = REPORT_TYPE_META[report.report_type] ?? {
     label: report.report_type,
@@ -47,7 +49,9 @@ export default function ReportItem({
             {rMeta.label}
           </span>
           <span className="text-[11px] text-[#5C554E]">
-            {formatRelativeTime(report.created_at)}
+            {locationLabel
+              ? `${locationLabel} · ${formatRelativeTime(report.created_at)}`
+              : formatRelativeTime(report.created_at)}
           </span>
         </div>
         {report.note && (
@@ -68,7 +72,9 @@ export default function ReportItem({
             : "border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] hover:border-[#1F1C1A] cursor-pointer disabled:opacity-60"
         }`}
       >
-        {isConfirmed ? (
+        {isConfirming ? (
+          <Check className="h-3 w-3 opacity-0" aria-hidden="true" />
+        ) : isConfirmed ? (
           <Check className="h-3 w-3" aria-hidden="true" />
         ) : (
           <ThumbsUp className="h-3 w-3" aria-hidden="true" />

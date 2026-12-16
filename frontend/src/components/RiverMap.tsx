@@ -14,19 +14,29 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   fmtNum,
-  HAZARD_TYPE_META,
-  RISK_META,
+  type Hazard,
+  type HazardType,
+  type RiskLevel,
   type RiverDetail,
 } from "@/lib/api";
-import type { GeoCoords } from "@/lib/geo";
+import { extractLocalRiverSegment, type GeoCoords } from "@/lib/geo";
 
 export type BasemapKind = "topo" | "satellite";
+
+export interface MapFocusPoint {
+  lat: number;
+  lon: number;
+  zoom?: number;
+  hazardId?: string;
+  trigger: number;
+}
 
 interface RiverMapProps {
   river: RiverDetail;
   basemap: BasemapKind;
   initialCenter: [number, number];
   initialZoom: number;
+  corridorBounds: [[number, number], [number, number]];
   minZoom?: number;
   maxBounds: [[number, number], [number, number]];
   userCoords?: GeoCoords | null;
@@ -34,7 +44,9 @@ interface RiverMapProps {
   onSelectCheckpoint: (id: string) => void;
   showHazards?: boolean;
   recenterTrigger?: number;
+  corridorTrigger?: number;
   zoomTrigger?: number;
+  focusPoint?: MapFocusPoint | null;
   className?: string;
 }
 
@@ -42,6 +54,20 @@ interface CheckpointMarkerEntry {
   id: string;
   el: HTMLButtonElement;
 }
+
+const WAZE_RIVER_COLORS: Record<RiskLevel, string> = {
+  bajo: "#255C42",
+  precaucion: "#C97A10",
+  peligro: "#C63622",
+  sin_datos: "#6B6660",
+};
+
+const FRIENDLY_HAZARD_LABELS: Record<HazardType, string> = {
+  weir: "Azud o salto de agua",
+  ford: "Vado que se corta al crecer",
+  steep_drop: "Bajada con corriente fuerte",
+  confluence: "Unión de arroyos",
+};
 
 // shortcut: public Esri/OpenTopoMap/OSM tiles without API key; replace with dedicated tile proxy under load
 function buildRasterStyle(initialBasemap: BasemapKind): StyleSpecification {
@@ -125,6 +151,21 @@ function getDetailFlyPadding() {
   return { top: 64, bottom: 48, left: 220, right: 48 };
 }
 
+function buildHazardPopupHtml(hz: Hazard): string {
+  const typeLabel = FRIENDLY_HAZARD_LABELS[hz.type] ?? "Punto de cuidado";
+  return `<div class="max-w-[220px] text-xs leading-snug">
+    <div class="font-semibold text-[#C63622]">${escapeHtml(typeLabel)}</div>
+    <div class="font-semibold text-[#1F1C1A] mt-0.5">${escapeHtml(hz.label)}</div>
+    ${
+      hz.description
+        ? `<p class="mt-1 text-[11px] text-[#5C554E]">${escapeHtml(
+            hz.description
+          )}</p>`
+        : ""
+    }
+  </div>`;
+}
+
 const CP_WRAPPER_CLASS =
   "group flex flex-col items-center rounded-full cursor-pointer z-10 data-[selected=true]:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#255C42] focus-visible:ring-offset-2";
 const CP_PILL_CLASS =
@@ -137,14 +178,17 @@ export default function RiverMap({
   basemap,
   initialCenter,
   initialZoom,
-  minZoom = 11.5,
+  corridorBounds,
+  minZoom = 10.5,
   maxBounds,
   userCoords = null,
   selectedCheckpointId,
   onSelectCheckpoint,
   showHazards = false,
   recenterTrigger = 0,
+  corridorTrigger = 0,
   zoomTrigger = 0,
+  focusPoint = null,
   className = "h-full w-full",
 }: RiverMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -159,12 +203,15 @@ export default function RiverMap({
   const selectedCheckpointIdRef = useRef(selectedCheckpointId);
   const lastRiverSlugRef = useRef(river.slug);
   const lastRecenterRef = useRef(recenterTrigger);
+  const lastCorridorRef = useRef(corridorTrigger);
   const lastZoomTriggerRef = useRef(zoomTrigger);
+  const lastFocusTriggerRef = useRef(focusPoint?.trigger ?? 0);
 
   const latestConfigRef = useRef({
     basemap,
     initialCenter,
     initialZoom,
+    corridorBounds,
     minZoom,
     maxBounds,
     userCoords,
@@ -177,6 +224,7 @@ export default function RiverMap({
       basemap,
       initialCenter,
       initialZoom,
+      corridorBounds,
       minZoom,
       maxBounds,
       userCoords,
@@ -184,6 +232,10 @@ export default function RiverMap({
   });
 
   const [mapReady, setMapReady] = useState(false);
+  const [zoomShowsHazards, setZoomShowsHazards] = useState(
+    initialZoom >= 14.5
+  );
+  const [focusedHazardId, setFocusedHazardId] = useState<string | null>(null);
 
   const riverGeoJson = useMemo(() => {
     const coords = river.geometry?.coordinates ?? [];
@@ -196,7 +248,7 @@ export default function RiverMap({
                 type: "Feature" as const,
                 properties: {
                   slug: river.slug,
-                  color: RISK_META[river.risk_level]?.hex ?? "#255C42",
+                  color: WAZE_RIVER_COLORS[river.risk_level] ?? "#255C42",
                 },
                 geometry: {
                   type: "LineString" as const,
@@ -208,7 +260,67 @@ export default function RiverMap({
     };
   }, [river]);
 
-  // Initialize MapLibre once per mount
+  // Waze-style local sub-segment alerts (~1.2 km around active danger reports & high-severity hazards)
+  const alertsGeoJson = useMemo(() => {
+    const coords = river.geometry?.coordinates ?? [];
+    if (coords.length < 2) {
+      return { type: "FeatureCollection" as const, features: [] };
+    }
+
+    const features: Array<{
+      type: "Feature";
+      properties: { kind: "report" | "hazard"; color: string };
+      geometry: { type: "LineString"; coordinates: [number, number][] };
+    }> = [];
+
+    for (const cp of river.checkpoints ?? []) {
+      const reps = cp.active_reports ?? [];
+      const hasSevere = reps.some(
+        (r) => r.report_type === "vado_cortado" || r.report_type === "agua_turbia"
+      );
+      const hasCaution = reps.some((r) => r.report_type === "corriente_fuerte");
+      if (!hasSevere && !hasCaution) continue;
+
+      const segment = extractLocalRiverSegment(
+        coords,
+        { lat: cp.lat, lon: cp.lon },
+        0.6
+      );
+      if (segment.length >= 2) {
+        features.push({
+          type: "Feature",
+          properties: {
+            kind: "report",
+            color: hasSevere ? "#C63622" : "#C97A10",
+          },
+          geometry: { type: "LineString", coordinates: segment },
+        });
+      }
+    }
+
+    for (const hz of river.hazards ?? []) {
+      if (hz.severity?.toLowerCase() !== "high") continue;
+      const segment = extractLocalRiverSegment(
+        coords,
+        { lat: hz.lat, lon: hz.lon },
+        0.55
+      );
+      if (segment.length >= 2) {
+        features.push({
+          type: "Feature",
+          properties: {
+            kind: "hazard",
+            color: "#C97A10",
+          },
+          geometry: { type: "LineString", coordinates: segment },
+        });
+      }
+    }
+
+    return { type: "FeatureCollection" as const, features };
+  }, [river.geometry, river.checkpoints, river.hazards]);
+
+  // Initialize MapLibre once per mount with padding so bottom card doesn't hide initial spot
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -227,6 +339,12 @@ export default function RiverMap({
       minZoom: cfg.minZoom,
       maxBounds: cfg.maxBounds,
       attributionControl: false,
+    });
+
+    map.jumpTo({
+      center: cfg.initialCenter,
+      zoom: cfg.initialZoom,
+      padding: getDetailFlyPadding(),
     });
 
     map.addControl(
@@ -255,9 +373,19 @@ export default function RiverMap({
       }
     });
 
+    map.on("zoomend", () => {
+      if (destroyed) return;
+      setZoomShowsHazards(map.getZoom() >= 14.5);
+    });
+
     map.on("load", () => {
       if (destroyed) return;
       map.addSource("river-source", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+
+      map.addSource("river-alerts-source", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
       });
@@ -273,7 +401,7 @@ export default function RiverMap({
         paint: {
           "line-color": "#FAF7F1",
           "line-opacity": 0.94,
-          "line-width": 8,
+          "line-width": 9,
         },
       });
 
@@ -287,13 +415,54 @@ export default function RiverMap({
         },
         paint: {
           "line-color": ["get", "color"],
-          "line-width": 4.5,
+          "line-width": 5,
+        },
+      });
+
+      map.addLayer({
+        id: "river-hazard-alerts-layer",
+        type: "line",
+        source: "river-alerts-source",
+        minzoom: 13.5,
+        filter: ["==", ["get", "kind"], "hazard"],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": "#C97A10",
+          "line-width": 6,
+          "line-opacity": 0.72,
+        },
+      });
+
+      map.addLayer({
+        id: "river-report-alerts-layer",
+        type: "line",
+        source: "river-alerts-source",
+        filter: ["==", ["get", "kind"], "report"],
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": ["get", "color"],
+          "line-width": 6.5,
+          "line-opacity": 0.95,
         },
       });
 
       mapRef.current = map;
       setMapReady(true);
     });
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && popupRef.current) {
+        popupRef.current.remove();
+        popupRef.current = null;
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
 
     const resizeObserver = new ResizeObserver(() => {
       if (!destroyed) {
@@ -304,6 +473,7 @@ export default function RiverMap({
 
     return () => {
       destroyed = true;
+      window.removeEventListener("keydown", handleKeyDown);
       resizeObserver.disconnect();
       checkpointMarkersRef.current.forEach((m) => m.remove());
       checkpointMarkersRef.current = [];
@@ -320,17 +490,39 @@ export default function RiverMap({
     };
   }, []);
 
-  // Update GeoJSON data
+  // Update GeoJSON data for river & Waze local alerts
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    const source = map.getSource("river-source") as GeoJSONSource | undefined;
-    if (source) {
-      source.setData(riverGeoJson);
-    }
-  }, [riverGeoJson, mapReady]);
+    const riverSrc = map.getSource("river-source") as GeoJSONSource | undefined;
+    if (riverSrc) riverSrc.setData(riverGeoJson);
+    const alertsSrc = map.getSource("river-alerts-source") as
+      | GeoJSONSource
+      | undefined;
+    if (alertsSrc) alertsSrc.setData(alertsGeoJson);
+  }, [riverGeoJson, alertsGeoJson, mapReady]);
 
-  // Update maxBounds & camera if river.slug changes on a mounted map
+  // Adjust hazard segment layer minzoom when showHazards toggles
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (map.getLayer("river-hazard-alerts-layer")) {
+      map.setLayerZoomRange(
+        "river-hazard-alerts-layer",
+        showHazards ? 0 : 13.5,
+        24
+      );
+    }
+  }, [showHazards, mapReady]);
+
+  // Sync maxBounds whenever maxBounds changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    map.setMaxBounds(maxBounds);
+  }, [mapReady, maxBounds]);
+
+  // Reset camera if river.slug changes on a mounted map
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -338,10 +530,10 @@ export default function RiverMap({
     lastRiverSlugRef.current = river.slug;
     const cfg = latestConfigRef.current;
     map.setMinZoom(cfg.minZoom);
-    map.setMaxBounds(cfg.maxBounds);
     map.jumpTo({
       center: cfg.initialCenter,
       zoom: cfg.initialZoom,
+      padding: getDetailFlyPadding(),
     });
   }, [river.slug, mapReady]);
 
@@ -407,7 +599,7 @@ export default function RiverMap({
 
       if (hasReports) {
         const repDot = document.createElement("span");
-        repDot.className = "h-1.5 w-1.5 rounded-full bg-[#9A5B0A] shrink-0";
+        repDot.className = "h-1.5 w-1.5 rounded-full bg-[#C97A10] shrink-0";
         pill.append(repDot);
       }
 
@@ -445,57 +637,36 @@ export default function RiverMap({
     }
   }, [mapReady, selectedCheckpointId]);
 
-  // Render optional hazard markers only when showHazards is active
+  // Render hazard markers when showHazards, zoom >= 14.5, or focusedHazardId is active
+  const displayHazardPins =
+    showHazards || zoomShowsHazards || Boolean(focusedHazardId);
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
 
     hazardMarkersRef.current.forEach((m) => m.remove());
     hazardMarkersRef.current = [];
-    popupRef.current?.remove();
-    popupRef.current = null;
+    if (!displayHazardPins) {
+      popupRef.current?.remove();
+      popupRef.current = null;
+      return;
+    }
 
-    if (!showHazards || !river.hazards?.length) return;
-
-    for (const hz of river.hazards) {
-      const meta = HAZARD_TYPE_META[hz.type] ?? {
-        label: hz.type,
-        colorClass: "bg-[#ECE6DA] text-[#1F1C1A] border-[#DED7C9]",
-      };
+    for (const hz of river.hazards ?? []) {
+      const typeLabel = FRIENDLY_HAZARD_LABELS[hz.type] ?? "Punto de cuidado";
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.setAttribute(
-        "aria-label",
-        `Peligro del cauce: ${hz.label} (${meta.label}) en km ${fmtNum(
-          hz.km_downstream
-        )}`
-      );
+      btn.setAttribute("aria-label", `Cuidado en el río: ${hz.label} (${typeLabel})`);
       btn.className =
-        "flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#FAF7F1] bg-[#B33A22] text-[11px] font-bold text-[#FAF7F1] shadow cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#255C42] focus-visible:ring-offset-2";
+        "flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#FAF7F1] bg-[#C63622] text-xs font-bold text-[#FAF7F1] shadow cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#255C42] focus-visible:ring-offset-2";
       btn.textContent = "!";
 
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         popupRef.current?.remove();
-        const severityLabel = hz.severity ? ` · ${escapeHtml(hz.severity)}` : "";
-        const popup = new Popup({ offset: 12, closeButton: true })
+        const popup = new Popup({ offset: 14, closeButton: true })
           .setLngLat([hz.lon, hz.lat])
-          .setHTML(
-            `<div class="max-w-[220px] text-xs leading-snug">
-              <div class="font-semibold text-[#B33A22]">${escapeHtml(meta.label)}</div>
-              <div class="font-semibold text-[#1F1C1A] mt-0.5">${escapeHtml(hz.label)}</div>
-              <div class="font-mono text-[11px] text-[#5C554E] mt-0.5">km ${fmtNum(
-                hz.km_downstream
-              )}${severityLabel}</div>
-              ${
-                hz.description
-                  ? `<p class="mt-1 text-[11px] text-[#5C554E]">${escapeHtml(
-                      hz.description
-                    )}</p>`
-                  : ""
-              }
-            </div>`
-          )
+          .setHTML(buildHazardPopupHtml(hz))
           .addTo(map);
         popupRef.current = popup;
       });
@@ -505,7 +676,7 @@ export default function RiverMap({
         .addTo(map);
       hazardMarkersRef.current.push(marker);
     }
-  }, [mapReady, river.hazards, showHazards]);
+  }, [mapReady, river.hazards, displayHazardPins]);
 
   // Blue GPS dot marker when userCoords available
   useEffect(() => {
@@ -531,7 +702,7 @@ export default function RiverMap({
       .addTo(map);
   }, [mapReady, userCoords]);
 
-  // Fly to selected checkpoint with padding so bottom card doesn't cover the pin
+  // Fly to selected checkpoint at zoom 15.2 with padding so bottom card doesn't cover the pin
   useEffect(() => {
     const map = mapRef.current;
     if (
@@ -549,14 +720,86 @@ export default function RiverMap({
 
     map.flyTo({
       center: [cp.lon, cp.lat],
-      zoom: Math.max(map.getZoom(), 13.4),
+      zoom: 15.2,
       padding: getDetailFlyPadding(),
       duration: prefersReducedMotion() ? 0 : 650,
       essential: true,
     });
   }, [mapReady, river.checkpoints, selectedCheckpointId, zoomTrigger]);
 
-  // Recenter ONLY when recenterTrigger increments (never when corridor refs change)
+  // Fly to a specific hazard / point of care (zoom 15.4) and open its popup
+  useEffect(() => {
+    const map = mapRef.current;
+    if (
+      !map ||
+      !mapReady ||
+      !focusPoint ||
+      focusPoint.trigger === 0 ||
+      focusPoint.trigger === lastFocusTriggerRef.current
+    ) {
+      return;
+    }
+    lastFocusTriggerRef.current = focusPoint.trigger;
+
+    const targetHz = focusPoint.hazardId
+      ? river.hazards.find((h) => h.id === focusPoint.hazardId) ?? null
+      : null;
+
+    let cancelled = false;
+    map.flyTo({
+      center: [focusPoint.lon, focusPoint.lat],
+      zoom: focusPoint.zoom ?? 15.4,
+      padding: getDetailFlyPadding(),
+      duration: prefersReducedMotion() ? 0 : 650,
+      essential: true,
+    });
+
+    if (targetHz) {
+      map.once("moveend", () => {
+        if (cancelled) return;
+        popupRef.current?.remove();
+        const popup = new Popup({ offset: 14, closeButton: true })
+          .setLngLat([targetHz.lon, targetHz.lat])
+          .setHTML(buildHazardPopupHtml(targetHz))
+          .addTo(map);
+        popupRef.current = popup;
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mapReady, focusPoint, river.hazards]);
+
+  // Sync focusedHazardId state via event-free prop check on next focusPoint
+  useEffect(() => {
+    if (!focusPoint?.hazardId) return;
+    const id = focusPoint.hazardId;
+    const timer = window.setTimeout(() => setFocusedHazardId(id), 0);
+    return () => window.clearTimeout(timer);
+  }, [focusPoint]);
+
+  // Fit all checkpoints of the corridor ("Ver tramo" button)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (
+      !map ||
+      !mapReady ||
+      corridorTrigger === 0 ||
+      corridorTrigger === lastCorridorRef.current
+    ) {
+      return;
+    }
+    lastCorridorRef.current = corridorTrigger;
+    const cfg = latestConfigRef.current;
+    map.fitBounds(cfg.corridorBounds, {
+      padding: getDetailFlyPadding(),
+      maxZoom: 14.0,
+      duration: prefersReducedMotion() ? 0 : 650,
+    });
+  }, [mapReady, corridorTrigger]);
+
+  // Recenter on GPS when recenterTrigger increments
   useEffect(() => {
     const map = mapRef.current;
     if (
@@ -578,15 +821,21 @@ export default function RiverMap({
       cfg.userCoords.lat >= minLat &&
       cfg.userCoords.lat <= maxLat;
 
-    map.flyTo({
-      center: gpsInCorridor
-        ? [cfg.userCoords!.lon, cfg.userCoords!.lat]
-        : cfg.initialCenter,
-      zoom: gpsInCorridor ? 13.2 : cfg.initialZoom,
-      padding: getDetailFlyPadding(),
-      duration: prefersReducedMotion() ? 0 : 650,
-      essential: true,
-    });
+    if (gpsInCorridor) {
+      map.flyTo({
+        center: [cfg.userCoords!.lon, cfg.userCoords!.lat],
+        zoom: 14.4,
+        padding: getDetailFlyPadding(),
+        duration: prefersReducedMotion() ? 0 : 650,
+        essential: true,
+      });
+    } else {
+      map.fitBounds(cfg.corridorBounds, {
+        padding: getDetailFlyPadding(),
+        maxZoom: 14.0,
+        duration: prefersReducedMotion() ? 0 : 650,
+      });
+    }
   }, [mapReady, recenterTrigger]);
 
   return (
@@ -598,6 +847,34 @@ export default function RiverMap({
       } ${className}`}
     >
       <div ref={containerRef} className="h-full w-full" />
+
+      {/* Clean 1-line Waze-style river color legend */}
+      <div
+        aria-label="Referencias de color del río"
+        className="pointer-events-none fixed top-[54px] left-2.5 z-10 inline-flex items-center gap-2.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1]/95 px-3 py-1 text-[11px] font-medium text-[#1F1C1A] shadow-[0_2px_10px_rgba(31,28,26,0.08)] lg:top-auto lg:left-auto lg:right-3 lg:bottom-9"
+      >
+        <span className="inline-flex items-center gap-1">
+          <span
+            className="h-2 w-2 rounded-full bg-[#255C42]"
+            aria-hidden="true"
+          />
+          Calma
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span
+            className="h-2 w-2 rounded-full bg-[#C97A10]"
+            aria-hidden="true"
+          />
+          Cuidado
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span
+            className="h-2 w-2 rounded-full bg-[#C63622]"
+            aria-hidden="true"
+          />
+          Alerta
+        </span>
+      </div>
     </div>
   );
 }

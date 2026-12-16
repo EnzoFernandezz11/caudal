@@ -232,18 +232,6 @@ export function fmtNum(v: number | null | undefined, digits = 1): string {
   return v == null || !Number.isFinite(v) ? "—" : v.toFixed(digits);
 }
 
-export function formatFloodEtaWindow(eta: FloodEta): string | null {
-  if (eta.min_hours == null || eta.max_hours == null) return null;
-  if (
-    /\d+(?:[.,]\d+)?\s*(?:[–-]|a)\s*\d+(?:[.,]\d+)?\s*(?:h|horas?)|horas?|ventana/i.test(
-      eta.message
-    )
-  ) {
-    return null;
-  }
-  return `${fmtNum(eta.min_hours, 1)}–${fmtNum(eta.max_hours, 1)} h`;
-}
-
 export const RISK_META: Record<
   RiskLevel,
   {

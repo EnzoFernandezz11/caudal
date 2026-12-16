@@ -7,7 +7,6 @@ import { ArrowRight, LocateFixed, Search, X } from "lucide-react";
 import {
   buildHumanSummary,
   fmtNum,
-  formatFloodEtaWindow,
   getRivers,
   normalizeText,
   RISK_META,
@@ -299,11 +298,14 @@ function ElegirRioContent() {
   const subtleEventLine = useMemo(() => {
     if (!activeRiver) return null;
     if (activeRiver.flood_eta?.active) {
-      const windowStr = formatFloodEtaWindow(activeRiver.flood_eta);
-      if (windowStr) {
-        return `Posible repunte en ${windowStr.replace(" h", " horas")}`;
+      const { min_hours, max_hours } = activeRiver.flood_eta;
+      if (min_hours != null && max_hours != null) {
+        return `Posible repunte en ${fmtNum(min_hours, 1)} a ${fmtNum(
+          max_hours,
+          1
+        )} horas`;
       }
-      return activeRiver.flood_eta.message;
+      return "Posible repunte en camino desde la sierra";
     }
     if (activeRiver.active_reports_count > 0) {
       return activeRiver.active_reports_count === 1

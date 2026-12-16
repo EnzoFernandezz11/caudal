@@ -324,6 +324,25 @@ async def test_ina_series_never_falls_back_to_rain_for_level() -> None:
     assert data["delta_3h"] is None
     assert data["station"] == "EML 01"
     assert data["rain_3h_mm"] == 0.0  # 5h old rain not surfaced as recent 3h rain
+    assert data["rain_status"] == "live"
+
+    # Recent rain-only series (e.g. san-antonio Bosque Alegre)
+    def live_rain_handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=[{"timestart": "2026-12-16T16:30:00Z", "valor": 12.5}],
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(live_rain_handler)) as client:
+        rain_only = await fetch_ina_series(
+            client,
+            [{"series_id": 39579, "kind": "rain", "station": "Bosque Alegre"}],
+            now_utc=now_utc,
+        )
+    assert rain_only["status"] == "unavailable"
+    assert rain_only["value"] is None
+    assert rain_only["rain_status"] == "live"
+    assert rain_only["rain_3h_mm"] == 12.5
 
 
 @pytest.mark.anyio
@@ -659,3 +678,84 @@ def test_sqlite_snapshot_fallback_uses_stale_status(
     assert r0["ina_sensor"]["status"] == "stale"
     assert r0["ina_sensor"]["value"] == 1.35
     assert all(s["status"] == "stale" for s in r0["sources_status"])
+
+
+def test_ina_rain_only_and_empty_series_sources_status() -> None:
+    rain_only_river = {
+        "slug": "san-antonio",
+        "name": "Río San Antonio",
+        "valley": "Punilla",
+        "length_km": 65.4,
+        "avg_slope_m_per_km": 20.7,
+        "ina_series": [{"series_id": 39579, "station": "Bosque Alegre", "kind": "rain", "unit": "mm"}],
+        "checkpoints": [],
+        "hazards": [],
+    }
+    no_ina_river = {
+        **rain_only_river,
+        "slug": "cosquin",
+        "name": "Río Cosquín",
+        "ina_series": [],
+    }
+    now_iso = datetime.now(timezone.utc).isoformat()
+    weather = {"status": "live", "updated_at": now_iso, "rain_upper_3h_mm": 0.0, "rain_upper_12h_mm": 0.0}
+    glofas = {"status": "live", "updated_at": now_iso, "ratio": 1.0}
+
+    detail_rain = aggregator._assemble_river_detail(
+        rain_only_river,
+        now_iso,
+        weather,
+        glofas,
+        {
+            "status": "unavailable",
+            "station": "",
+            "value": None,
+            "unit": "m",
+            "delta_3h": None,
+            "updated_at": None,
+            "rain_3h_mm": 3.5,
+            "rain_status": "live",
+            "rain_updated_at": now_iso,
+        },
+        [],
+    )
+    sources_map = {s["name"]: s for s in detail_rain["sources_status"]}
+    assert sources_map["INA Alerta5"]["status"] == "live"
+    assert detail_rain["ina_sensor"]["value"] is None
+    bullets_rain = " ".join(detail_rain["breakdown"]["explanation_bullets"])
+    assert "Pluviómetro INA en vivo" in bullets_rain
+    assert "Sensor INA sin datos recientes" not in bullets_rain
+
+    detail_none = aggregator._assemble_river_detail(
+        no_ina_river,
+        now_iso,
+        weather,
+        glofas,
+        {"status": "unavailable", "station": "", "value": None, "unit": "m", "delta_3h": None, "updated_at": None},
+        [],
+    )
+    assert [s["name"] for s in detail_none["sources_status"]] == ["Open-Meteo Cuenca", "GloFAS Caudal"]
+    bullets_none = " ".join(detail_none["breakdown"]["explanation_bullets"])
+    assert "Sensor INA sin datos recientes" not in bullets_none
+
+
+def test_rivers_geo_integrity() -> None:
+    from shapely.geometry import shape
+
+    geo_path = BACKEND_DIR / "data" / "rivers_geo.json"
+    if not geo_path.exists():
+        pytest.skip("data/rivers_geo.json not present")
+
+    geo = json.loads(geo_path.read_text(encoding="utf-8"))
+    assert len(geo) == 6
+    for slug, river in geo.items():
+        geom = shape(river["geometry"])
+        assert geom.is_valid, f"{slug} invalid geometry"
+        assert len(river["geometry"]["coordinates"]) >= 2
+        assert river["headwater"]["elevation_m"] >= river["balneario_ref"]["elevation_m"]
+        profile = river["elevation_profile"]
+        assert profile[0]["elevation_m"] >= profile[-1]["elevation_m"]
+        for cp in river["checkpoints"]:
+            assert cp["lat"] is not None and cp["lon"] is not None and cp["km_downstream"] is not None
+        for hz in river["hazards"]:
+            assert hz["lat"] is not None and hz["lon"] is not None and hz["km_downstream"] is not None

@@ -138,14 +138,14 @@ textarea:focus-visible,
 }
 
 .maplibregl-ctrl-top-right {
-  top: 64px !important;
+  top: 60px !important;
   right: 8px !important;
 }
 
 @media (max-width: 1023px) {
   .maplibregl-ctrl-bottom-right {
-    top: 64px !important;
-    left: 8px !important;
+    top: 86px !important;
+    left: 10px !important;
     right: auto !important;
     bottom: auto !important;
   }

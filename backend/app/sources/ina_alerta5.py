@@ -112,6 +112,8 @@ async def fetch_ina_series(
         "delta_3h": None,
         "updated_at": None,
         "rain_3h_mm": None,
+        "rain_status": "unavailable",
+        "rain_updated_at": None,
     }
     if not series_list:
         return empty
@@ -130,11 +132,16 @@ async def fetch_ina_series(
 
     rain_candidates = [r for r in valid_results if (r["series"].get("kind") or "").lower() == "rain"]
     rain_3h_mm: float | None = None
+    rain_status = "unavailable"
+    rain_updated_at: str | None = None
     if rain_candidates:
         best_rain = max(rain_candidates, key=lambda r: r["obs"][-1][0])
         r_obs: list[tuple[datetime, float]] = best_rain["obs"]
         r_age = max(0.0, (now - r_obs[-1][0]).total_seconds() / 3600.0)
-        if r_age < 6.0:
+        rain_status = _status_from_age(r_age)
+        if rain_status != "unavailable":
+            rain_updated_at = r_obs[-1][0].isoformat()
+        if rain_status == "live":
             cutoff = now - timedelta(hours=3)
             recent_rain = [v for ts, v in r_obs if ts >= cutoff and v >= 0]
             rain_3h_mm = round(sum(recent_rain), 2) if recent_rain else 0.0
@@ -142,7 +149,12 @@ async def fetch_ina_series(
     # Never fall back to rain series for level in meters
     level_candidates = [r for r in valid_results if (r["series"].get("kind") or "").lower() == "level"]
     if not level_candidates:
-        return {**empty, "rain_3h_mm": rain_3h_mm}
+        return {
+            **empty,
+            "rain_3h_mm": rain_3h_mm,
+            "rain_status": rain_status,
+            "rain_updated_at": rain_updated_at,
+        }
 
     primary = max(level_candidates, key=lambda r: r["obs"][-1][0])
     obs: list[tuple[datetime, float]] = primary["obs"]
@@ -158,4 +170,6 @@ async def fetch_ina_series(
         "delta_3h": _compute_delta_3h(obs) if status != "unavailable" else None,
         "updated_at": latest_ts.isoformat() if status != "unavailable" else None,
         "rain_3h_mm": rain_3h_mm,
+        "rain_status": rain_status,
+        "rain_updated_at": rain_updated_at,
     }

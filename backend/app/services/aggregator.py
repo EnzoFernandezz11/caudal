@@ -243,9 +243,16 @@ def _default_station(river: dict[str, Any]) -> str:
 
 
 def _with_cached_status(source: dict[str, Any]) -> dict[str, Any]:
-    if source.get("status") == "live":
-        return {**source, "status": "stale"}
-    return source
+    out = dict(source)
+    if out.get("status") == "live":
+        out["status"] = "stale"
+    if out.get("rain_status") == "live":
+        out["rain_status"] = "stale"
+    return out
+
+
+def _source_available(source: dict[str, Any]) -> bool:
+    return source.get("status", "unavailable") != "unavailable" or source.get("rain_status", "unavailable") != "unavailable"
 
 
 def _assemble_river_detail(
@@ -256,6 +263,10 @@ def _assemble_river_detail(
     ina: dict[str, Any],
     active_reports: list[dict[str, Any]],
 ) -> dict[str, Any]:
+    ina_series = river.get("ina_series") or []
+    has_ina_series = bool(ina_series)
+    has_ina_level = any((s.get("kind") or "").lower() == "level" for s in ina_series)
+
     irc = compute_irc(
         rain_upper_3h_mm=weather.get("rain_upper_3h_mm"),
         rain_upper_12h_mm=weather.get("rain_upper_12h_mm"),
@@ -270,6 +281,8 @@ def _assemble_river_detail(
         length_km=river.get("length_km"),
         ina_level_m=ina.get("value"),
         ina_rain_3h_mm=ina.get("rain_3h_mm"),
+        has_ina_level=has_ina_level,
+        ina_rain_status=ina.get("rain_status"),
     )
 
     reports_by_cp: dict[str, list[dict[str, Any]]] = {}
@@ -301,12 +314,24 @@ def _assemble_river_detail(
             "status": glofas.get("status", "unavailable"),
             "updated_at": glofas.get("updated_at"),
         },
-        {
-            "name": "INA Alerta5",
-            "status": ina.get("status", "unavailable"),
-            "updated_at": ina.get("updated_at"),
-        },
     ]
+    if has_ina_series:
+        if has_ina_level and ina.get("status", "unavailable") != "unavailable":
+            ina_source_status = ina.get("status", "unavailable")
+            ina_source_updated = ina.get("updated_at")
+        elif ina.get("rain_status", "unavailable") != "unavailable":
+            ina_source_status = ina.get("rain_status", "unavailable")
+            ina_source_updated = ina.get("rain_updated_at")
+        else:
+            ina_source_status = "unavailable"
+            ina_source_updated = None
+        sources_status.append(
+            {
+                "name": "INA Alerta5",
+                "status": ina_source_status,
+                "updated_at": ina_source_updated,
+            }
+        )
 
     return {
         "slug": river["slug"],
@@ -399,10 +424,10 @@ async def refresh_all_rivers(
             any_live = False
             for key in ("weather", "glofas", "ina"):
                 src = fresh[key]
-                if src.get("status") != "unavailable":
+                if _source_available(src):
                     merged_sources[key] = src
                     any_live = True
-                elif prev and prev.get(key, {}).get("status") != "unavailable":
+                elif prev and _source_available(prev.get(key, {})):
                     merged_sources[key] = _with_cached_status(prev[key])
                 else:
                     merged_sources[key] = src

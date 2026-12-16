@@ -8,7 +8,6 @@ export interface GeoCoords {
 const GPS_STORAGE_KEY = "caudal-cordoba:gps";
 const EARTH_RADIUS_KM = 6371;
 export const NEARBY_THRESHOLD_KM = 45;
-const CORRIDOR_RADIUS_KM = 16;
 
 function toRad(deg: number): number {
   return (deg * Math.PI) / 180;
@@ -113,12 +112,147 @@ export function findNearestCheckpoint(
     : null;
 }
 
+function interpolateCoord(
+  a: [number, number],
+  b: [number, number],
+  t: number
+): [number, number] {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
+/**
+ * Extracts a local LineString slice (~2 * halfRadiusKm) along `coords` around `target`.
+ * Returns `[]` if coordinates are invalid or `target` is > 2 km from the river line.
+ */
+export function extractLocalRiverSegment(
+  coords: [number, number][],
+  target: GeoCoords,
+  halfRadiusKm = 0.6
+): [number, number][] {
+  if (
+    !coords ||
+    coords.length < 2 ||
+    !Number.isFinite(target.lat) ||
+    !Number.isFinite(target.lon)
+  ) {
+    return [];
+  }
+
+  const validCoords = coords.filter(
+    ([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat)
+  );
+  if (validCoords.length < 2) return [];
+
+  const lonScale = Math.cos(toRad(target.lat));
+  let bestSegIdx = 0;
+  let bestT = 0;
+  let bestDist = Infinity;
+
+  for (let i = 0; i < validCoords.length - 1; i++) {
+    const [lonA, latA] = validCoords[i];
+    const [lonB, latB] = validCoords[i + 1];
+    const dx = (lonB - lonA) * lonScale;
+    const dy = latB - latA;
+    const lenSq = dx * dx + dy * dy;
+    let t = 0;
+    if (lenSq > 0) {
+      const px = (target.lon - lonA) * lonScale;
+      const py = target.lat - latA;
+      t = Math.max(0, Math.min(1, (px * dx + py * dy) / lenSq));
+    }
+    const proj = interpolateCoord(validCoords[i], validCoords[i + 1], t);
+    const d = haversineKm(target, { lat: proj[1], lon: proj[0] });
+    if (d < bestDist) {
+      bestDist = d;
+      bestSegIdx = i;
+      bestT = t;
+    }
+  }
+
+  if (!Number.isFinite(bestDist) || bestDist > 2) {
+    return [];
+  }
+
+  const projPoint = interpolateCoord(
+    validCoords[bestSegIdx],
+    validCoords[bestSegIdx + 1],
+    bestT
+  );
+
+  // Walk backward from projPoint up to halfRadiusKm
+  const backPoints: [number, number][] = [];
+  let remBack = halfRadiusKm;
+  let cursor: [number, number] = projPoint;
+  for (let i = bestSegIdx; i >= 0; i--) {
+    const prev = validCoords[i];
+    const segLen = haversineKm(
+      { lat: cursor[1], lon: cursor[0] },
+      { lat: prev[1], lon: prev[0] }
+    );
+    if (segLen >= remBack && segLen > 0) {
+      const frac = remBack / segLen;
+      backPoints.push(interpolateCoord(cursor, prev, frac));
+      remBack = 0;
+      break;
+    }
+    backPoints.push(prev);
+    remBack -= segLen;
+    cursor = prev;
+  }
+  backPoints.reverse();
+
+  // Walk forward from projPoint up to halfRadiusKm
+  const fwdPoints: [number, number][] = [];
+  let remFwd = halfRadiusKm;
+  cursor = projPoint;
+  for (let i = bestSegIdx + 1; i < validCoords.length; i++) {
+    const next = validCoords[i];
+    const segLen = haversineKm(
+      { lat: cursor[1], lon: cursor[0] },
+      { lat: next[1], lon: next[0] }
+    );
+    if (segLen >= remFwd && segLen > 0) {
+      const frac = remFwd / segLen;
+      fwdPoints.push(interpolateCoord(cursor, next, frac));
+      remFwd = 0;
+      break;
+    }
+    fwdPoints.push(next);
+    remFwd -= segLen;
+    cursor = next;
+  }
+
+  const result = [...backPoints, projPoint, ...fwdPoints];
+  return result.length >= 2 ? result : [];
+}
+
 export interface LocalCorridor {
   center: [number, number];
+  corridorBounds: [[number, number], [number, number]];
   zoom: number;
   minZoom: number;
   maxBounds: [[number, number], [number, number]];
   focusCheckpointId: string | null;
+}
+
+function computeBbox(points: [number, number][]): {
+  minLon: number;
+  maxLon: number;
+  minLat: number;
+  maxLat: number;
+} {
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  for (const [lon, lat] of points) {
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
+  return { minLon, maxLon, minLat, maxLat };
 }
 
 export function computeLocalCorridor(
@@ -128,6 +262,7 @@ export function computeLocalCorridor(
 ): LocalCorridor {
   const checkpoints = river.checkpoints ?? [];
   let focusCp: Checkpoint | null = null;
+  const hasExplicitSpot = Boolean(spotId);
 
   if (spotId) {
     focusCp = checkpoints.find((cp) => cp.id === spotId) ?? null;
@@ -140,10 +275,8 @@ export function computeLocalCorridor(
     }
   }
 
-  let center: [number, number];
-  if (focusCp) {
-    center = [focusCp.lon, focusCp.lat];
-  } else if (checkpoints.length > 0) {
+  let clusterCenter: [number, number];
+  if (checkpoints.length > 0) {
     let sumLon = 0;
     let sumLat = 0;
     for (const cp of checkpoints) {
@@ -154,75 +287,71 @@ export function computeLocalCorridor(
       lon: sumLon / checkpoints.length,
       lat: sumLat / checkpoints.length,
     };
-    const nearestToCluster = findNearestCheckpoint(checkpoints, centroid);
-    focusCp = nearestToCluster?.checkpoint ?? checkpoints[0];
-    center = [centroid.lon, centroid.lat];
+    clusterCenter = [centroid.lon, centroid.lat];
+    if (!focusCp) {
+      const nearestToCluster = findNearestCheckpoint(checkpoints, centroid);
+      focusCp = nearestToCluster?.checkpoint ?? checkpoints[0];
+    }
   } else if (river.balneario_ref) {
-    center = [river.balneario_ref.lon, river.balneario_ref.lat];
+    clusterCenter = [river.balneario_ref.lon, river.balneario_ref.lat];
   } else {
     const mid =
       river.geometry?.coordinates?.[
         Math.floor((river.geometry?.coordinates?.length ?? 0) / 2)
       ] ?? [-64.55, -31.55];
-    center = mid;
+    clusterCenter = mid;
   }
 
-  // Keep bounds tight to the ~12-16 km local corridor around center/checkpoints + nearby GPS
-  const centerGeo: GeoCoords = { lat: center[1], lon: center[0] };
-  const localPoints: [number, number][] = [center];
+  const center: [number, number] = focusCp
+    ? [focusCp.lon, focusCp.lat]
+    : clusterCenter;
 
-  for (const cp of checkpoints) {
-    if (haversineKm(centerGeo, { lat: cp.lat, lon: cp.lon }) <= CORRIDOR_RADIUS_KM) {
-      localPoints.push([cp.lon, cp.lat]);
-    }
+  // Tight bounds for "Ver tramo" covering all checkpoints + small breathing margin
+  const cpPoints: [number, number][] =
+    checkpoints.length > 0
+      ? checkpoints.map((cp): [number, number] => [cp.lon, cp.lat])
+      : river.geometry?.coordinates?.length
+      ? river.geometry.coordinates
+      : [center];
+  const cpBox = computeBbox(cpPoints);
+  const cpPad = 0.015;
+  const corridorBounds: [[number, number], [number, number]] = [
+    [cpBox.minLon - cpPad, cpBox.minLat - cpPad],
+    [cpBox.maxLon + cpPad, cpBox.maxLat + cpPad],
+  ];
+
+  // Wide pan limits strictly around the river trace + checkpoints (never stretched to distant GPS)
+  const riverPoints: [number, number][] = [
+    ...(river.geometry?.coordinates ?? []),
+    ...checkpoints.map((cp): [number, number] => [cp.lon, cp.lat]),
+  ];
+  if (riverPoints.length === 0) {
+    riverPoints.push(center);
   }
+  const box = computeBbox(riverPoints);
+  const pad = 0.14;
+  let minLon = box.minLon - pad;
+  let maxLon = box.maxLon + pad;
+  let minLat = box.minLat - pad;
+  let maxLat = box.maxLat + pad;
 
-  for (const [lon, lat] of river.geometry?.coordinates ?? []) {
-    if (haversineKm(centerGeo, { lat, lon }) <= CORRIDOR_RADIUS_KM) {
-      localPoints.push([lon, lat]);
-    }
-  }
-
-  if (coords && haversineKm(centerGeo, coords) <= NEARBY_THRESHOLD_KM) {
-    localPoints.push([coords.lon, coords.lat]);
-  }
-
-  let minLon = Infinity;
-  let maxLon = -Infinity;
-  let minLat = Infinity;
-  let maxLat = -Infinity;
-  for (const [lon, lat] of localPoints) {
-    if (lon < minLon) minLon = lon;
-    if (lon > maxLon) maxLon = lon;
-    if (lat < minLat) minLat = lat;
-    if (lat > maxLat) maxLat = lat;
-  }
-
-  // Pad ~8 km around local corridor, and guarantee minimum span for minZoom=11.5 on desktop (1280x800 ~ 0.62° lon x 0.33° lat)
-  const padLat = 0.07;
-  const padLon = 0.08;
-  minLon -= padLon;
-  maxLon += padLon;
-  minLat -= padLat;
-  maxLat += padLat;
-
-  const minSpanLon = 0.66;
-  const minSpanLat = 0.4;
-  if (maxLon - minLon < minSpanLon) {
+  const minSpan = 0.25;
+  if (maxLon - minLon < minSpan) {
     const midLon = (minLon + maxLon) / 2;
-    minLon = midLon - minSpanLon / 2;
-    maxLon = midLon + minSpanLon / 2;
+    minLon = midLon - minSpan / 2;
+    maxLon = midLon + minSpan / 2;
   }
-  if (maxLat - minLat < minSpanLat) {
+  if (maxLat - minLat < minSpan) {
     const midLat = (minLat + maxLat) / 2;
-    minLat = midLat - minSpanLat / 2;
-    maxLat = midLat + minSpanLat / 2;
+    minLat = midLat - minSpan / 2;
+    maxLat = midLat + minSpan / 2;
   }
 
   return {
     center,
-    zoom: 12.6,
-    minZoom: 11.5,
+    corridorBounds,
+    zoom: hasExplicitSpot && focusCp ? 15.0 : 13.8,
+    minZoom: 10.5,
     maxBounds: [
       [minLon, minLat],
       [maxLon, maxLat],

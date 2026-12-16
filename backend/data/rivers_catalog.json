@@ -20,13 +20,6 @@
     },
     "ina_series": [
       {
-        "series_id": 46387,
-        "station": "EML 01 - Lago San Roque",
-        "kind": "level",
-        "unit": "m",
-        "ref_max": 35.3
-      },
-      {
         "series_id": 39579,
         "station": "Bosque Alegre",
         "kind": "rain",
@@ -95,10 +88,10 @@
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
-          "azud con resaca",
+          "diquecito con remolinos",
           "prohibición de saltos"
         ],
-        "safety_note": "Evitar acercarse al pie del diquecito nivelador: el salto hidráulico genera corrientes de retorno peligrosas."
+        "safety_note": "Evitar acercarse al pie del diquecito: la caída del agua genera un remolino que te hunde al pie de la caída."
       }
     ],
     "hazards": [
@@ -125,7 +118,7 @@
       {
         "id": "san-antonio-confluencia-jarillas",
         "type": "confluence",
-        "label": "Confluencia Arroyo Las Jarillas",
+        "label": "Unión con Arroyo Las Jarillas",
         "lat": -31.4702,
         "lon": -64.539,
         "severity": "medium",
@@ -135,11 +128,11 @@
       {
         "id": "san-antonio-azud-fantasio",
         "type": "weir",
-        "label": "Diquecito / Azud de El Fantasio",
+        "label": "Diquecito de El Fantasio",
         "lat": -31.4314,
         "lon": -64.5138,
         "severity": "high",
-        "description": "Azud nivelador con fuerte resaca hidráulica al pie del vertedero y suelo rocoso resbaladizo.",
+        "description": "Diquecito con un remolino que te hunde al pie de la caída y suelo rocoso resbaladizo.",
         "source": "curated"
       }
     ]
@@ -163,15 +156,7 @@
       "lat": -31.25,
       "lon": -64.47
     },
-    "ina_series": [
-      {
-        "series_id": 46387,
-        "station": "EML 01 - Lago San Roque",
-        "kind": "level",
-        "unit": "m",
-        "ref_max": 35.3
-      }
-    ],
+    "ina_series": [],
     "checkpoints": [
       {
         "id": "la-toma-cosquin",
@@ -181,10 +166,10 @@
         "has_lifeguard": true,
         "cell_signal": "media",
         "permanent_hazards": [
-          "azud con remolinos",
+          "diquecito con remolinos",
           "piedras lisas"
         ],
-        "safety_note": "No arrojarse desde el muro del azud ni nadar al pie de la caída de agua por riesgo de succión."
+        "safety_note": "No arrojarse desde el muro del diquecito ni nadar al pie de la caída de agua por riesgo de ser arrastrado al fondo."
       },
       {
         "id": "balneario-uranga",
@@ -202,8 +187,8 @@
       {
         "id": "onofre-marimon",
         "name": "Onofre Marimón",
-        "lat": -31.2472,
-        "lon": -64.4635,
+        "lat": -31.2465,
+        "lon": -64.464,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -215,8 +200,8 @@
       {
         "id": "balneario-municipal-cosquin",
         "name": "Balneario Municipal Cosquín",
-        "lat": -31.244,
-        "lon": -64.4666,
+        "lat": -31.2535,
+        "lon": -64.4645,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -243,29 +228,29 @@
       {
         "id": "cosquin-confluencia-yuspe",
         "type": "confluence",
-        "label": "Confluencia Ríos Yuspe y San Francisco",
+        "label": "Unión de los ríos Yuspe y San Francisco",
         "lat": -31.2245,
         "lon": -64.4745,
         "severity": "high",
-        "description": "Unión de los dos grandes tributarios serranos; duplica el caudal y acelera el frente de creciente.",
+        "description": "Unión de los dos grandes tributarios serranos; duplica el caudal y acelera la llegada de la creciente.",
         "source": "curated"
       },
       {
         "id": "cosquin-azud-la-toma",
         "type": "weir",
-        "label": "Azud de La Toma (Cosquín)",
+        "label": "Diquecito de La Toma (Cosquín)",
         "lat": -31.235,
         "lon": -64.4714,
         "severity": "high",
-        "description": "Estructura derivadora con caída brusca, rocas resbaladizas y turbulencia al pie.",
+        "description": "Diquecito con caída brusca, rocas resbaladizas y remolino que te hunde al pie de la caída.",
         "source": "curated"
       },
       {
         "id": "cosquin-paso-onofre-marimon",
         "type": "ford",
         "label": "Paso y Vado Onofre Marimón",
-        "lat": -31.2472,
-        "lon": -64.4635,
+        "lat": -31.2465,
+        "lon": -64.464,
         "severity": "medium",
         "description": "Tramo angosto con vado bajo que se anega rápidamente en repuntes.",
         "source": "curated"
@@ -288,43 +273,30 @@
     "valley": "Calamuchita",
     "idecor_name": "R. Santa Rosa",
     "headwater": {
-      "name": "El Durazno / Comechingones",
-      "lat": -32.21,
-      "lon": -64.77
+      "name": "Cerro Champaquí / Tabaquillos",
+      "lat": -32.035,
+      "lon": -64.78
     },
     "balneario_ref": {
       "name": "Santa Rosa de Calamuchita",
       "lat": -32.07,
       "lon": -64.54
     },
-    "ina_series": [
-      {
-        "series_id": 36918,
-        "station": "Durazno - La Florida",
-        "kind": "level",
-        "unit": "m"
-      },
-      {
-        "series_id": 39108,
-        "station": "Durazno - La Florida",
-        "kind": "rain",
-        "unit": "mm"
-      }
-    ],
+    "ina_series": [],
     "checkpoints": [
       {
-        "id": "el-durazno-vado",
-        "name": "El Durazno (Vado)",
-        "lat": -32.1697,
-        "lon": -64.7713,
+        "id": "santa-monica-vado",
+        "name": "Santa Mónica (Vado)",
+        "lat": -32.0435,
+        "lon": -64.675,
         "has_lifeguard": false,
-        "cell_signal": "baja",
+        "cell_signal": "media",
         "permanent_hazards": [
           "vado de montaña",
           "agua fría y rápida",
           "crecidas súbitas"
         ],
-        "safety_note": "Cruce serrano sin guardavidas y señal celular intermitente. Primer sector en recibir las crecidas de las Sierras Grandes."
+        "safety_note": "Cruce serrano sin guardavidas sobre el río Santa Rosa. Primer sector en recibir las crecidas desde las sierras."
       },
       {
         "id": "playa-miami",
@@ -347,10 +319,10 @@
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
-          "azud cercano",
+          "diquecito cercano",
           "corriente en estrechamiento"
         ],
-        "safety_note": "Sector urbano con corriente sostenida junto a las pasarelas; mantener distancia del vertedero."
+        "safety_note": "Sector urbano con corriente sostenida junto a las pasarelas; mantener distancia de la caída del diquecito."
       },
       {
         "id": "balneario-municipal-santa-rosa",
@@ -368,8 +340,8 @@
       {
         "id": "balneario-santa-rita",
         "name": "Balneario Santa Rita",
-        "lat": -32.0684,
-        "lon": -64.5319,
+        "lat": -32.0786,
+        "lon": -64.531,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -381,21 +353,21 @@
     ],
     "hazards": [
       {
-        "id": "santa-rosa-vado-el-durazno",
+        "id": "santa-rosa-vado-santa-monica",
         "type": "ford",
-        "label": "Vado El Durazno",
-        "lat": -32.1695,
-        "lon": -64.7705,
+        "label": "Vado de Santa Mónica",
+        "lat": -32.044,
+        "lon": -64.675,
         "severity": "high",
-        "description": "Vado serrano de montaña; se vuelve peligroso e intransitable ante tormentas en Comechingones.",
+        "description": "Vado serrano sobre el río Santa Rosa; se vuelve peligroso e intransitable ante tormentas en Comechingones.",
         "source": "curated"
       },
       {
         "id": "santa-rosa-confluencia-tabaquillos",
         "type": "confluence",
-        "label": "Confluencia El Durazno y Los Tabaquillos",
-        "lat": -32.118,
-        "lon": -64.725,
+        "label": "Unión de arroyos en la naciente",
+        "lat": -32.0365,
+        "lon": -64.739,
         "severity": "medium",
         "description": "Unión de ríos de alta pendiente que concentra gran volumen de agua de deshielo y lluvia.",
         "source": "curated"
@@ -413,11 +385,11 @@
       {
         "id": "santa-rosa-azud-urbano",
         "type": "weir",
-        "label": "Azud de Santa Rosa de Calamuchita",
+        "label": "Diquecito de Santa Rosa de Calamuchita",
         "lat": -32.0672,
         "lon": -64.545,
         "severity": "high",
-        "description": "Diquecito nivelador con salto hidráulico y corriente de retorno al pie.",
+        "description": "Diquecito con caída de agua y remolino que te hunde al pie de la caída.",
         "source": "curated"
       }
     ]
@@ -437,20 +409,13 @@
       "lat": -31.91,
       "lon": -64.58
     },
-    "ina_series": [
-      {
-        "series_id": 36918,
-        "station": "Durazno - La Florida",
-        "kind": "level",
-        "unit": "m"
-      }
-    ],
+    "ina_series": [],
     "checkpoints": [
       {
-        "id": "la-cumbrecita-rio-del-medio",
-        "name": "La Cumbrecita (Río del Medio)",
-        "lat": -31.9005,
-        "lon": -64.7729,
+        "id": "villa-berna-rio-alto",
+        "name": "Villa Berna / Río Los Reartes Alto",
+        "lat": -31.9465,
+        "lon": -64.738,
         "has_lifeguard": false,
         "cell_signal": "media",
         "permanent_hazards": [
@@ -505,7 +470,7 @@
       {
         "id": "los-reartes-confluencia-del-medio",
         "type": "confluence",
-        "label": "Confluencia Río del Medio",
+        "label": "Unión con el Río del Medio",
         "lat": -31.946,
         "lon": -64.745,
         "severity": "medium",
@@ -549,20 +514,13 @@
       "lat": -31.72,
       "lon": -65.0
     },
-    "ina_series": [
-      {
-        "series_id": 34004,
-        "station": "PN Quebrada del Condorito",
-        "kind": "level",
-        "unit": "m"
-      }
-    ],
+    "ina_series": [],
     "checkpoints": [
       {
         "id": "nacimiento-mina-clavero",
         "name": "Nacimiento del Río Mina Clavero",
-        "lat": -31.7092,
-        "lon": -64.898,
+        "lat": -31.703,
+        "lon": -64.915,
         "has_lifeguard": false,
         "cell_signal": "baja",
         "permanent_hazards": [
@@ -580,7 +538,7 @@
         "has_lifeguard": true,
         "cell_signal": "media",
         "permanent_hazards": [
-          "azud de piedra",
+          "diquecito de piedra",
           "toboganes naturales",
           "pozos profundos"
         ],
@@ -603,8 +561,8 @@
       {
         "id": "playa-central-mina-clavero",
         "name": "Playa Central (Residencia Serrana)",
-        "lat": -31.7239,
-        "lon": -65.005,
+        "lat": -31.7205,
+        "lon": -65.001,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -616,12 +574,12 @@
       {
         "id": "los-elefantes",
         "name": "Los Elefantes",
-        "lat": -31.7225,
-        "lon": -65.015,
+        "lat": -31.7188,
+        "lon": -65.0068,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
-          "confluencia con el Panaholma",
+          "unión con el río Panaholma",
           "corrientes cruzadas"
         ],
         "safety_note": "Encuentro con el río Panaholma; las corrientes cruzadas y la diferencia térmica generan remolinos en el pozón."
@@ -632,8 +590,8 @@
         "id": "mina-clavero-cascada-nacimiento",
         "type": "steep_drop",
         "label": "Cascada Nacimiento del Mina Clavero",
-        "lat": -31.7092,
-        "lon": -64.898,
+        "lat": -31.703,
+        "lon": -64.915,
         "severity": "high",
         "description": "Salto vertical superior a 100 m desde Pampa de Achala con paredes resbaladizas y niebla.",
         "source": "curated"
@@ -641,11 +599,11 @@
       {
         "id": "mina-clavero-azud-la-toma",
         "type": "weir",
-        "label": "Azud de La Toma (Mina Clavero)",
+        "label": "Diquecito de La Toma (Mina Clavero)",
         "lat": -31.7083,
         "lon": -64.9743,
         "severity": "high",
-        "description": "Dique derivador de piedra con resbalones frecuentes y pozos de remolino aguas abajo.",
+        "description": "Diquecito de piedra con resbalones frecuentes y remolinos que te hunden al pie de la caída.",
         "source": "curated"
       },
       {
@@ -661,9 +619,9 @@
       {
         "id": "mina-clavero-confluencia-panaholma",
         "type": "confluence",
-        "label": "Confluencia con Río Panaholma (Los Elefantes)",
-        "lat": -31.7225,
-        "lon": -65.015,
+        "label": "Unión con el Río Panaholma (Los Elefantes)",
+        "lat": -31.7188,
+        "lon": -65.0068,
         "severity": "medium",
         "description": "Unión de ríos con corrientes cruzadas y bancos de arena inestables.",
         "source": "curated"
@@ -721,10 +679,10 @@
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
-          "azud con salto",
+          "diquecito con salto",
           "piedras resbaladizas"
         ],
-        "safety_note": "Evitar caminar sobre el coronamiento del azud: la película de algas vuelve el hormigón extremadamente resbaladizo."
+        "safety_note": "Evitar caminar sobre el borde superior del diquecito: la película de algas vuelve el hormigón extremadamente resbaladizo."
       },
       {
         "id": "villa-la-bolsa",
@@ -747,10 +705,10 @@
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
-          "azud derivador",
+          "diquecito con caída de agua",
           "corriente en crecida"
         ],
-        "safety_note": "Control estival en zona de playas; mantenerse aguas arriba o lejos del vertedero del azud."
+        "safety_note": "Control estival en zona de playas; mantenerse aguas arriba o lejos de la caída del diquecito."
       },
       {
         "id": "diquecito-puente-rn5",
@@ -760,10 +718,10 @@
         "has_lifeguard": false,
         "cell_signal": "alta",
         "permanent_hazards": [
-          "diquecito con resaca",
+          "diquecito con remolinos",
           "turbulencia junto a pilotes"
         ],
-        "safety_note": "Sector próximo a la ruta con estructuras hidráulicas y fuerte turbulencia en aguas altas; no apto para clavados."
+        "safety_note": "Sector próximo a la ruta con diquecitos y fuerte turbulencia en aguas altas; no apto para clavados."
       }
     ],
     "hazards": [
@@ -780,17 +738,17 @@
       {
         "id": "anisacate-azud-los-aromos",
         "type": "weir",
-        "label": "Azud de Villa Los Aromos",
+        "label": "Diquecito de Villa Los Aromos",
         "lat": -31.7352,
         "lon": -64.4381,
         "severity": "high",
-        "description": "Diquecito balneario con salto hidráulico y superficie cubierta de algas muy resbaladizas.",
+        "description": "Diquecito balneario con caída de agua y superficie cubierta de algas muy resbaladizas.",
         "source": "curated"
       },
       {
         "id": "anisacate-confluencia-la-bolsa",
         "type": "confluence",
-        "label": "Confluencia Arroyo La Bolsa",
+        "label": "Unión con Arroyo La Bolsa",
         "lat": -31.7297,
         "lon": -64.4294,
         "severity": "low",
@@ -800,11 +758,11 @@
       {
         "id": "anisacate-azud-nivelador",
         "type": "weir",
-        "label": "Azud Nivelador de Anisacate",
+        "label": "Diquecito de Anisacate",
         "lat": -31.7181,
         "lon": -64.4003,
         "severity": "high",
-        "description": "Vertedero con resaca hidráulica peligrosa aguas abajo y piedras filosas.",
+        "description": "Diquecito con remolino que te hunde al pie de la caída y piedras filosas aguas abajo.",
         "source": "curated"
       }
     ]
