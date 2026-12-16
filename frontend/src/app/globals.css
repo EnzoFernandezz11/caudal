@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f6f7f4;
+  --bg-subtle: #eef0eb;
+  --bg-card: #ffffff;
+  --border-mineral: #e2e6df;
+  --border-strong: #cbd2c7;
+  --ink-primary: #14212b;
+  --ink-secondary: #52626d;
+  --ink-muted: #52626d;
+  --hydro-accent: #0e7490;
+  --risk-bajo: #059669;
+  --risk-bajo-soft: #ecfdf5;
+  --risk-precaucion: #d97706;
+  --risk-precaucion-soft: #fffbeb;
+  --risk-peligro: #dc2626;
+  --risk-peligro-soft: #fef2f2;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-subtle: var(--bg-subtle);
+  --color-card: var(--bg-card);
+  --color-mineral: var(--border-mineral);
+  --color-ink: var(--ink-primary);
+  --color-stone: var(--ink-secondary);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  scroll-behavior: smooth;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: rgba(14, 116, 144, 0.14);
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+::selection {
+  background-color: #cde7ed;
+  color: #14212b;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars matching mineral canvas */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c5ccc1 transparent;
+}
+
+/* MapLibre overrides for crisp daylight outdoor readability */
+.maplibregl-ctrl-group {
+  border: 1px solid #e2e6df !important;
+  box-shadow: 0 2px 6px rgba(20, 33, 43, 0.08) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-attrib {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  color: #52626d !important;
+  font-size: 10px !important;
+}
+
+.maplibregl-popup-content {
+  border-radius: 10px !important;
+  border: 1px solid #e2e6df !important;
+  box-shadow: 0 8px 20px rgba(20, 33, 43, 0.12) !important;
+  padding: 10px 12px !important;
+  color: #14212b !important;
+  font-family: var(--font-sans) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
