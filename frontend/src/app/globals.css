@@ -112,9 +112,9 @@ textarea:focus-visible,
   display: none;
 }
 
-/* Warm topographic paper treatment for Mapa mode */
+/* Subtle warm daylight treatment for Mapa mode */
 .map-warm-canvas .maplibregl-canvas {
-  filter: sepia(0.24) saturate(0.72) brightness(1.03) contrast(0.95);
+  filter: sepia(0.08) saturate(0.95);
 }
 
 /* MapLibre overrides for serene daylight paper feel */
@@ -144,9 +144,9 @@ textarea:focus-visible,
 
 @media (max-width: 1023px) {
   .maplibregl-ctrl-bottom-right {
-    top: 86px !important;
-    left: 10px !important;
-    right: auto !important;
+    top: 126px !important;
+    right: 8px !important;
+    left: auto !important;
     bottom: auto !important;
   }
 }

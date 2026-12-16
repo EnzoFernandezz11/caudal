@@ -232,6 +232,13 @@ export function fmtNum(v: number | null | undefined, digits = 1): string {
   return v == null || !Number.isFinite(v) ? "—" : v.toFixed(digits);
 }
 
+export const WAZE_RISK_HEX: Record<RiskLevel, string> = {
+  bajo: "#10B981",
+  precaucion: "#F59E0B",
+  peligro: "#EF4444",
+  sin_datos: "#64748B",
+};
+
 export const RISK_META: Record<
   RiskLevel,
   {

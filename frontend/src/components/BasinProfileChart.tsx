@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { CloudRain } from "lucide-react";
-import { RISK_META, type RiverDetail } from "@/lib/api";
+import { fmtNum, WAZE_RISK_HEX, type RiverDetail } from "@/lib/api";
 
 interface BasinProfileChartProps {
   river: RiverDetail;
@@ -10,11 +10,12 @@ interface BasinProfileChartProps {
   onSelectCheckpoint: (id: string) => void;
 }
 
-const SVG_W = 560;
-const SVG_H = 176;
-const PAD = { top: 34, right: 30, bottom: 32, left: 30 };
+const SVG_W = 380;
+const SVG_H = 155;
+const PAD = { top: 20, right: 16, bottom: 38, left: 48 };
 const PLOT_W = SVG_W - PAD.left - PAD.right;
 const PLOT_H = SVG_H - PAD.top - PAD.bottom;
+const MIN_PIN_GAP = 24;
 
 export default function BasinProfileChart({
   river,
@@ -35,8 +36,8 @@ export default function BasinProfileChart({
     const rawMin = Math.min(...elevations);
     const rawMax = Math.max(...elevations);
     const span = Math.max(rawMax - rawMin, 50);
-    const minElev = rawMin - span * 0.12;
-    const maxElev = rawMax + span * 0.12;
+    const minElev = Math.floor((rawMin - span * 0.08) / 50) * 50;
+    const maxElev = Math.ceil((rawMax + span * 0.1) / 50) * 50;
     const elevRange = Math.max(maxElev - minElev, 50);
 
     const xForKm = (km: number) =>
@@ -62,6 +63,12 @@ export default function BasinProfileChart({
       "Z",
     ].join(" ");
 
+    const midElev = Math.round((minElev + maxElev) / 2);
+    const elevTicks = [maxElev, midElev, minElev];
+
+    const midKm = Number((maxKm / 2).toFixed(1));
+    const endKm = Number(maxKm.toFixed(1));
+
     const interpolateElev = (km: number) => {
       if (km <= profile[0].km) return profile[0].elevation_m;
       if (km >= profile[profile.length - 1].km)
@@ -81,36 +88,65 @@ export default function BasinProfileChart({
       (a, b) => (a.km_downstream ?? 0) - (b.km_downstream ?? 0)
     );
 
-    let lastPinX = -Infinity;
+    const minX = PAD.left + 8;
+    const maxX = PAD.left + PLOT_W - 8;
+    const pinXs = sortedCps.map((cp) => xForKm(cp.km_downstream ?? 0));
+
+    // Forward pass: enforce MIN_PIN_GAP left-to-right
+    for (let i = 0; i < pinXs.length; i++) {
+      if (i === 0) {
+        pinXs[i] = Math.max(minX, Math.min(maxX, pinXs[i]));
+      } else {
+        pinXs[i] = Math.max(pinXs[i], pinXs[i - 1] + MIN_PIN_GAP);
+      }
+    }
+    // Backward pass: if right edge overflowed, clamp and propagate push backward
+    if (pinXs.length > 0 && pinXs[pinXs.length - 1] > maxX) {
+      pinXs[pinXs.length - 1] = maxX;
+      for (let i = pinXs.length - 2; i >= 0; i--) {
+        pinXs[i] = Math.min(pinXs[i], pinXs[i + 1] - MIN_PIN_GAP);
+      }
+      // Guard left edge if there are many checkpoints
+      if (pinXs[0] < minX) {
+        const availSpan = Math.max(maxX - minX, 1);
+        const step =
+          pinXs.length > 1 ? availSpan / (pinXs.length - 1) : 0;
+        for (let i = 0; i < pinXs.length; i++) {
+          pinXs[i] = minX + i * step;
+        }
+      }
+    }
+
     const checkpointCoords = sortedCps.map((cp, idx) => {
       const km = cp.km_downstream ?? 0;
       const trueX = xForKm(km);
-      let pinX = trueX;
-      if (pinX - lastPinX < 22) {
-        pinX = Math.min(PAD.left + PLOT_W - 8, lastPinX + 22);
-      }
-      lastPinX = pinX;
-      // Re-sample Y on the curve at pinX so staggered pins never float off the line
-      const effectiveKm =
-        Math.abs(pinX - trueX) > 0.5
-          ? ((pinX - PAD.left) / PLOT_W) * maxKm
-          : km;
-      const y = yForElev(
-        Math.abs(pinX - trueX) > 0.5 || cp.elevation_m == null
+      const pinX = pinXs[idx];
+      const moved = Math.abs(pinX - trueX) > 0.5;
+      const effectiveKm = moved ? ((pinX - PAD.left) / PLOT_W) * maxKm : km;
+      const elevAtPoint =
+        moved || cp.elevation_m == null
           ? interpolateElev(effectiveKm)
-          : cp.elevation_m
-      );
-      return { cp, idx: idx + 1, pinX, y };
+          : cp.elevation_m;
+      const y = yForElev(elevAtPoint);
+      return { cp, idx: idx + 1, pinX, y, elevAtPoint };
     });
 
     return {
       linePoints,
       areaPath,
+      elevTicks,
+      midKm,
+      endKm,
+      xForKm,
+      yForElev,
       checkpointCoords,
     };
   }, [profile, river.checkpoints, river.length_km]);
 
-  const riskHex = RISK_META[river.risk_level]?.hex ?? "#255C42";
+  const wazeHex = WAZE_RISK_HEX[river.risk_level] ?? "#10B981";
+  const selectedCoord = chart?.checkpointCoords.find(
+    (c) => c.cp.id === selectedCheckpointId
+  );
 
   const rain3h = river.rain_upper_3h_mm ?? 0;
   const rain12h = river.rain_upper_12h_mm ?? 0;
@@ -123,20 +159,26 @@ export default function BasinProfileChart({
 
   return (
     <section aria-labelledby="basin-profile-heading">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3
-          id="basin-profile-heading"
-          className="text-sm font-semibold text-[#1F1C1A]"
-        >
-          De la sierra al balneario
-        </h3>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3
+            id="basin-profile-heading"
+            className="text-sm font-semibold text-[#1F1C1A]"
+          >
+            Cómo baja el río
+          </h3>
+          <p className="mt-0.5 text-xs text-[#5C554E]">
+            Cuanto más empinada la bajada, más rápido llega una crecida.
+          </p>
+        </div>
+
         <span className="inline-flex items-center gap-1.5 text-xs text-[#5C554E]">
           <CloudRain
             className={`h-3.5 w-3.5 ${
               rain12h >= 15 || rain3h >= 5
-                ? "text-[#C63622]"
+                ? "text-[#B33A22]"
                 : rain12h >= 2 || rain3h >= 0.5
-                ? "text-[#C97A10]"
+                ? "text-[#9A5B0A]"
                 : "text-[#255C42]"
             }`}
             aria-hidden="true"
@@ -151,11 +193,21 @@ export default function BasinProfileChart({
         </p>
       ) : (
         <div className="mt-2.5">
+          {selectedCoord && (
+            <p className="mb-1.5 text-xs text-[#5C554E]">
+              Balneario elegido:{" "}
+              <span className="font-semibold text-[#1F1C1A] tabular-nums">
+                {selectedCoord.cp.name} ·{" "}
+                {fmtNum(selectedCoord.elevAtPoint, 0)} m
+              </span>
+            </p>
+          )}
+
           <svg
             viewBox={`0 0 ${SVG_W} ${SVG_H}`}
             className="h-auto w-full select-none rounded-xl bg-[#F6F2EA] p-1"
             role="group"
-            aria-label={`Recorrido de bajada del ${river.name} desde las sierras hacia los balnearios`}
+            aria-label={`Cómo baja el ${river.name}: perfil de altura sobre el mar desde la naciente hasta los balnearios`}
           >
             <defs>
               <linearGradient
@@ -165,30 +217,49 @@ export default function BasinProfileChart({
                 x2="0"
                 y2="1"
               >
-                <stop offset="0%" stopColor={riskHex} stopOpacity="0.18" />
-                <stop offset="100%" stopColor="#F6F2EA" stopOpacity="0.02" />
+                <stop offset="0%" stopColor={wazeHex} stopOpacity="0.24" />
+                <stop offset="100%" stopColor="#F6F2EA" stopOpacity="0.03" />
               </linearGradient>
             </defs>
 
+            {/* Discreet Y axis title */}
             <text
               aria-hidden="true"
               x={PAD.left}
-              y="18"
+              y="12"
               textAnchor="start"
-              className="fill-[#5C554E] text-[11px] font-medium"
+              className="fill-[#5C554E] text-[10.5px] font-medium"
             >
-              Sierras
-            </text>
-            <text
-              aria-hidden="true"
-              x={SVG_W - PAD.right}
-              y={SVG_H - 10}
-              textAnchor="end"
-              className="fill-[#5C554E] text-[11px] font-medium"
-            >
-              Balnearios
+              Altura sobre el mar
             </text>
 
+            {/* Y axis 3 elevation ticks + dashed guides */}
+            {chart.elevTicks.map((tick) => {
+              const y = chart.yForElev(tick);
+              return (
+                <g key={tick} aria-hidden="true">
+                  <line
+                    x1={PAD.left}
+                    y1={y}
+                    x2={SVG_W - PAD.right}
+                    y2={y}
+                    stroke="#E5DFD2"
+                    strokeDasharray="3 3"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x={PAD.left - 6}
+                    y={y + 3.5}
+                    textAnchor="end"
+                    className="fill-[#5C554E] font-mono text-[10.5px]"
+                  >
+                    {tick} m
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Slope area & curve in vivid Waze status color */}
             <path
               aria-hidden="true"
               d={chart.areaPath}
@@ -197,13 +268,28 @@ export default function BasinProfileChart({
             <polyline
               aria-hidden="true"
               fill="none"
-              stroke={riskHex}
+              stroke={wazeHex}
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
               points={chart.linePoints}
             />
 
+            {/* Selected checkpoint vertical drop line to X axis */}
+            {selectedCoord && (
+              <line
+                aria-hidden="true"
+                x1={selectedCoord.pinX}
+                y1={selectedCoord.y}
+                x2={selectedCoord.pinX}
+                y2={PAD.top + PLOT_H}
+                stroke="#1F1C1A"
+                strokeDasharray="3 3"
+                strokeWidth="1.25"
+              />
+            )}
+
+            {/* Clickable checkpoint pins */}
             {chart.checkpointCoords.map(({ cp, idx, pinX, y }) => {
               const isSelected = cp.id === selectedCheckpointId;
               return (
@@ -223,12 +309,12 @@ export default function BasinProfileChart({
                   className="cursor-pointer focus:outline-none [&:focus-visible_.cp-focus-ring]:opacity-100"
                 >
                   <title>{`${idx}. ${cp.name}`}</title>
-                  <circle r={22} fill="transparent" />
+                  <circle r={16} fill="transparent" />
                   <circle
-                    r={14}
+                    r={13}
                     fill="none"
                     stroke="#255C42"
-                    strokeWidth="2.5"
+                    strokeWidth="2.25"
                     className="cp-focus-ring opacity-0 transition-opacity"
                   />
                   <circle
@@ -241,7 +327,7 @@ export default function BasinProfileChart({
                     aria-hidden="true"
                     y="3.5"
                     textAnchor="middle"
-                    className={`font-sans text-[11px] font-semibold ${
+                    className={`font-sans text-[10.5px] font-semibold ${
                       isSelected ? "fill-[#FAF7F1]" : "fill-[#1F1C1A]"
                     }`}
                   >
@@ -250,9 +336,54 @@ export default function BasinProfileChart({
                 </g>
               );
             })}
+
+            {/* X axis baseline + 3 clear distance marks + discreet title */}
+            <line
+              aria-hidden="true"
+              x1={PAD.left}
+              y1={PAD.top + PLOT_H}
+              x2={SVG_W - PAD.right}
+              y2={PAD.top + PLOT_H}
+              stroke="#DED7C9"
+              strokeWidth="1"
+            />
+            <g aria-hidden="true">
+              <text
+                x={PAD.left}
+                y={PAD.top + PLOT_H + 14}
+                textAnchor="start"
+                className="fill-[#5C554E] text-[10.5px]"
+              >
+                Naciente · 0 km
+              </text>
+              <text
+                x={PAD.left + PLOT_W / 2}
+                y={PAD.top + PLOT_H + 14}
+                textAnchor="middle"
+                className="fill-[#5C554E] font-mono text-[10.5px]"
+              >
+                {`${chart.midKm} km`}
+              </text>
+              <text
+                x={SVG_W - PAD.right}
+                y={PAD.top + PLOT_H + 14}
+                textAnchor="end"
+                className="fill-[#5C554E] text-[10.5px]"
+              >
+                {`Final · ${chart.endKm} km`}
+              </text>
+              <text
+                x={PAD.left + PLOT_W / 2}
+                y={SVG_H - 5}
+                textAnchor="middle"
+                className="fill-[#5C554E] text-[10.5px] font-medium"
+              >
+                Recorrido del río
+              </text>
+            </g>
           </svg>
 
-          {/* Compact numbered chips so users know every stop without guessing */}
+          {/* Compact numbered chips matching map markers 1:1 */}
           <div
             role="group"
             aria-label="Paradas en este río"

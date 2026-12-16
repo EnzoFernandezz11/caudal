@@ -58,9 +58,9 @@ const STEP_LEVELS: Array<{
   label: string;
   hex: string;
 }> = [
-  { level: "bajo", label: "Tranquilo", hex: "#255C42" },
-  { level: "precaucion", label: "Precaución", hex: "#C97A10" },
-  { level: "peligro", label: "Alerta crecida", hex: "#C63622" },
+  { level: "bajo", label: "Tranquilo", hex: "#10B981" },
+  { level: "precaucion", label: "Precaución", hex: "#F59E0B" },
+  { level: "peligro", label: "Alerta crecida", hex: "#EF4444" },
 ];
 
 const BLOCK_LABELS = ["-3 h", "-2 h", "-1 h", "Ahora", "+1 h", "+2 h"];
@@ -501,7 +501,7 @@ function RiverDetailContent() {
       const mm = slot.mm ?? 0;
       const level = mm >= 5 ? "Fuerte" : mm >= 0.5 ? "Suave" : "Seco";
       const barColor =
-        mm >= 5 ? "#C63622" : mm >= 0.5 ? "#C97A10" : "#DED7C9";
+        mm >= 5 ? "#EF4444" : mm >= 0.5 ? "#F59E0B" : "#DED7C9";
       const barHeightClass =
         mm >= 5 ? "h-9" : mm >= 0.5 ? "h-5" : "h-2";
       const offsetIdx = BLOCK_LABELS.length - picked.length + idx;
@@ -668,21 +668,22 @@ function RiverDetailContent() {
           corridorTrigger={corridorTrigger}
           zoomTrigger={zoomTrigger}
           focusPoint={focusPoint}
+          hasFeedbackNotice={Boolean(feedbackNotice)}
           className="h-full w-full"
         />
 
-        {/* Top floating controls (single row at 360px by hiding redundant status pill on < sm) */}
+        {/* Top floating controls (single row at 320-360px by hiding redundant status pill on < sm) */}
         <div className="pointer-events-none fixed inset-x-2.5 top-2.5 z-20 flex items-center justify-between gap-1.5 sm:inset-x-5 sm:top-4 sm:gap-2">
           <Link
             href={`/?rio=${encodeURIComponent(river.slug)}`}
-            className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
+            className="pointer-events-auto inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Volver</span>
           </Link>
 
           <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-            <div className="hidden items-center gap-1.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-3 py-2 text-xs font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] sm:inline-flex">
+            <div className="hidden shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-3 py-2 text-xs font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] sm:inline-flex">
               <span
                 className="h-2 w-2 rounded-full shrink-0"
                 style={{ backgroundColor: riskMeta.hex }}
@@ -694,13 +695,13 @@ function RiverDetailContent() {
             <div
               role="group"
               aria-label="Tipo de mapa"
-              className="inline-flex items-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] p-0.5 shadow-[0_4px_14px_rgba(31,28,26,0.1)]"
+              className="inline-flex shrink-0 items-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] p-0.5 shadow-[0_4px_14px_rgba(31,28,26,0.1)]"
             >
               <button
                 type="button"
                 aria-pressed={basemap === "topo"}
                 onClick={() => setBasemap("topo")}
-                className={`rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1.5 sm:text-xs ${
                   basemap === "topo"
                     ? "bg-[#1F1C1A] text-[#FAF7F1]"
                     : "text-[#5C554E] hover:text-[#1F1C1A]"
@@ -712,7 +713,7 @@ function RiverDetailContent() {
                 type="button"
                 aria-pressed={basemap === "satellite"}
                 onClick={() => setBasemap("satellite")}
-                className={`rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer sm:px-2.5 sm:py-1.5 sm:text-xs ${
                   basemap === "satellite"
                     ? "bg-[#1F1C1A] text-[#FAF7F1]"
                     : "text-[#5C554E] hover:text-[#1F1C1A]"
@@ -726,16 +727,17 @@ function RiverDetailContent() {
               type="button"
               onClick={() => setCorridorTrigger((n) => n + 1)}
               aria-label="Ver todo el tramo del río"
-              className="inline-flex items-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] cursor-pointer sm:px-3 sm:py-2 sm:text-xs"
+              className="inline-flex shrink-0 whitespace-nowrap items-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-2.5 py-1.5 text-[11px] font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] cursor-pointer sm:px-3 sm:py-2 sm:text-xs"
             >
-              Ver tramo
+              <span className="hidden min-[360px]:inline">Ver tramo</span>
+              <span className="min-[360px]:hidden">Tramo</span>
             </button>
 
             <button
               type="button"
               onClick={handleRecenterGps}
               aria-label="Centrar en mi ubicación"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] cursor-pointer sm:h-9 sm:w-9"
+              className="inline-flex shrink-0 h-8 w-8 items-center justify-center rounded-full border border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] hover:border-[#1F1C1A] cursor-pointer sm:h-9 sm:w-9"
             >
               <LocateFixed
                 className="h-3.5 w-3.5 text-[#1A73E8] sm:h-4 sm:w-4"
@@ -745,12 +747,12 @@ function RiverDetailContent() {
           </div>
         </div>
 
-        {/* Feedback notice pill (wraps cleanly without truncating important messages) */}
+        {/* Feedback notice pill (below mobile legend top-[54px]) */}
         {feedbackNotice && (
           <div
             role="status"
             aria-live="polite"
-            className="fixed top-24 left-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-start gap-2 rounded-2xl border border-[#BFD4C7] bg-[#E6F0EA] px-4 py-2 text-xs font-semibold leading-snug text-[#255C42] shadow-[0_6px_20px_rgba(31,28,26,0.12)] sm:top-16"
+            className="fixed top-[92px] left-1/2 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-start gap-2 rounded-2xl border border-[#BFD4C7] bg-[#E6F0EA] px-4 py-2 text-xs font-semibold leading-snug text-[#255C42] shadow-[0_6px_20px_rgba(31,28,26,0.12)] lg:top-16"
           >
             <span className="min-w-0">{feedbackNotice}</span>
             <button
@@ -775,24 +777,33 @@ function RiverDetailContent() {
               aria-label="Elegir balneario"
               className="no-scrollbar -mx-1 mb-3 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-1"
             >
-              {river.checkpoints.map((cp) => {
-                const active = selectedCheckpoint?.id === cp.id;
-                return (
-                  <button
-                    key={cp.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => handleSelectCheckpoint(cp.id)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      active
-                        ? "bg-[#1F1C1A] text-[#FAF7F1]"
-                        : "bg-[#ECE6DA] text-[#5C554E] hover:text-[#1F1C1A]"
-                    }`}
-                  >
-                    {cp.name}
-                  </button>
-                );
-              })}
+              {[...river.checkpoints]
+                .sort((a, b) => (a.km_downstream ?? 0) - (b.km_downstream ?? 0))
+                .map((cp, idx) => {
+                  const active = selectedCheckpoint?.id === cp.id;
+                  return (
+                    <button
+                      key={cp.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleSelectCheckpoint(cp.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#1F1C1A] text-[#FAF7F1]"
+                          : "bg-[#ECE6DA] text-[#5C554E] hover:text-[#1F1C1A]"
+                      }`}
+                    >
+                      <span
+                        className={`tabular-nums font-semibold ${
+                          active ? "text-[#FAF7F1]" : "text-[#5C554E]"
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span>{cp.name}</span>
+                    </button>
+                  );
+                })}
             </div>
           )}
 

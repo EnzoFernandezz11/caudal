@@ -8,6 +8,7 @@
       "R. Icho Cruz",
       "R. San Antonio (San Roque)"
     ],
+    "overpass_query": "way[\"waterway\"=\"river\"][\"name\"~\"San Antonio|Icho Cruz\",i](-31.65,-64.85,-31.38,-64.45);",
     "headwater": {
       "name": "Pampa de Achala / Copina",
       "lat": -31.59,
@@ -30,7 +31,7 @@
       {
         "id": "cuesta-blanca",
         "name": "Cuesta Blanca (Playa de los Hippies)",
-        "lat": -31.4751,
+        "lat": -31.47526,
         "lon": -64.595,
         "has_lifeguard": false,
         "cell_signal": "baja",
@@ -44,8 +45,8 @@
       {
         "id": "tala-huasi",
         "name": "Tala Huasi",
-        "lat": -31.4727,
-        "lon": -64.5659,
+        "lat": -31.47771,
+        "lon": -64.5629,
         "has_lifeguard": true,
         "cell_signal": "media",
         "permanent_hazards": [
@@ -70,8 +71,8 @@
       {
         "id": "playas-de-oro",
         "name": "Playas de Oro",
-        "lat": -31.4564,
-        "lon": -64.5149,
+        "lat": -31.45638,
+        "lon": -64.51485,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -83,8 +84,8 @@
       {
         "id": "el-fantasio",
         "name": "El Fantasio",
-        "lat": -31.4311,
-        "lon": -64.5142,
+        "lat": -31.43119,
+        "lon": -64.51427,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -146,6 +147,7 @@
       "R. Yuspe",
       "R. Cosquín"
     ],
+    "overpass_query": "way[\"waterway\"=\"river\"][\"name\"~\"Cosquín|Cosquin|Yuspe\",i](-31.45,-64.85,-31.18,-64.43);",
     "headwater": {
       "name": "Río Yuspe / Los Gigantes",
       "lat": -31.28,
@@ -272,6 +274,7 @@
     "name": "Río Santa Rosa",
     "valley": "Calamuchita",
     "idecor_name": "R. Santa Rosa",
+    "overpass_query": "way[\"waterway\"=\"river\"][\"name\"~\"Santa Rosa\",i](-32.22,-64.82,-32.00,-64.45);",
     "headwater": {
       "name": "Cerro Champaquí / Tabaquillos",
       "lat": -32.035,
@@ -287,8 +290,8 @@
       {
         "id": "santa-monica-vado",
         "name": "Santa Mónica (Vado)",
-        "lat": -32.0435,
-        "lon": -64.675,
+        "lat": -32.06665,
+        "lon": -64.58385,
         "has_lifeguard": false,
         "cell_signal": "media",
         "permanent_hazards": [
@@ -301,8 +304,8 @@
       {
         "id": "playa-miami",
         "name": "Playa Miami",
-        "lat": -32.0558,
-        "lon": -64.6051,
+        "lat": -32.05578,
+        "lon": -64.60505,
         "has_lifeguard": true,
         "cell_signal": "media",
         "permanent_hazards": [
@@ -314,8 +317,8 @@
       {
         "id": "puente-colgante-santa-rosa",
         "name": "Puente Colgante (Santa Rosa)",
-        "lat": -32.0672,
-        "lon": -64.545,
+        "lat": -32.06889,
+        "lon": -64.54151,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -356,8 +359,8 @@
         "id": "santa-rosa-vado-santa-monica",
         "type": "ford",
         "label": "Vado de Santa Mónica",
-        "lat": -32.044,
-        "lon": -64.675,
+        "lat": -32.06665,
+        "lon": -64.58385,
         "severity": "high",
         "description": "Vado serrano sobre el río Santa Rosa; se vuelve peligroso e intransitable ante tormentas en Comechingones.",
         "source": "curated"
@@ -399,6 +402,7 @@
     "name": "Río Los Reartes",
     "valley": "Calamuchita",
     "idecor_name": "R. de los Reartes",
+    "overpass_query": "way[\"waterway\"=\"river\"][\"name\"~\"Reartes\",i](-32.02,-64.95,-31.82,-64.50);",
     "headwater": {
       "name": "La Cumbrecita / Achala Sur",
       "lat": -31.89,
@@ -504,6 +508,7 @@
     "name": "Río Mina Clavero",
     "valley": "Traslasierra",
     "idecor_name": "R. Mina Clavero",
+    "overpass_query": "way[\"waterway\"=\"river\"][\"name\"~\"Mina Clavero|de los Sauces\",i](-31.74,-65.025,-31.64,-64.82);",
     "headwater": {
       "name": "Nacimiento / Pampa de Achala",
       "lat": -31.69,
@@ -533,8 +538,8 @@
       {
         "id": "la-toma-mina-clavero",
         "name": "La Toma (Mina Clavero)",
-        "lat": -31.7083,
-        "lon": -64.9743,
+        "lat": -31.71326,
+        "lon": -64.96883,
         "has_lifeguard": true,
         "cell_signal": "media",
         "permanent_hazards": [
@@ -547,8 +552,8 @@
       {
         "id": "nido-del-aguila",
         "name": "Nido del Águila",
-        "lat": -31.7264,
-        "lon": -64.9928,
+        "lat": -31.72658,
+        "lon": -64.99333,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -561,8 +566,8 @@
       {
         "id": "playa-central-mina-clavero",
         "name": "Playa Central (Residencia Serrana)",
-        "lat": -31.7205,
-        "lon": -65.001,
+        "lat": -31.72509,
+        "lon": -65.00236,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -574,8 +579,8 @@
       {
         "id": "los-elefantes",
         "name": "Los Elefantes",
-        "lat": -31.7188,
-        "lon": -65.0068,
+        "lat": -31.7224,
+        "lon": -65.01228,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [
@@ -600,8 +605,8 @@
         "id": "mina-clavero-azud-la-toma",
         "type": "weir",
         "label": "Diquecito de La Toma (Mina Clavero)",
-        "lat": -31.7083,
-        "lon": -64.9743,
+        "lat": -31.71326,
+        "lon": -64.96883,
         "severity": "high",
         "description": "Diquecito de piedra con resbalones frecuentes y remolinos que te hunden al pie de la caída.",
         "source": "curated"
@@ -610,8 +615,8 @@
         "id": "mina-clavero-cajon-nido-aguila",
         "type": "steep_drop",
         "label": "Cajón del Nido del Águila",
-        "lat": -31.7264,
-        "lon": -64.9928,
+        "lat": -31.72658,
+        "lon": -64.99333,
         "severity": "high",
         "description": "Cañadón granítico estrecho que multiplica la velocidad y altura de la ola de creciente.",
         "source": "curated"
@@ -620,8 +625,8 @@
         "id": "mina-clavero-confluencia-panaholma",
         "type": "confluence",
         "label": "Unión con el Río Panaholma (Los Elefantes)",
-        "lat": -31.7188,
-        "lon": -65.0068,
+        "lat": -31.7224,
+        "lon": -65.01228,
         "severity": "medium",
         "description": "Unión de ríos con corrientes cruzadas y bancos de arena inestables.",
         "source": "curated"
@@ -633,6 +638,7 @@
     "name": "Río Anisacate",
     "valley": "Paravachasca",
     "idecor_name": "R. Anizacate",
+    "overpass_query": "way[\"waterway\"=\"river\"][\"name\"~\"Anisacate|Anizacate\",i](-31.82,-64.65,-31.64,-64.30);",
     "headwater": {
       "name": "Altas Cumbres / La Bolsa Alta",
       "lat": -31.67,
@@ -700,8 +706,8 @@
       {
         "id": "balneario-anisacate",
         "name": "Balneario Anisacate",
-        "lat": -31.7181,
-        "lon": -64.4003,
+        "lat": -31.72279,
+        "lon": -64.40464,
         "has_lifeguard": true,
         "cell_signal": "alta",
         "permanent_hazards": [

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import {
   AttributionControl,
   Map as MapLibreMap,
@@ -14,9 +15,9 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   fmtNum,
+  WAZE_RISK_HEX,
   type Hazard,
   type HazardType,
-  type RiskLevel,
   type RiverDetail,
 } from "@/lib/api";
 import { extractLocalRiverSegment, type GeoCoords } from "@/lib/geo";
@@ -47,6 +48,7 @@ interface RiverMapProps {
   corridorTrigger?: number;
   zoomTrigger?: number;
   focusPoint?: MapFocusPoint | null;
+  hasFeedbackNotice?: boolean;
   className?: string;
 }
 
@@ -55,13 +57,6 @@ interface CheckpointMarkerEntry {
   el: HTMLButtonElement;
 }
 
-const WAZE_RIVER_COLORS: Record<RiskLevel, string> = {
-  bajo: "#255C42",
-  precaucion: "#C97A10",
-  peligro: "#C63622",
-  sin_datos: "#6B6660",
-};
-
 const FRIENDLY_HAZARD_LABELS: Record<HazardType, string> = {
   weir: "Azud o salto de agua",
   ford: "Vado que se corta al crecer",
@@ -69,7 +64,7 @@ const FRIENDLY_HAZARD_LABELS: Record<HazardType, string> = {
   confluence: "Unión de arroyos",
 };
 
-// shortcut: public Esri/OpenTopoMap/OSM tiles without API key; replace with dedicated tile proxy under load
+// shortcut: public Esri World Street Map / World Imagery / OSM tiles without API key; replace with dedicated tile proxy under load
 function buildRasterStyle(initialBasemap: BasemapKind): StyleSpecification {
   return {
     version: 8,
@@ -80,21 +75,23 @@ function buildRasterStyle(initialBasemap: BasemapKind): StyleSpecification {
           "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         ],
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: 17,
         attribution: "Esri, Maxar, Earthstar Geographics",
       },
-      "osm-topo": {
+      "esri-street": {
         type: "raster",
-        tiles: ["https://tile.opentopomap.org/{z}/{x}/{y}.png"],
+        tiles: [
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        ],
         tileSize: 256,
         maxzoom: 17,
-        attribution: "© OpenTopoMap (CC-BY-SA) · © OpenStreetMap",
+        attribution: "© Esri · © OpenStreetMap",
       },
       "osm-fallback": {
         type: "raster",
         tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
         tileSize: 256,
-        maxzoom: 19,
+        maxzoom: 18,
         attribution: "© OpenStreetMap",
       },
     },
@@ -106,9 +103,9 @@ function buildRasterStyle(initialBasemap: BasemapKind): StyleSpecification {
         layout: { visibility: "none" },
       },
       {
-        id: "osm-topo-layer",
+        id: "esri-street-layer",
         type: "raster",
-        source: "osm-topo",
+        source: "esri-street",
         layout: { visibility: initialBasemap === "topo" ? "visible" : "none" },
       },
       {
@@ -154,7 +151,7 @@ function getDetailFlyPadding() {
 function buildHazardPopupHtml(hz: Hazard): string {
   const typeLabel = FRIENDLY_HAZARD_LABELS[hz.type] ?? "Punto de cuidado";
   return `<div class="max-w-[220px] text-xs leading-snug">
-    <div class="font-semibold text-[#C63622]">${escapeHtml(typeLabel)}</div>
+    <div class="font-semibold text-[#B33A22]">${escapeHtml(typeLabel)}</div>
     <div class="font-semibold text-[#1F1C1A] mt-0.5">${escapeHtml(hz.label)}</div>
     ${
       hz.description
@@ -169,9 +166,11 @@ function buildHazardPopupHtml(hz: Hazard): string {
 const CP_WRAPPER_CLASS =
   "group flex flex-col items-center rounded-full cursor-pointer z-10 data-[selected=true]:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#255C42] focus-visible:ring-offset-2";
 const CP_PILL_CLASS =
-  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-[0_4px_12px_rgba(31,28,26,0.12)] transition-transform border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] group-hover:border-[#1F1C1A] group-hover:scale-105 group-data-[selected=true]:border-[#1F1C1A] group-data-[selected=true]:bg-[#1F1C1A] group-data-[selected=true]:text-[#FAF7F1] group-data-[selected=true]:scale-105";
+  "inline-flex items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1.5 text-xs font-medium shadow-[0_4px_12px_rgba(31,28,26,0.14)] transition-transform border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] group-hover:border-[#1F1C1A] group-hover:scale-105 group-data-[selected=true]:border-[#1F1C1A] group-data-[selected=true]:bg-[#1F1C1A] group-data-[selected=true]:text-[#FAF7F1] group-data-[selected=true]:scale-105";
+const CP_BADGE_CLASS =
+  "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums bg-[#ECE6DA] text-[#1F1C1A] group-data-[selected=true]:bg-[#FAF7F1] group-data-[selected=true]:text-[#1F1C1A]";
 const CP_DOT_CLASS =
-  "h-1.5 w-1.5 rounded-full bg-[#1F1C1A] group-data-[selected=true]:h-2 group-data-[selected=true]:w-2 group-data-[selected=true]:ring-2 group-data-[selected=true]:ring-[#FAF7F1]";
+  "h-2 w-2 rounded-full border border-[#FAF7F1] bg-[#1F1C1A] group-data-[selected=true]:h-2.5 group-data-[selected=true]:w-2.5 group-data-[selected=true]:ring-2 group-data-[selected=true]:ring-[#FAF7F1]";
 
 export default function RiverMap({
   river,
@@ -189,6 +188,7 @@ export default function RiverMap({
   corridorTrigger = 0,
   zoomTrigger = 0,
   focusPoint = null,
+  hasFeedbackNotice = false,
   className = "h-full w-full",
 }: RiverMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -198,7 +198,7 @@ export default function RiverMap({
   const hazardMarkersRef = useRef<Marker[]>([]);
   const gpsMarkerRef = useRef<Marker | null>(null);
   const popupRef = useRef<Popup | null>(null);
-  const topoFailedRef = useRef(false);
+  const basemapFallbackRef = useRef(false);
   const selectCpRef = useRef(onSelectCheckpoint);
   const selectedCheckpointIdRef = useRef(selectedCheckpointId);
   const lastRiverSlugRef = useRef(river.slug);
@@ -232,6 +232,8 @@ export default function RiverMap({
   });
 
   const [mapReady, setMapReady] = useState(false);
+  const [initialMapLoading, setInitialMapLoading] = useState(true);
+  const [tilesLoading, setTilesLoading] = useState(false);
   const [zoomShowsHazards, setZoomShowsHazards] = useState(
     initialZoom >= 14.5
   );
@@ -248,7 +250,7 @@ export default function RiverMap({
                 type: "Feature" as const,
                 properties: {
                   slug: river.slug,
-                  color: WAZE_RIVER_COLORS[river.risk_level] ?? "#255C42",
+                  color: WAZE_RISK_HEX[river.risk_level] ?? "#10B981",
                 },
                 geometry: {
                   type: "LineString" as const,
@@ -291,7 +293,7 @@ export default function RiverMap({
           type: "Feature",
           properties: {
             kind: "report",
-            color: hasSevere ? "#C63622" : "#C97A10",
+            color: hasSevere ? "#EF4444" : "#F59E0B",
           },
           geometry: { type: "LineString", coordinates: segment },
         });
@@ -310,7 +312,7 @@ export default function RiverMap({
           type: "Feature",
           properties: {
             kind: "hazard",
-            color: "#C97A10",
+            color: "#F59E0B",
           },
           geometry: { type: "LineString", coordinates: segment },
         });
@@ -320,7 +322,7 @@ export default function RiverMap({
     return { type: "FeatureCollection" as const, features };
   }, [river.geometry, river.checkpoints, river.hazards]);
 
-  // Initialize MapLibre once per mount with padding so bottom card doesn't hide initial spot
+  // Initialize MapLibre once per mount
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -337,7 +339,10 @@ export default function RiverMap({
       center: cfg.initialCenter,
       zoom: cfg.initialZoom,
       minZoom: cfg.minZoom,
+      maxZoom: 17.5,
       maxBounds: cfg.maxBounds,
+      fadeDuration: 180,
+      maxTileCacheSize: 250,
       attributionControl: false,
     });
 
@@ -356,20 +361,50 @@ export default function RiverMap({
       "top-right"
     );
 
+    const initialSafetyTimer = window.setTimeout(() => {
+      if (!destroyed) setInitialMapLoading(false);
+    }, 2500);
+
+    let tilesSafetyTimer: number | null = null;
+
     map.on("error", (ev) => {
       if (destroyed) return;
       const sourceId =
         "sourceId" in ev ? (ev as { sourceId?: string }).sourceId : undefined;
       if (
-        !topoFailedRef.current &&
-        sourceId === "osm-topo" &&
+        !basemapFallbackRef.current &&
+        sourceId === "esri-street" &&
         map.getLayer("osm-fallback-layer")
       ) {
-        topoFailedRef.current = true;
-        if (map.getLayoutProperty("osm-topo-layer", "visibility") === "visible") {
-          map.setLayoutProperty("osm-topo-layer", "visibility", "none");
+        basemapFallbackRef.current = true;
+        if (
+          map.getLayoutProperty("esri-street-layer", "visibility") ===
+          "visible"
+        ) {
+          map.setLayoutProperty("esri-street-layer", "visibility", "none");
           map.setLayoutProperty("osm-fallback-layer", "visibility", "visible");
         }
+      }
+    });
+
+    map.on("sourcedataloading", (ev) => {
+      if (destroyed || ev.dataType !== "source") return;
+      setTilesLoading(true);
+      if (tilesSafetyTimer !== null) {
+        window.clearTimeout(tilesSafetyTimer);
+      }
+      tilesSafetyTimer = window.setTimeout(() => {
+        if (!destroyed) setTilesLoading(false);
+      }, 3500);
+    });
+
+    map.on("idle", () => {
+      if (destroyed) return;
+      setInitialMapLoading(false);
+      setTilesLoading(false);
+      if (tilesSafetyTimer !== null) {
+        window.clearTimeout(tilesSafetyTimer);
+        tilesSafetyTimer = null;
       }
     });
 
@@ -380,6 +415,13 @@ export default function RiverMap({
 
     map.on("load", () => {
       if (destroyed) return;
+      setInitialMapLoading(false);
+      setTilesLoading(false);
+    });
+
+    map.once("style.load", () => {
+      if (destroyed) return;
+
       map.addSource("river-source", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -390,6 +432,23 @@ export default function RiverMap({
         data: { type: "FeatureCollection", features: [] },
       });
 
+      // Layer 1: soft outer halo
+      map.addLayer({
+        id: "river-halo",
+        type: "line",
+        source: "river-source",
+        layout: {
+          "line-cap": "round",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": ["get", "color"],
+          "line-opacity": 0.22,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 16, 14, 24, 16, 34],
+        },
+      });
+
+      // Layer 2: crisp white casing
       map.addLayer({
         id: "river-casing",
         type: "line",
@@ -399,12 +458,13 @@ export default function RiverMap({
           "line-join": "round",
         },
         paint: {
-          "line-color": "#FAF7F1",
-          "line-opacity": 0.94,
-          "line-width": 9,
+          "line-color": "#FFFFFF",
+          "line-opacity": 0.95,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 9, 14, 13, 16, 17],
         },
       });
 
+      // Layer 3: vivid Waze-style main river stroke
       map.addLayer({
         id: "river-line",
         type: "line",
@@ -415,7 +475,7 @@ export default function RiverMap({
         },
         paint: {
           "line-color": ["get", "color"],
-          "line-width": 5,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5.5, 14, 8.5, 16, 11.5],
         },
       });
 
@@ -430,9 +490,9 @@ export default function RiverMap({
           "line-join": "round",
         },
         paint: {
-          "line-color": "#C97A10",
-          "line-width": 6,
-          "line-opacity": 0.72,
+          "line-color": "#F59E0B",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 6.5, 14, 9.5, 16, 12.5],
+          "line-opacity": 0.78,
         },
       });
 
@@ -447,8 +507,8 @@ export default function RiverMap({
         },
         paint: {
           "line-color": ["get", "color"],
-          "line-width": 6.5,
-          "line-opacity": 0.95,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 6.5, 14, 9.5, 16, 12.5],
+          "line-opacity": 0.96,
         },
       });
 
@@ -473,6 +533,10 @@ export default function RiverMap({
 
     return () => {
       destroyed = true;
+      window.clearTimeout(initialSafetyTimer);
+      if (tilesSafetyTimer !== null) {
+        window.clearTimeout(tilesSafetyTimer);
+      }
       window.removeEventListener("keydown", handleKeyDown);
       resizeObserver.disconnect();
       checkpointMarkersRef.current.forEach((m) => m.remove());
@@ -548,25 +612,34 @@ export default function RiverMap({
         basemap === "satellite" ? "visible" : "none"
       );
     }
-    const topoLayerId = topoFailedRef.current
+    const primaryLayerId = basemapFallbackRef.current
       ? "osm-fallback-layer"
-      : "osm-topo-layer";
-    const otherTopoId = topoFailedRef.current
-      ? "osm-topo-layer"
+      : "esri-street-layer";
+    const otherLayerId = basemapFallbackRef.current
+      ? "esri-street-layer"
       : "osm-fallback-layer";
-    if (map.getLayer(topoLayerId)) {
+    if (map.getLayer(primaryLayerId)) {
       map.setLayoutProperty(
-        topoLayerId,
+        primaryLayerId,
         "visibility",
         basemap === "topo" ? "visible" : "none"
       );
     }
-    if (map.getLayer(otherTopoId)) {
-      map.setLayoutProperty(otherTopoId, "visibility", "none");
+    if (map.getLayer(otherLayerId)) {
+      map.setLayoutProperty(otherLayerId, "visibility", "none");
     }
   }, [basemap, mapReady]);
 
-  // Create checkpoint markers ONLY when river.checkpoints changes (not on selection change)
+  // Ordered checkpoints matching BasinProfileChart 1:1
+  const orderedCheckpoints = useMemo(
+    () =>
+      [...(river.checkpoints ?? [])].sort(
+        (a, b) => (a.km_downstream ?? 0) - (b.km_downstream ?? 0)
+      ),
+    [river.checkpoints]
+  );
+
+  // Create numbered checkpoint markers ONLY when orderedCheckpoints changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
@@ -575,7 +648,8 @@ export default function RiverMap({
     checkpointMarkersRef.current = [];
     checkpointEntriesRef.current = [];
 
-    for (const cp of river.checkpoints ?? []) {
+    orderedCheckpoints.forEach((cp, index) => {
+      const orderNum = index + 1;
       const isSelected = selectedCheckpointIdRef.current === cp.id;
       const hasReports = (cp.active_reports?.length ?? 0) > 0;
 
@@ -583,7 +657,7 @@ export default function RiverMap({
       wrapper.type = "button";
       wrapper.setAttribute(
         "aria-label",
-        `Balneario ${cp.name}, km ${fmtNum(cp.km_downstream)}`
+        `${orderNum}. Balneario ${cp.name}, km ${fmtNum(cp.km_downstream)}`
       );
       wrapper.setAttribute("aria-pressed", String(isSelected));
       wrapper.setAttribute("data-selected", String(isSelected));
@@ -592,14 +666,19 @@ export default function RiverMap({
       const pill = document.createElement("span");
       pill.className = CP_PILL_CLASS;
 
+      const badge = document.createElement("span");
+      badge.className = CP_BADGE_CLASS;
+      badge.textContent = String(orderNum);
+
       const nameSpan = document.createElement("span");
-      nameSpan.className = "max-w-[140px] truncate";
+      nameSpan.className = "max-w-[135px] truncate";
       nameSpan.textContent = cp.name;
-      pill.append(nameSpan);
+
+      pill.append(badge, nameSpan);
 
       if (hasReports) {
         const repDot = document.createElement("span");
-        repDot.className = "h-1.5 w-1.5 rounded-full bg-[#C97A10] shrink-0";
+        repDot.className = "h-2 w-2 rounded-full bg-[#F59E0B] shrink-0";
         pill.append(repDot);
       }
 
@@ -624,8 +703,8 @@ export default function RiverMap({
         id: cp.id,
         el: wrapper,
       });
-    }
-  }, [mapReady, river.checkpoints]);
+    });
+  }, [mapReady, orderedCheckpoints]);
 
   // Update selected checkpoint marker data-selected attribute in-place to preserve keyboard focus
   useEffect(() => {
@@ -656,9 +735,12 @@ export default function RiverMap({
       const typeLabel = FRIENDLY_HAZARD_LABELS[hz.type] ?? "Punto de cuidado";
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.setAttribute("aria-label", `Cuidado en el río: ${hz.label} (${typeLabel})`);
+      btn.setAttribute(
+        "aria-label",
+        `Cuidado en el río: ${hz.label} (${typeLabel})`
+      );
       btn.className =
-        "flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#FAF7F1] bg-[#C63622] text-xs font-bold text-[#FAF7F1] shadow cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#255C42] focus-visible:ring-offset-2";
+        "flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#FAF7F1] bg-[#B33A22] text-xs font-bold text-[#FAF7F1] shadow cursor-pointer hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#255C42] focus-visible:ring-offset-2";
       btn.textContent = "!";
 
       btn.addEventListener("click", (e) => {
@@ -848,6 +930,36 @@ export default function RiverMap({
     >
       <div ref={containerRef} className="h-full w-full" />
 
+      {/* Initial map loading overlay */}
+      {initialMapLoading && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-[#F6F2EA]/90 transition-opacity duration-200"
+        >
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-4 py-2 text-xs font-semibold text-[#1F1C1A] shadow-[0_6px_20px_rgba(31,28,26,0.1)]">
+            <Loader2
+              className="h-4 w-4 animate-spin motion-reduce:animate-none text-[#255C42]"
+              aria-hidden="true"
+            />
+            <span>Cargando mapa del río…</span>
+          </div>
+        </div>
+      )}
+
+      {/* Non-blocking tile loading pill during zoom/pan (hidden when feedbackNotice is shown) */}
+      {!initialMapLoading && tilesLoading && !hasFeedbackNotice && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed top-[92px] left-2.5 z-10 inline-flex items-center gap-1.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1]/95 px-3 py-1 text-[11px] font-medium text-[#1F1C1A] shadow-[0_2px_8px_rgba(31,28,26,0.08)] lg:top-4 lg:left-1/2 lg:-translate-x-1/2"
+        >
+          <Loader2
+            className="h-3 w-3 animate-spin motion-reduce:animate-none text-[#255C42]"
+            aria-hidden="true"
+          />
+          <span>Cargando mapa…</span>
+        </div>
+      )}
+
       {/* Clean 1-line Waze-style river color legend */}
       <div
         aria-label="Referencias de color del río"
@@ -855,24 +967,24 @@ export default function RiverMap({
       >
         <span className="inline-flex items-center gap-1">
           <span
-            className="h-2 w-2 rounded-full bg-[#255C42]"
+            className="h-2 w-2 rounded-full bg-[#10B981]"
             aria-hidden="true"
           />
-          Calma
+          Tranquilo
         </span>
         <span className="inline-flex items-center gap-1">
           <span
-            className="h-2 w-2 rounded-full bg-[#C97A10]"
+            className="h-2 w-2 rounded-full bg-[#F59E0B]"
             aria-hidden="true"
           />
-          Cuidado
+          Precaución
         </span>
         <span className="inline-flex items-center gap-1">
           <span
-            className="h-2 w-2 rounded-full bg-[#C63622]"
+            className="h-2 w-2 rounded-full bg-[#EF4444]"
             aria-hidden="true"
           />
-          Alerta
+          Crecida
         </span>
       </div>
     </div>

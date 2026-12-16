@@ -1,9 +1,10 @@
-"""Build static river GIS dataset (data/rivers_geo.json) from catalog + IDECOR WFS + Open-Meteo DEM."""
+"""Build static river GIS dataset (data/rivers_geo.json) from catalog + OpenStreetMap Overpass (IDECOR WFS fallback) + Open-Meteo DEM."""
 
 from __future__ import annotations
 
 import json
 import math
+import time
 from pathlib import Path
 from typing import Any
 
@@ -16,17 +17,22 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "data" / "rivers_catalog.json"
 OUT_PATH = ROOT / "data" / "rivers_geo.json"
 
+OVERPASS_MIRRORS = [
+    "https://overpass.openstreetmap.fr/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+]
 IDECOR_WFS = "https://idecor-ws.mapascordoba.gob.ar/geoserver/idecor/wfs"
 OPEN_METEO_ELEV = "https://api.open-meteo.com/v1/elevation"
 
 SAMPLE_POINTS = 35
-SIMPLIFY_TOLERANCE_DEG = 0.00006
+SIMPLIFY_TOLERANCE_DEG = 0.00003
 STEEP_DROP_THRESHOLD = 25.0
 MAX_AUTO_STEEP_DROPS = 4
 MIN_STEEP_DROP_SPACING_KM = 2.0
-MAX_SNAP_KM = 1.5
+MAX_SEG_JUMP_KM = 0.8
+MAX_SNAP_KM = 1.2
 MIN_CHECKPOINT_SPACING_KM = 0.25
-SOURCE_LABEL = "IDECOR WFS (cursos_agua) + Open-Meteo DEM"
 
 
 def haversine_km(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
@@ -46,39 +52,70 @@ def line_length_km(line: LineString) -> float:
     )
 
 
-def assemble_linestring(raw_geoms: list[dict[str, Any]]) -> LineString:
-    geom = unary_union([shape(g) for g in raw_geoms])
+def assemble_linestring(lines: list[LineString]) -> tuple[LineString, float]:
+    geom = unary_union(lines)
     if isinstance(geom, LineString):
-        return geom
+        return geom, 0.0
     merged = linemerge(geom)
     if isinstance(merged, LineString):
-        return merged
+        return merged, 0.0
     if not isinstance(merged, MultiLineString) or not merged.geoms:
         raise ValueError(f"Unsupported geometry after linemerge: {merged.geom_type}")
 
-    # Greedily connect disconnected segments by nearest endpoint (checking both head and tail).
-    remaining = [list(part.coords) for part in merged.geoms if len(part.coords) >= 2]
+    # Seed from longest trunk and connect endpoints <= MAX_SEG_JUMP_KM, discarding orphan branches.
+    remaining = sorted(
+        [list(part.coords) for part in merged.geoms if len(part.coords) >= 2],
+        key=lambda coords: LineString(coords).length,
+        reverse=True,
+    )
     chain = remaining.pop(0)
+    max_jump_km = 0.0
     while remaining:
         head, tail = chain[0], chain[-1]
-        best = (float("inf"), 0, False, False)  # (dist, idx, at_head, reverse)
+        best = (float("inf"), 0, False, False)  # (dist_km, idx, at_head, reverse)
         for idx, seg in enumerate(remaining):
             candidates = [
-                ((tail[0] - seg[0][0]) ** 2 + (tail[1] - seg[0][1]) ** 2, idx, False, False),
-                ((tail[0] - seg[-1][0]) ** 2 + (tail[1] - seg[-1][1]) ** 2, idx, False, True),
-                ((head[0] - seg[-1][0]) ** 2 + (head[1] - seg[-1][1]) ** 2, idx, True, False),
-                ((head[0] - seg[0][0]) ** 2 + (head[1] - seg[0][1]) ** 2, idx, True, True),
+                (haversine_km(tail[0], tail[1], seg[0][0], seg[0][1]), idx, False, False),
+                (haversine_km(tail[0], tail[1], seg[-1][0], seg[-1][1]), idx, False, True),
+                (haversine_km(head[0], head[1], seg[-1][0], seg[-1][1]), idx, True, False),
+                (haversine_km(head[0], head[1], seg[0][0], seg[0][1]), idx, True, True),
             ]
             best = min(best, *candidates, key=lambda item: item[0])
-        _, idx, at_head, rev = best
+        dist_km, idx, at_head, rev = best
+        if dist_km > MAX_SEG_JUMP_KM:
+            break
+        max_jump_km = max(max_jump_km, dist_km)
         nxt = remaining.pop(idx)
         if rev:
             nxt = nxt[::-1]
         chain = (nxt + chain) if at_head else (chain + nxt)
-    return LineString(chain)
+    return LineString(chain), round(max_jump_km, 3)
 
 
-def fetch_idecor_geometry(client: httpx.Client, idecor_names: list[str]) -> LineString:
+def fetch_overpass_geometry(client: httpx.Client, overpass_query: str) -> tuple[LineString, float] | None:
+    payload = f"[out:json][timeout:25];({overpass_query});out geom;"
+    for mirror in OVERPASS_MIRRORS:
+        for attempt in range(3):
+            try:
+                resp = client.post(mirror, data={"data": payload}, timeout=30.0)
+                if resp.status_code == 200 and resp.text.lstrip().startswith("{"):
+                    elements = resp.json().get("elements") or []
+                    lines = [
+                        LineString([(pt["lon"], pt["lat"]) for pt in el["geometry"]])
+                        for el in elements
+                        if el.get("type") == "way" and len(el.get("geometry") or []) >= 2
+                    ]
+                    if lines:
+                        return assemble_linestring(lines)
+                if resp.status_code in (403, 406, 500):
+                    break  # Mirror blocked/rejected client; move immediately to next mirror.
+            except Exception:
+                pass
+            time.sleep(2.5)
+    return None
+
+
+def fetch_idecor_geometry(client: httpx.Client, idecor_names: list[str]) -> tuple[LineString, float]:
     quoted = ",".join(f"'{name}'" for name in idecor_names)
     resp = client.get(
         IDECOR_WFS,
@@ -97,7 +134,14 @@ def fetch_idecor_geometry(client: httpx.Client, idecor_names: list[str]) -> Line
     features = resp.json().get("features") or []
     if not features:
         raise ValueError(f"No IDECOR feature found for {idecor_names!r}")
-    return assemble_linestring([f["geometry"] for f in features])
+    lines: list[LineString] = []
+    for feat in features:
+        geom = shape(feat["geometry"])
+        if isinstance(geom, LineString):
+            lines.append(geom)
+        elif isinstance(geom, MultiLineString):
+            lines.extend(geom.geoms)
+    return assemble_linestring(lines)
 
 
 def fetch_elevations(client: httpx.Client, lon_lat_pairs: list[tuple[float, float]]) -> list[float]:
@@ -166,10 +210,16 @@ def detect_steep_drops(
     return selected
 
 
-def build_river(client: httpx.Client, entry: dict[str, Any]) -> dict[str, Any]:
+def build_river(client: httpx.Client, entry: dict[str, Any]) -> tuple[dict[str, Any], float, float]:
     slug = entry["slug"]
-    idecor_names = entry.get("idecor_names") or [entry["idecor_name"]]
-    line = fetch_idecor_geometry(client, idecor_names)
+    osm_result = fetch_overpass_geometry(client, entry["overpass_query"]) if entry.get("overpass_query") else None
+    if osm_result is not None:
+        line, max_jump_km = osm_result
+        source_label = "OpenStreetMap + Copernicus DEM"
+    else:
+        idecor_names = entry.get("idecor_names") or [entry["idecor_name"]]
+        line, max_jump_km = fetch_idecor_geometry(client, idecor_names)
+        source_label = "IDECOR + Copernicus DEM"
 
     # Ensure index 0 is upstream (higher elevation) and -1 is downstream.
     end_elevs = fetch_elevations(client, [line.coords[0][:2], line.coords[-1][:2]])
@@ -242,7 +292,7 @@ def build_river(client: httpx.Client, entry: dict[str, Any]) -> dict[str, Any]:
         )
     checkpoints.sort(key=lambda c: c["km_downstream"])
 
-    # shortcut: hazards use curated Córdoba structures + automated DEM steep-drop detection; add OSM Overpass sync when mirror is stable.
+    # shortcut: hazards use curated Córdoba structures + automated steep-drop detection; add OSM weir/ford sync when mirror is stable.
     hazards = []
     for hz in entry.get("hazards", []):
         pt_on_line, km_down, dist_km = snap_to_river(
@@ -265,15 +315,14 @@ def build_river(client: httpx.Client, entry: dict[str, Any]) -> dict[str, Any]:
     simplified = line.simplify(SIMPLIFY_TOLERANCE_DEG)
     coords = [[round(c[0], 6), round(c[1], 6)] for c in simplified.coords]
 
-    return {
+    river = {
         "slug": slug,
         "name": entry["name"],
         "valley": entry["valley"],
-        "source": SOURCE_LABEL,
+        "source": source_label,
         "length_km": length_km,
         "elevation_drop_m": drop_m,
         "avg_slope_m_per_km": avg_slope,
-        "max_checkpoint_snap_km": round(max_snap_km, 3),
         "headwater": headwater,
         "balneario_ref": balneario_ref,
         "geometry": {"type": "LineString", "coordinates": coords},
@@ -281,6 +330,7 @@ def build_river(client: httpx.Client, entry: dict[str, Any]) -> dict[str, Any]:
         "checkpoints": checkpoints,
         "hazards": hazards,
     }
+    return river, max_jump_km, max_snap_km
 
 
 def validate_output(geo: dict[str, Any], expected_slugs: list[str]) -> None:
@@ -320,16 +370,17 @@ def main() -> None:
     geo: dict[str, Any] = {}
     with httpx.Client(headers={"User-Agent": "RiosCordobaGeoBuilder/1.0"}) as client:
         for slug, entry in catalog.items():
-            names = entry.get("idecor_names") or [entry["idecor_name"]]
-            print(f"Building {slug} ({' + '.join(names)})...")
-            river = build_river(client, entry)
-            max_snap = river.pop("max_checkpoint_snap_km")
+            print(f"Building {slug}...")
+            river, max_jump_km, max_snap_km = build_river(client, entry)
             geo[slug] = river
+            p0 = river["elevation_profile"][0]["elevation_m"]
+            p1 = river["elevation_profile"][-1]["elevation_m"]
             print(
-                f"  -> {river['length_km']} km | drop {river['elevation_drop_m']} m | "
-                f"{len(river['geometry']['coordinates'])} coords | max_snap {max_snap:.3f} km | "
-                f"{len(river['checkpoints'])} checkpoints | {len(river['hazards'])} hazards"
+                f"  -> [{river['source']}] {river['length_km']} km | elev {p0}->{p1} m (drop {river['elevation_drop_m']} m) | "
+                f"{len(river['geometry']['coordinates'])} coords | max_seg_jump {max_jump_km:.3f} km | "
+                f"max_snap {max_snap_km:.3f} km | {len(river['checkpoints'])} checkpoints | {len(river['hazards'])} hazards"
             )
+            time.sleep(2.0)
 
     validate_output(geo, list(catalog.keys()))
     OUT_PATH.write_text(json.dumps(geo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
