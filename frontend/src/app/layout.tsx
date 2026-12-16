@@ -37,7 +37,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Caudal Córdoba · Estado de ríos y balnearios serranos",
+  title: "Caudal · Ríos de las sierras de Córdoba",
   description:
     "Consultá antes de salir al río en las sierras de Córdoba si conviene bajar al agua hoy, con avisos cercanos y datos hidrológicos.",
 };

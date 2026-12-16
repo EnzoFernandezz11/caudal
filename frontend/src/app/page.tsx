@@ -351,9 +351,17 @@ function ElegirRioContent() {
             <Link
               href="/"
               translate="no"
-              className="text-sm font-semibold tracking-tight text-[#1F1C1A] hover:text-[#255C42]"
+              className="inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-[#1F1C1A] hover:text-[#255C42]"
             >
-              Caudal Córdoba
+              <img
+                src="/logo-caudal.svg"
+                alt=""
+                width={24}
+                height={24}
+                aria-hidden="true"
+                className="h-6 w-6 shrink-0"
+              />
+              <span>Caudal</span>
             </Link>
 
             <div className="flex items-center gap-2">

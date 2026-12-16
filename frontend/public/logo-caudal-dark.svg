@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <clipPath id="stone-clip-d">
+      <path d="M60 13C78 13 98 42 103 68C107 90 91 105 60 105C29 105 13 90 17 68C22 42 42 13 60 13Z" />
+    </clipPath>
+    <mask id="river-cut-d">
+      <rect width="120" height="120" fill="#FFFFFF" />
+      <path d="M63 7C67 27 51 47 59 67C65 82 61 97 56 113" stroke="#000000" stroke-width="19" stroke-linecap="round" />
+    </mask>
+  </defs>
+
+  <g mask="url(#river-cut-d)">
+    <path d="M60 16C76 16 95 43 100 68C103 88 89 102 60 102C31 102 17 88 20 68C25 43 44 16 60 16Z" stroke="#F6F2EA" stroke-width="5" stroke-linejoin="round" />
+    <path d="M60 29C71 29 84 49 87 67C89 81 79 90 60 90C41 90 31 81 33 67C36 49 49 29 60 29Z" stroke="#F6F2EA" stroke-width="4.6" stroke-linejoin="round" />
+    <path d="M60 42C66 42 74 55 75 66C76 74 70 79 60 79C50 79 44 74 45 66C46 55 54 42 60 42Z" stroke="#F6F2EA" stroke-width="4.2" stroke-linejoin="round" />
+  </g>
+
+  <g clip-path="url(#stone-clip-d)">
+    <path d="M63 9C67 28 51 47 59 67C65 82 61 96 56 111" stroke="#10B981" stroke-width="11" stroke-linecap="round" />
+  </g>
+</svg>

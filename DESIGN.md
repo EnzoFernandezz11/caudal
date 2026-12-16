@@ -1,4 +1,4 @@
-# Caudal Córdoba — Sistema Visual ("Dúo Escultórico")
+# Caudal — Sistema Visual ("Dúo Escultórico")
 
 Referencia aprobada: `propuesta_d` — estética editorial de guía de sierra cordobesa con contraste escultórico entre display condensado pesado y cursiva serif cálida sobre papel granito.
 

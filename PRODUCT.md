@@ -1,4 +1,4 @@
-# Caudal Córdoba — Producto
+# Caudal — Producto
 
 ## Qué es
 Web mobile-first para consultar antes de salir al río en las sierras de Córdoba si conviene bajar al agua hoy, con lenguaje claro para gente común (familias, turistas y vecinos que no leen partes hidrológicos técnicos).
