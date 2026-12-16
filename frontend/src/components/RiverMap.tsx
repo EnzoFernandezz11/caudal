@@ -101,12 +101,20 @@ function buildRasterStyle(initialBasemap: BasemapKind): StyleSpecification {
         type: "raster",
         source: "osm-fallback",
         layout: { visibility: "none" },
+        paint: {
+          "raster-saturation": -0.78,
+          "raster-contrast": -0.05,
+        },
       },
       {
         id: "esri-street-layer",
         type: "raster",
         source: "esri-street",
         layout: { visibility: initialBasemap === "topo" ? "visible" : "none" },
+        paint: {
+          "raster-saturation": -0.78,
+          "raster-contrast": -0.05,
+        },
       },
       {
         id: "esri-satellite-layer",

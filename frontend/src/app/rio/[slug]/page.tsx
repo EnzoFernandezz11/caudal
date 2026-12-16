@@ -63,8 +63,6 @@ const STEP_LEVELS: Array<{
   { level: "peligro", label: "Alerta crecida", hex: "#EF4444" },
 ];
 
-const BLOCK_LABELS = ["-3 h", "-2 h", "-1 h", "Ahora", "+1 h", "+2 h"];
-
 function sourcePillClass(status: string): string {
   if (status === "live") {
     return "border-[#BFD4C7] bg-[#E6F0EA] text-[#255C42]";
@@ -469,7 +467,7 @@ function RiverDetailContent() {
     ? RISK_META[river.risk_level] ?? RISK_META.sin_datos
     : null;
 
-  // Summarize hourly_rain_upper into 6 readable blocks; use real clock hours if upper-basin source is not live
+  // Summarize hourly_rain_upper into 6 readable clock-hour blocks
   const sixRainBlocks = useMemo(() => {
     const raw = river?.hourly_rain_upper ?? [];
     if (raw.length === 0) return [];
@@ -491,8 +489,13 @@ function RiverDetailContent() {
     }
 
     let picked: typeof raw;
+    let nowIdx = -1;
     if (past.length >= 4 && future.length >= 2) {
-      picked = [...past.slice(-4), ...future.slice(0, 2)];
+      const recentPast = past.slice(-4);
+      picked = [...recentPast, ...future.slice(0, 2)];
+      if (rainSourceLive) {
+        nowIdx = recentPast.length - 1;
+      }
     } else {
       picked = raw.slice(-6);
     }
@@ -504,13 +507,10 @@ function RiverDetailContent() {
         mm >= 5 ? "#EF4444" : mm >= 0.5 ? "#F59E0B" : "#DED7C9";
       const barHeightClass =
         mm >= 5 ? "h-9" : mm >= 0.5 ? "h-5" : "h-2";
-      const offsetIdx = BLOCK_LABELS.length - picked.length + idx;
-      const timeLabel = rainSourceLive
-        ? BLOCK_LABELS[offsetIdx] ?? formatHourShort(slot.time)
-        : formatHourShort(slot.time);
       return {
         key: `${slot.time}-${idx}`,
-        timeLabel,
+        timeLabel: formatHourShort(slot.time),
+        isNow: idx === nowIdx,
         level,
         barColor,
         barHeightClass,
@@ -1132,9 +1132,20 @@ function RiverDetailContent() {
                           <span className="mt-1.5 text-[11px] font-medium text-[#1F1C1A]">
                             {block.level}
                           </span>
-                          <span className="text-[11px] text-[#5C554E]">
+                          <span
+                            className={`text-[11px] tabular-nums ${
+                              block.isNow
+                                ? "font-semibold text-[#1F1C1A]"
+                                : "text-[#5C554E]"
+                            }`}
+                          >
                             {block.timeLabel}
                           </span>
+                          {block.isNow && (
+                            <span className="text-[11px] font-semibold text-[#255C42]">
+                              Ahora
+                            </span>
+                          )}
                         </div>
                       ))}
                     </div>
