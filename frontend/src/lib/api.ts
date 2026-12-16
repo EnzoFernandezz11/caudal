@@ -302,6 +302,18 @@ export function buildHumanSummary(river: RiverSummary): string {
   return "agua clara hoy, sin lluvias en las sierras";
 }
 
+export function isWarningReportType(type: ReportType): boolean {
+  return (
+    type === "vado_cortado" ||
+    type === "agua_turbia" ||
+    type === "corriente_fuerte"
+  );
+}
+
+export function isSevereReportType(type: ReportType): boolean {
+  return type === "vado_cortado" || type === "agua_turbia";
+}
+
 export const REPORT_TYPE_META: Record<
   ReportType,
   {
@@ -389,6 +401,19 @@ export function formatRelativeTime(iso: string | null | undefined): string {
   if (diffH < 24) return `hace ${diffH} h`;
   const diffD = Math.round(diffH / 24);
   return `hace ${diffD} d`;
+}
+
+export function formatExpiresIn(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const parsedMs = new Date(iso).getTime();
+  if (Number.isNaN(parsedMs)) return null;
+  const diffMs = parsedMs - Date.now();
+  if (diffMs <= 0) return null;
+  const diffMin = Math.round(diffMs / 60000);
+  if (diffMin < 15) return "vence pronto";
+  if (diffMin < 60) return `vence en ${diffMin} min`;
+  const diffH = Math.max(1, Math.round(diffMin / 60));
+  return `vence en ${diffH} h`;
 }
 
 export function parseHourlyTimestampMs(iso: string | null | undefined): number {

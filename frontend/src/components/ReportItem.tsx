@@ -2,7 +2,9 @@
 
 import { Check, ThumbsUp } from "lucide-react";
 import {
+  formatExpiresIn,
   formatRelativeTime,
+  isWarningReportType,
   REPORT_TYPE_META,
   type Report,
 } from "@/lib/api";
@@ -30,6 +32,15 @@ export default function ReportItem({
     dotHex: "#52504D",
   };
 
+  const expiresIn = isWarningReportType(report.report_type)
+    ? formatExpiresIn(report.expires_at)
+    : null;
+  const timestampParts = [
+    locationLabel,
+    formatRelativeTime(report.created_at),
+    expiresIn,
+  ].filter(Boolean);
+
   const confirmAriaLabel = isConfirmed
     ? `Aviso confirmado, ${report.confirmations} confirmaciones`
     : `Confirmar aviso (+1), actualmente ${report.confirmations} confirmaciones`;
@@ -49,9 +60,7 @@ export default function ReportItem({
             {rMeta.label}
           </span>
           <span className="text-[11px] text-[#5C554E]">
-            {locationLabel
-              ? `${locationLabel} · ${formatRelativeTime(report.created_at)}`
-              : formatRelativeTime(report.created_at)}
+            {timestampParts.join(" · ")}
           </span>
         </div>
         {report.note && (

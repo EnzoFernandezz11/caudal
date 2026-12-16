@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
   Activity,
+  AlertTriangle,
   ArrowLeft,
   ChevronDown,
   ChevronUp,
@@ -29,6 +30,7 @@ import {
   formatCellSignal,
   formatRelativeTime,
   getRiverDetail,
+  isWarningReportType,
   normalizeText,
   parseHourlyTimestampMs,
   RISK_META,
@@ -463,6 +465,22 @@ function RiverDetailContent() {
     return { reports: riverReports, isFallback: riverReports.length > 0 };
   }, [river, selectedCheckpoint]);
 
+  const nearbyHazards = useMemo(() => {
+    if (!river || !selectedCheckpoint) return [];
+    return (river.hazards ?? [])
+      .map((hz) => ({
+        hazard: hz,
+        distKm: haversineKm(
+          { lat: selectedCheckpoint.lat, lon: selectedCheckpoint.lon },
+          { lat: hz.lat, lon: hz.lon }
+        ),
+      }))
+      .filter((item) => item.distKm <= 1.8)
+      .sort((a, b) => a.distKm - b.distKm)
+      .slice(0, 2)
+      .map((item) => item.hazard);
+  }, [river, selectedCheckpoint]);
+
   const riskMeta = river
     ? RISK_META[river.risk_level] ?? RISK_META.sin_datos
     : null;
@@ -570,6 +588,10 @@ function RiverDetailContent() {
     );
   }
 
+  const hasPermanentSpotNote = Boolean(
+    selectedCheckpoint?.safety_note ||
+      selectedCheckpoint?.permanent_hazards?.length
+  );
   const spotNote =
     selectedCheckpoint?.safety_note ||
     (selectedCheckpoint?.permanent_hazards?.length
@@ -595,6 +617,15 @@ function RiverDetailContent() {
         )} horas. Alejate de la orilla.`
       : "Si bajara agua desde la sierra, podría llegar en las próximas horas. Alejate de la orilla."
     : null;
+
+  const hasTemporalHydroAlert =
+    river.risk_level === "peligro" ||
+    river.risk_level === "precaucion" ||
+    Boolean(etaPlainSentence);
+  const temporalHydroText = etaPlainSentence ?? buildHumanSummary(river);
+  const hasWarningInSpotReports = spotReportsInfo.reports.some((r) =>
+    isWarningReportType(r.report_type)
+  );
 
   const upperRainPhrase = isHeavyRain
     ? river.flood_eta?.active &&
@@ -816,29 +847,68 @@ function RiverDetailContent() {
             </p>
           </div>
 
-          <p className="mt-2.5 text-sm leading-snug text-[#1F1C1A]">
-            {spotNote}
-          </p>
-
-          {etaPlainSentence && (
-            <p
-              className={`mt-2.5 border-t border-[#DED7C9] pt-2 text-xs font-medium leading-snug ${
+          {hasTemporalHydroAlert && (
+            <div
+              className={`mt-2.5 rounded-xl border px-3 py-2 text-xs leading-snug ${
                 river.risk_level === "peligro"
-                  ? "text-[#B33A22]"
-                  : "text-[#9A5B0A]"
+                  ? "border-[#E9C0B7] bg-[#FCECE8] text-[#B33A22]"
+                  : "border-[#E6CE9E] bg-[#FBF2E1] text-[#9A5B0A]"
               }`}
             >
-              {etaPlainSentence}
+              <span className="inline-block text-[10px] font-semibold uppercase tracking-wide">
+                Alerta temporal · ahora
+              </span>
+              <p className="mt-0.5 font-medium text-[#1F1C1A]">
+                {temporalHydroText}
+              </p>
+            </div>
+          )}
+
+          <div className="mt-2.5">
+            {hasPermanentSpotNote && (
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8A6220]">
+                Cuidado fijo del lugar
+              </p>
+            )}
+            <p className="mt-0.5 text-sm leading-snug text-[#1F1C1A]">
+              {spotNote}
             </p>
+          </div>
+
+          {nearbyHazards.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {nearbyHazards.map((hz) => (
+                <button
+                  key={hz.id}
+                  type="button"
+                  onClick={() =>
+                    handleFocusHazardPoint({
+                      lat: hz.lat,
+                      lon: hz.lon,
+                      hazardId: hz.id,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6CE9E] bg-[#FBF2E1]/70 px-2.5 py-1 text-[11px] font-medium text-[#8A6220] hover:border-[#8A6220] cursor-pointer"
+                >
+                  <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="max-w-[200px] truncate">{hz.label}</span>
+                  <span className="font-semibold">· Ver</span>
+                </button>
+              ))}
+            </div>
           )}
 
           {spotReportsInfo.reports.length > 0 && (
             <div className="mt-3 space-y-2.5 border-t border-[#DED7C9] pt-3">
-              {spotReportsInfo.isFallback && (
-                <p className="text-[11px] font-medium text-[#5C554E]">
-                  En otros sectores de este río:
-                </p>
-              )}
+              <p className="text-[11px] font-medium text-[#5C554E]">
+                {hasWarningInSpotReports
+                  ? spotReportsInfo.isFallback
+                    ? "Avisos temporales en otro sector · duran 4 h"
+                    : "Avisos temporales en este sector · duran 4 h"
+                  : spotReportsInfo.isFallback
+                  ? "En otros sectores de este río:"
+                  : "Reportes recientes"}
+              </p>
               {spotReportsInfo.reports.map((rep) => (
                 <ReportItem
                   key={rep.id}
@@ -1315,6 +1385,12 @@ function RiverDetailContent() {
                 <RiverRouteTimeline
                   checkpoints={river.checkpoints}
                   hazards={river.hazards}
+                  activeReports={river.active_reports}
+                  checkpointNameById={checkpointNameById}
+                  onSelectCheckpoint={(id) => {
+                    setTechOpen(false);
+                    handleSelectCheckpoint(id);
+                  }}
                   onFocusPoint={handleFocusHazardPoint}
                 />
               </div>
