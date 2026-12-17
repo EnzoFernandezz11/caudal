@@ -1,21 +1,26 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { AlertCircle, CheckCircle2, Loader2, X } from "lucide-react";
 import {
   ApiError,
   createReport,
   fmtNum,
+  LEGAL_NOTICE_PATH,
+  REPORT_TTL_LABEL,
   REPORT_TYPE_META,
   type Checkpoint,
   type Report,
   type ReportType,
+  type RiskLevel,
 } from "@/lib/api";
 
 interface ReportModalProps {
   open: boolean;
   riverSlug: string;
   riverName: string;
+  riverRiskLevel?: RiskLevel;
   checkpoints: Checkpoint[];
   initialCheckpointId?: string | null;
   onClose: () => void;
@@ -33,6 +38,7 @@ const REPORT_TYPES: ReportType[] = [
 function ReportModalDialog({
   riverSlug,
   riverName,
+  riverRiskLevel,
   checkpoints,
   initialCheckpointId,
   onClose,
@@ -137,6 +143,8 @@ function ReportModalDialog({
         setErrorMsg(
           "Ya enviaste varios avisos recientes desde este dispositivo. Esperá unos minutos antes de publicar otro."
         );
+      } else if (err instanceof ApiError && err.status === 409) {
+        setErrorMsg(err.message);
       } else if (err instanceof ApiError) {
         setErrorMsg(
           `No pudimos guardar el aviso (${err.message}). Intentá nuevamente.`
@@ -150,6 +158,10 @@ function ReportModalDialog({
       setSubmitting(false);
     }
   };
+
+  const selectedTtl = reportType
+    ? REPORT_TTL_LABEL[reportType]
+    : "vigencia según tipo";
 
   return (
     <div
@@ -175,7 +187,7 @@ function ReportModalDialog({
               Avisar cómo está el río
             </h2>
             <p className="mt-0.5 text-xs text-[#5C554E]">
-              {riverName} · Sin registro · Tu aviso dura 4 horas
+              {riverName} · Sin registro · {selectedTtl}
             </p>
           </div>
           <button
@@ -257,6 +269,16 @@ function ReportModalDialog({
             </div>
           </fieldset>
 
+          {riverRiskLevel === "peligro" && reportType === "tranquilo" && (
+            <div
+              role="status"
+              className="rounded-xl border border-[#E6CE9E] bg-[#FBF2E1] px-3 py-2 text-xs leading-snug text-[#9A5B0A]"
+            >
+              Hay una alerta activa en la cuenca. Aunque acá el agua se vea
+              tranquila, una crecida puede estar bajando.
+            </div>
+          )}
+
           <div>
             <div className="flex items-center justify-between">
               <label
@@ -282,7 +304,7 @@ function ReportModalDialog({
             />
           </div>
 
-          <p className="border-t border-[#DED7C9] pt-3 text-xs text-[#5C554E]">
+          <p className="border-t border-[#DED7C9] pt-3 text-xs leading-relaxed text-[#5C554E]">
             Ante una emergencia en curso llamá al{" "}
             <strong className="font-mono font-semibold text-[#1F1C1A]">
               911
@@ -291,7 +313,14 @@ function ReportModalDialog({
             <strong className="font-mono font-semibold text-[#1F1C1A]">
               103
             </strong>
-            .
+            . Los avisos son comunitarios, no verificados y no reemplazan dar
+            aviso a emergencias.{" · "}
+            <Link
+              href={LEGAL_NOTICE_PATH}
+              className="font-medium text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+            >
+              Aviso legal
+            </Link>
           </p>
 
           {errorMsg && (
@@ -345,6 +374,7 @@ export default function ReportModal(props: ReportModalProps) {
       key={modalKey}
       riverSlug={props.riverSlug}
       riverName={props.riverName}
+      riverRiskLevel={props.riverRiskLevel}
       checkpoints={props.checkpoints}
       initialCheckpointId={props.initialCheckpointId}
       onClose={props.onClose}

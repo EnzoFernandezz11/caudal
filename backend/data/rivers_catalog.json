@@ -21,12 +21,55 @@
     },
     "ina_series": [
       {
-        "series_id": 39579,
+        "series_id": 39130,
+        "station": "PN Quebrada del Condorito (Achala)",
+        "kind": "rain",
+        "unit": "mm"
+      },
+      {
+        "series_id": 39167,
         "station": "Bosque Alegre",
         "kind": "rain",
         "unit": "mm"
       }
     ],
+    "aprhi_level_stations": [
+      {
+        "code": "30391",
+        "name": "Puente Juncal (San Antonio)",
+        "role": "primary",
+        "owner": "APRHI",
+        "has_discharge_ls": true
+      },
+      {
+        "code": "703",
+        "name": "Confluencia El Cajón",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      },
+      {
+        "code": "1013",
+        "name": "Confluencia Malambo",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      },
+      {
+        "code": "1801",
+        "name": "El Cajón",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      }
+    ],
+    "aprhi_rain_stations": ["200", "100", "500", "900", "300", "400", "30250", "30487"],
+    "ina_cirsa_cuenca_nros": [11, 12, 13],
+    "ina_cirsa_level_codes": [703, 1013, 1801],
+    "downstream_reservoir": {
+      "code": "30334",
+      "name": "Dique San Roque",
+      "spillway_m": 35.3
+    },
+    "sensitivity_profile": "fast",
+    "access_routes": ["RN 20", "RN 38", "RP 14"],
     "checkpoints": [
       {
         "id": "cuesta-blanca",
@@ -159,6 +202,49 @@
       "lon": -64.47
     },
     "ina_series": [],
+    "aprhi_level_stations": [
+      {
+        "code": "30348",
+        "name": "Villa Caeiro (Cosquín)",
+        "role": "primary",
+        "owner": "APRHI",
+        "has_discharge_ls": true
+      },
+      {
+        "code": "3903",
+        "name": "Las Junturas Cosquín",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      },
+      {
+        "code": "2103",
+        "name": "San José de los Ríos (Yuspe)",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      },
+      {
+        "code": "1401",
+        "name": "La Hoyada (Los Gigantes)",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      },
+      {
+        "code": "1901",
+        "name": "Carnerillo",
+        "role": "tributary",
+        "owner": "INA-CIRSA"
+      }
+    ],
+    "aprhi_rain_stations": ["1400", "2100", "1900", "2400", "3900", "2900", "2700", "30447", "30133", "30489"],
+    "ina_cirsa_cuenca_nros": [8],
+    "ina_cirsa_level_codes": [3903, 2103, 1401, 1901],
+    "downstream_reservoir": {
+      "code": "30334",
+      "name": "Dique San Roque",
+      "spillway_m": 35.3
+    },
+    "sensitivity_profile": "normal",
+    "access_routes": ["RN 38"],
     "checkpoints": [
       {
         "id": "la-toma-cosquin",
@@ -285,7 +371,45 @@
       "lat": -32.07,
       "lon": -64.54
     },
-    "ina_series": [],
+    "ina_series": [
+      {
+        "series_id": 39108,
+        "station": "El Durazno (Comechingones)",
+        "kind": "rain",
+        "unit": "mm"
+      }
+    ],
+    "aprhi_level_stations": [
+      {
+        "code": "30311",
+        "name": "Puente de Hierro (Santa Rosa)",
+        "role": "primary",
+        "owner": "APRHI",
+        "has_discharge_ls": true
+      },
+      {
+        "code": "1563",
+        "name": "Río San Miguel",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      },
+      {
+        "code": "1503",
+        "name": "Puesto Ruiz",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      }
+    ],
+    "aprhi_rain_stations": ["1570", "5060", "1550", "1560", "1540", "1500", "1580", "30440", "30135", "30234", "30435", "30241"],
+    "ina_cirsa_cuenca_nros": [18],
+    "ina_cirsa_level_codes": [1563, 1503],
+    "downstream_reservoir": {
+      "code": "30335",
+      "name": "Dique Embalse Río III",
+      "spillway_m": 46.5
+    },
+    "sensitivity_profile": "normal",
+    "access_routes": ["RP 5", "RN 36"],
     "checkpoints": [
       {
         "id": "santa-monica-vado",
@@ -413,7 +537,46 @@
       "lat": -31.91,
       "lon": -64.58
     },
-    "ina_series": [],
+    "ina_series": [
+      {
+        "series_id": 39130,
+        "station": "PN Quebrada del Condorito (Achala)",
+        "kind": "rain",
+        "unit": "mm"
+      },
+      {
+        "series_id": 39108,
+        "station": "El Durazno (Comechingones)",
+        "kind": "rain",
+        "unit": "mm"
+      }
+    ],
+    "aprhi_level_stations": [
+      {
+        "code": "30215",
+        "name": "Puente RP S271 (Los Reartes)",
+        "role": "primary",
+        "owner": "APRHI",
+        "has_discharge_ls": true
+      },
+      {
+        "code": "30219",
+        "name": "Río del Medio (tributario hermano)",
+        "role": "tributary",
+        "owner": "APRHI",
+        "has_discharge_ls": true
+      }
+    ],
+    "aprhi_rain_stations": ["30738", "30253", "30730", "30725", "2500", "30061", "30286"],
+    "ina_cirsa_cuenca_nros": [17],
+    "ina_cirsa_level_codes": [],
+    "downstream_reservoir": {
+      "code": "30336",
+      "name": "Dique Los Molinos",
+      "spillway_m": 53.0
+    },
+    "sensitivity_profile": "normal",
+    "access_routes": ["RP 5", "RP S271"],
     "checkpoints": [
       {
         "id": "villa-berna-rio-alto",
@@ -519,7 +682,40 @@
       "lat": -31.72,
       "lon": -65.0
     },
-    "ina_series": [],
+    "ina_series": [
+      {
+        "series_id": 39130,
+        "station": "PN Quebrada del Condorito (Achala)",
+        "kind": "rain",
+        "unit": "mm"
+      }
+    ],
+    "aprhi_level_stations": [
+      {
+        "code": "30389",
+        "name": "Mina Clavero",
+        "role": "primary",
+        "owner": "APRHI",
+        "has_discharge_ls": true
+      },
+      {
+        "code": "30213",
+        "name": "Puente Carretero de Nono",
+        "role": "downstream",
+        "owner": "APRHI",
+        "has_discharge_ls": true
+      }
+    ],
+    "aprhi_rain_stations": ["30708", "3600", "3700", "3350", "3500", "4000", "30397", "30404"],
+    "ina_cirsa_cuenca_nros": [21],
+    "ina_cirsa_level_codes": [],
+    "downstream_reservoir": {
+      "code": "30338",
+      "name": "Dique La Viña",
+      "spillway_m": 100.5
+    },
+    "sensitivity_profile": "fast",
+    "access_routes": ["RP 34", "RN 20", "RP 14"],
     "checkpoints": [
       {
         "id": "nacimiento-mina-clavero",
@@ -654,15 +850,51 @@
         "series_id": 36828,
         "station": "Anisacate - Santa Ana",
         "kind": "level",
-        "unit": "m"
+        "unit": "m",
+        "alert_level_m": 0.15,
+        "danger_level_m": 0.40,
+        "live_hours": 4.5
       },
       {
-        "series_id": 39579,
+        "series_id": 39130,
+        "station": "PN Quebrada del Condorito (Achala)",
+        "kind": "rain",
+        "unit": "mm"
+      },
+      {
+        "series_id": 39167,
         "station": "Bosque Alegre",
         "kind": "rain",
         "unit": "mm"
       }
     ],
+    "aprhi_level_stations": [
+      {
+        "code": "30390",
+        "name": "Río Anisacate - RP5",
+        "role": "primary",
+        "owner": "APRHI",
+        "has_discharge_ls": false
+      },
+      {
+        "code": "3801",
+        "name": "COSAG (Anisacate)",
+        "role": "headwater",
+        "owner": "INA-CIRSA"
+      },
+      {
+        "code": "2803",
+        "name": "La Suela",
+        "role": "tributary",
+        "owner": "INA-CIRSA"
+      }
+    ],
+    "aprhi_rain_stations": ["3200", "14313", "2600", "3000", "2800", "2200", "2300", "3301", "3800", "1600", "30248"],
+    "ina_cirsa_cuenca_nros": [16],
+    "ina_cirsa_level_codes": [3801, 2803],
+    "downstream_reservoir": null,
+    "sensitivity_profile": "fast",
+    "access_routes": ["RP 5", "RN 36"],
     "checkpoints": [
       {
         "id": "la-serranita",

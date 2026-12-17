@@ -1,6 +1,6 @@
 # Fuentes de Datos, Metodología y Límites
 
-Este documento explica con total transparencia de dónde saca **Caudal** cada dato, cómo los cruza para estimar el estado de un río serrano y cuáles son sus límites reales.
+Este documento explica con total transparencia de dónde saca **Caudal** cada dato, cómo los evalúa para estimar alertas en un río serrano, cómo se conservan las estaciones de cuencas futuras y cómo funciona el simulador de días históricos.
 
 ---
 
@@ -10,53 +10,61 @@ Caudal no usa APIs privadas ni inventa lecturas: consulta exclusivamente servici
 
 | Qué necesitamos | Fuente | Cómo se usa |
 |---|---|---|
-| **Traza real del río** | **OpenStreetMap (Overpass API)** y **IDECOR Mapas Córdoba (WFS `idecor:cursos_agua`)** | El script `backend/scripts/build_geo_data.py` descarga la geometría del cauce (`~3 m` de detalle en OSM; IDECOR como respaldo oficial), une segmentos aguas abajo y snappea sobre esa línea todos los balnearios y puntos de cuidado. |
-| **Desnivel desde la sierra** | **Open-Meteo Elevation (Copernicus DEM)** | Muestrea 35 puntos desde la naciente hasta la desembocadura, aplica un suavizado monótono aguas abajo y estima la pendiente media de la cuenca y zonas con caída brusca (*saltos y ollas*). |
-| **Lluvia en cuenca alta y clima local** | **Open-Meteo Weather Forecast** | Consulta cada 10 minutos la lluvia horaria de las últimas 72 h, las próximas 3 h y la humedad superficial del suelo en las **nacientes serranas** (no solo en el pueblo), además de temperatura y tiempo actual en el balneario. |
-| **Caudal modelado a escala de cuenca** | **Open-Meteo GloFAS Flood API** | Compara el caudal diario estimado (`m³/s`) frente al promedio histórico del punto. |
-| **Sensores telemétricos locales** | **INA Alerta5 (`alerta.ina.gob.ar`, INA-CIRSA)** | Lee observaciones reales de estaciones en la cuenca correspondiente cuando existen y transmiten (actualmente `Anisacate - Santa Ana` para nivel en Anisacate y `Bosque Alegre` para lluvia en San Antonio/Anisacate). |
-| **Mapas y vista satelital** | **Esri World Street Map** y **Esri World Imagery** (con respaldo **OpenStreetMap**) | Basemaps en MapLibre GL limitados a `maxzoom 17` para evitar cuadros vacíos al acercar en balnearios. |
-| **Avisos de la gente** | **Reportes en SQLite local (`rios.db`)** | Reportes rápidos sin login (*Agua turbia / creciendo*, *Vado cortado*, *Corriente fuerte*, *Hay guardavidas*, *Tranquilo*) que vencen automáticamente a las **4 horas** y permiten confirmación `+1` (rate-limit por IP hasheada). |
+| **Sensores de altura, caudal y lluvia (10 min)** | **APRHI Córdoba — SIHM (`Estaciones_ultimamedicion_Publico` + `nivel10min_ultimas24hs_tab`)** | Endpoint ArcGIS REST público sin autenticación. Agrega estaciones de **APRHI**, **INA-CIRSA**, **Bioagroindustria**, **EPEC** (diques), **DPV** (Altas Cumbres) y **SNIH**, dando cobertura de nivel real (`m`), caudal (`Caudal_ls`) y lluvia en **los 6 ríos** cada 10 min. |
+| **Alertas telemétricas por estación y cuenca (5 min)** | **INA-CIRSA SGA (`sgainacirsa.ddns.net/geoserver/wspCirsa/ows`)** | GeoServer WFS público sin autenticación (`sgaViewEstaciones`, `sgaViewDWData24h`, `sgaViewAlertasCuencas`). Aporta 74 estaciones VHF/ALERT y el nivel oficial de amenaza por cuenca (`NORMAL` a `PELIGRO`). |
+| **Respaldo nacional hidrométrico** | **INA Alerta5 (`alerta.ina.gob.ar/a5`)** | Mantiene respaldo histórico/4-horario en estaciones `RHN - SAT` (ej. `Anisacate - Santa Ana`, `PN Quebrada del Condorito`, `Bosque Alegre`, `El Durazno`). |
+| **Lluvia modelada, inestabilidad convectiva y ensambles** | **Open-Meteo Forecast & Ensemble API** | Consulta cada 5 min 4 puntos de la mitad superior de cada cuenca (regla del peor punto) incluyendo `precipitation`, `showers`, `cape`, `convective_inhibition`, `lifted_index`, `wind_gusts_10m` y `soil_moisture` (`0–81 cm`), más clima local por balneario. Suma **Open-Meteo Ensemble** (`icon_global` 40 m. + `ecmwf_ifs025` 51 m., P90 cada 30 min). |
+| **Alertas oficiales y ACP** | **Servicio Meteorológico Nacional (`ssl.smn.gob.ar/CAP/AR.php`)** | Descarga los documentos CAP 1.2 oficiales (alertas meteorológicas y **Avisos a Muy Corto Plazo / ACP**) y verifica intersección geométrica contra el polígono real de la cuenca. |
+| **Lluvia y rayos por satélite (~2,5 km)** | **NOAA GOES-19 (`noaa-enterprise-rainrate-pds` RRQPE-AWIPS + `noaa-goes19` GLM)** | Estima tasa de lluvia observada cada 10 min y densidad de rayos sobre cada cabecera cada ~2–5 min (detección temprana de celdas convectivas que escapan a grillas de 9 km o al bloqueo orográfico de Traslasierra). |
+| **Pronóstico orográfico 4 km** | **WRF-SMN (`s3://smn-ar-wrf`)** | Worker en segundo plano (caché 6 h en SQLite) sobre corridas `WRFDETAR_01H` para resolver precipitación en Altas Cumbres, Achala, Los Gigantes y Champaquí. |
+| **Áreas quemadas, subcuencas y Bomberos** | **IDECOR Mapas Córdoba WFS + APRHI `SubcuencasEmablsesPUBLICA`** | Precalcula en `rivers_geo.json` polígonos reales de subcuenca, hectáreas quemadas en los últimos 3 años (`area_quemada_2024..2026`) para ajustar sensibilidad de escorrentía, y el cuartel de **Bomberos Voluntarios (`idecor:cuarteles_bbvv`)** más cercano con teléfono por balneario. |
+| **Lluvia comunitaria y granizo** | **Proyecto MATTEO (UNC FCEFyN / APRHI — `_Proyecto_MATTEO_CPA`)** | Capa informativa comunitaria (escuelas y vecinos vía app Colectar) de lluvia acumulada y reportes de granizo en las últimas 48 h. |
+| **Estado de rutas de acceso** | **Vialidad Nacional (CSV público)** | Detecta cortes o precauciones en rutas de acceso a los valles (`RN 38`, `RN 20`, `RN 36`) sin alterar el semáforo del río. |
+| **Traza del cauce y relieve** | **OpenStreetMap (Overpass) + IDECOR WFS + Copernicus DEM** | Geometría continua del cauce (`rivers_geo.json`), perfil longitudinal y peligros fijos (vados, diquecitos/azudes, confluencias, saltos). |
+| **Avisos de la gente** | **Reportes en SQLite local (`rios.db`)** | Reportes rápidos sin login con vigencia diferenciada, auto-fusión, confirmación `+1`, moderación automática y tope de peso por IP. |
 
-> **Criterio de honestidad por cuenca:** Si una estación oficial pertenece a un dique aguas abajo (como el Lago San Roque respecto del Río San Antonio) o a otra subcuenca (como El Durazno respecto de Los Reartes/Santa Rosa), **no se muestra como nivel del río** para no confundir a quien va al balneario.
+> **Criterio de honestidad por cuenca:** Si una estación oficial pertenece a un dique aguas abajo (como el Lago San Roque respecto del Río San Antonio), se muestra solo como contexto de embalse receptor y **nunca** como nivel del río en el balneario.
 
 ---
 
 ## 2. Cómo se estima el estado del río (`risk_engine.py`)
 
-El backend calcula un índice explicable de `0` a `100` (que la interfaz traduce a **Tranquilo**, **Precaución**, **Alerta crecida** o **Sin datos**) combinando cuatro señales:
+Caudal **no promedia** señales ni calcula un puntaje compuesto. Opera con **lógica de veto (*fail-closed*)** y protecciones empíricas contra sensores defectuosos:
 
-1. **Lluvia en la naciente (`rain`, peso base 45%):** toma el peor escenario entre la lluvia acumulada en cuenca alta en las últimas **3 h** (desde `15 mm` empieza a subir fuerte; `>= 35 mm` puntúa `100`), las últimas **12 h** (`30–60 mm`), el pronóstico de las próximas **3 h** y el pluviómetro INA si está activo en vivo.
-2. **Tendencia en sensor de altura INA (`sensor`, peso base 25%):** solo se usa si la estación mide nivel del propio río y transmitió en las últimas **6 h** (`live`). Evalúa cuánto subió en 3 h (`>= +0,20 m` activa precaución; `>= +0,50 m` puntúa `100`).
-3. **Caudal GloFAS frente a su media histórica (`glofas`, peso base 15%):** detecta si el río viene ya cargado respecto a lo normal (`ratio >= 1,5`).
-4. **Avisos ciudadanos vigentes (`reports`, peso base 15%):** reportes de peligro activos en las últimas 4 h, con peso acotado para resistir spam.
-
-### Redistribución automática y multiplicadores físicos
-
-- **Si una cuenca no tiene sensor INA de nivel en vivo** (o el sensor está demorado > 6 h), su `25%` **se redistribuye automáticamente** entre lluvia en cuenca alta (`60%`) y caudal GloFAS (`25%`). Si tampoco responde GloFAS, la lluvia en cuenca alta pasa a pesar `85%`.
-- **Saturación del suelo (`×1,00` a `×1,25`):** si ya llovió en las 72 h previas o la humedad superficial supera `0,32`, el suelo absorbe menos y la misma lluvia genera una crecida más violenta.
-- **Pendiente de la sierra (`×1,00` a `×1,15`):** las cuencas más empinadas concentran el agua mucho más rápido.
-- **Sin falso seguro (`sin_datos`):** si fallan todas las fuentes de telemetría a la vez (`rain_upper_3h_mm is None`, sin sensor INA vivo y sin GloFAS), el motor **nunca** devuelve `"Tranquilo"`: emite `sin_datos` y advierte explícitamente que no debe asumirse el cauce como seguro.
-- **Ventana estimada de llegada:** cuando llueve `>= 15 mm` en cabecera (reciente o prevista), estima de forma orientativa el rango horario en que el repunte podría bajar hasta los balnearios según longitud del cauce y velocidad típica serrana (`10–15 km/h`).
-
----
-
-## 3. Cobertura actual por río
-
-| Río | Valle | Traza usada | Naciente monitoreada | Balnearios | Sensores INA vinculados |
-|---|---|---|---|---|---|
-| **Río San Antonio** | Punilla | OpenStreetMap (`64,9 km`) | Pampa de Achala / Copina | 5 (`Cuesta Blanca` → `El Fantasio`) | Pluviómetro `Bosque Alegre` |
-| **Río Cosquín** | Punilla | OpenStreetMap (`75,3 km`) | Río Yuspe / Los Gigantes | 5 (`Uranga` → `Bialet Massé`) | Sin sensor directo en río |
-| **Río Santa Rosa** | Calamuchita | OpenStreetMap (`53,1 km`) | Cerro Champaquí / Tabaquillos | 5 (`Playa Miami` → `Santa Rita`) | Sin sensor directo en río |
-| **Río Los Reartes** | Calamuchita | IDECOR (`59,0 km`) | La Cumbrecita / Achala Sur | 4 (`Villa Berna` → `Playa de los Sueños`) | Sin sensor directo en río |
-| **Río Mina Clavero** | Traslasierra | OpenStreetMap (`25,3 km`) | Nacimiento / Pampa de Achala | 5 (`Nacimiento` → `Los Elefantes`) | Sin sensor directo en río |
-| **Río Anisacate** | Paravachasca | OpenStreetMap (`44,4 km`) | Altas Cumbres / La Bolsa Alta | 5 (`La Serranita` → `Diquecito RN5`) | Nivel `Anisacate - Santa Ana` + Pluv. `Bosque Alegre` |
+1. **Alertas oficiales SMN (`smn_cap.py`):** si un polígono CAP vigente cubre la cuenca (deduplicado por evento), activa **`Precaución`** o **`Alerta crecida` (`peligro`)** si es un **Aviso a Muy Corto Plazo (`urgency == Immediate`)**.
+2. **Múltiples limnímetros en vivo (APRHI 10 min + INA-CIRSA 5 min + fallback INA5):**
+   - **Filtrado anti-glitches:** descarta valores centinela (`-9999`, fuera de `[-5, 25] m`), elimina picos aislados de 1 muestra (`> 3 m` en 10 min que revierten), suaviza con mediana de las últimas 2–3 muestras y lee `Caudal_ls` solo del snapshot principal (evitando la columna `caudal` duplicada de la vista 10-min). La frescura usa siempre `UltimaActualizacion` (ignorando `HorasSinRegistro` cuando es `null`).
+   - **Subida rápida y nivel sobre base 24 h (sin depender de cero absoluto):** activa **`Precaución`** desde `+0,08 m` en 3 h o `+0,20 m` sobre el mínimo de 24 h; y **`Alerta crecida`** desde `+0,15 m` en 3 h, `+0,10 m` en 1 h o **`>= +0,40 m` sobre la base de 24 h** (mantiene la alerta durante la bajante peligrosa aunque `delta_3h` ya sea negativo).
+   - **Protección contra sensores pegados en día seco:** si un único sensor INA-CIRSA marca `MODERADO` con `0 mm` de lluvia y sin subida en ningún sensor de la cuenca, se mantiene en **`Precaución`** con aviso transparente de posible descalibración, sin disparar falso `peligro`.
+3. **Sensibilidad por suelo saturado y cuenca quemada:**
+   - Si la cuenca tiene **>= 5 % o >= 500 ha quemadas** en los últimos 3 años (ej. Los Reartes), los umbrales de lluvia se escalan a **`0,70x`** (`5,6 mm / 14 mm` en 3 h).
+   - Si el suelo está saturado (`soil_moisture >= 0,36` o `rain_prev_72h >= 45 mm`) o la cuenca es de respuesta rápida (`san-antonio`, `mina-clavero`, `anisacate`), se escalan a **`0,80x`**.
+4. **Lluvia observada multi-fuente:** toma el máximo vivo entre Open-Meteo, pluviómetros APRHI, INA-CIRSA, INA5 y GOES-19 RRQPE (`>= 8 mm` / `>= 20 mm` en 3 h sin escalar; `>= 15 mm` / `>= 40 mm` en 12 h).
+5. **Alertas tempranas convectivas (hasta `Precaución`):** `CAPE >= 1000 J/kg` + `CIN <= 75` + `LI <= -3` con probabilidad ≥ 50 %, Ensemble P90 ≥ 20 mm (≥ 20 % miembros), rayos GOES-19 GLM (≥ 15 flashes/15 min) o WRF 4 km ≥ 12 mm/3 h.
+6. **Avisos ciudadanos:** ponderados por persona e IP distinta con decaimiento a 60 min y corroboración física (`+1.0`).
 
 ---
 
-## 4. Qué NO hace Caudal (límites importantes)
+## 3. Cobertura actual y registro maestro de expansión (`cordoba_stations_registry.json`)
 
-1. **No detecta remolinos ni pozones nuevos en tiempo real:** los satélites gratuitos (~10 m por píxel) no ven piedras ni pozos sumergidos de 1–2 m. Los avisos de ollas, vados y diquecitos surgen de **puntos curados conocidos** + **zonas con caída abrupta detectadas por el perfil DEM** + **avisos de la comunidad**.
-2. **Los modelos meteorológicos tienen resolución de grilla (~9–11 km):** una tormenta muy localizada de verano en una quebrada puntual puede no quedar capturada con exactitud milimétrica por Open-Meteo.
-3. **La telemetría estatal puede demorarse durante tormentas:** muchas estaciones transmiten cada 1–4 horas o pierden señal con lluvia intensa. Por eso el backend marca claramente cuándo un dato está `"stale"` (demorado) y nunca inventa estabilidad.
-4. **No reemplaza guardavidas ni organismos oficiales:** si en el balneario hay bandera roja, sirena o personal pidiendo salir del agua, eso siempre tiene prioridad absoluta sobre cualquier pantalla.
+El script `backend/scripts/sync_cordoba_registry.py` mantiene un inventario actualizado sin descartar ninguna estación descubierta:
+- **6 cuencas activas** con limnímetros y pluviómetros en vivo: **San Antonio**, **Cosquín**, **Santa Rosa**, **Los Reartes**, **Mina Clavero** y **Anisacate**.
+- **15 ríos/arroyos candidatos futuros** con códigos de sensores ya verificados (`Río Grande/Ume Pay`, `El Durazno`, `Quillinzo`, `De la Cruz`, `Los Chorrillos`, `Las Mojarras`, `Río del Medio`, `Los Espinillos`, `San Pedro`, `Panaholma/Los Sauces`, `Suquía`, `Guanasacate`, `Santa Catalina`, `Segundo/Xanaes`, `Tercero/Ctalamochita`).
+- **14 diques/embalses** (`San Roque`, `Los Molinos`, `Embalse Río III`, `La Viña`, etc.), **292 estaciones APRHI REST**, **73 estaciones INA-CIRSA** y **186 cuarteles de Bomberos Voluntarios**.
+
+---
+
+## 4. Simulador de días históricos (tipo WireMock)
+
+Para reproducir crecidas históricas y casos borde sin esperar una tormenta real:
+- **Escenarios (`backend/tests/fixtures/scenarios/`):** `crecida_serrana_achala_2025` (`t0_inicio` → `t1_pico` → `t2_bajante`), `tormenta_localizada_quebrada`, `cuenca_quemada_lluvia_moderada`, `dia_seco_con_glitches` y `caida_parcial_y_total`.
+- **Reporte comparativo rápido:** `cd backend && .venv/bin/python scripts/run_simulation_report.py`.
+- **Servidor HTTP interactivo (`mock_sources_server.py`):** permite levantar el backend + frontend completos apuntando a `http://127.0.0.1:8099` y cambiar de escenario/paso temporal en vivo (`POST /_sim/scenario/{name}/{step}`).
+
+---
+
+## 5. Qué NO hace Caudal (límites importantes)
+
+1. **Sin garantía absoluta entre estaciones:** aunque los 6 ríos ya cuentan con limnímetros en vivo, una tormenta localizada en un afluente no instrumentado puede generar repuntes rápidos antes de llegar al sensor principal.
+2. **No detecta maniobras programadas de compuertas sin feed público:** salvo cuando hay sensor aguas abajo o rebalse de vertedero.
+3. **No reemplaza guardavidas, Bomberos ni Defensa Civil:** la presencia de guardavidas refiere a cobertura estacional habitual; ante sirenas, vados cubiertos o agua turbia, salir del cauce de inmediato.

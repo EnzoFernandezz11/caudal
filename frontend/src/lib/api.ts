@@ -1,4 +1,6 @@
 export type RiskLevel = "bajo" | "precaucion" | "peligro" | "sin_datos";
+export type SpotAlertLevel = "none" | "precaucion" | "peligro";
+export type RainLevel = "sin_lluvia" | "suave" | "fuerte";
 export type SensorStatus = "live" | "stale" | "unavailable";
 export type ReportType =
   | "agua_turbia"
@@ -15,13 +17,20 @@ export interface InaSensor {
   delta_3h: number | null;
   updated_at: string | null;
   status: SensorStatus;
+  rain_3h_mm?: number | null;
+  rain_station?: string | null;
+  rain_status?: SensorStatus;
+  rain_updated_at?: string | null;
 }
 
-export interface FloodEta {
-  active: boolean;
+export interface WeatherAlert {
+  level: "amarillo" | "naranja" | "rojo";
+  title: string;
   message: string;
-  min_hours: number | null;
-  max_hours: number | null;
+  urgency?: string | null;
+  expires?: string | null;
+  source?: string;
+  smn_url: string;
 }
 
 export interface RiverGeometry {
@@ -29,26 +38,109 @@ export interface RiverGeometry {
   coordinates: [number, number][];
 }
 
+export interface EmergencyContact {
+  name: string;
+  phone?: string | null;
+  distance_km?: number | null;
+}
+
+export interface RiverGauge {
+  code: string;
+  name: string;
+  source: string;
+  role: string;
+  value_m: number | null;
+  unit: string;
+  delta_1h?: number | null;
+  delta_3h?: number | null;
+  excess_24h?: number | null;
+  discharge_ls?: number | null;
+  official_level?: string | null;
+  is_flat_12h?: boolean;
+  status: SensorStatus;
+  updated_at?: string | null;
+}
+
+export interface RainGauge {
+  code: string;
+  name: string;
+  source: string;
+  rain_1h_mm?: number | null;
+  rain_3h_mm?: number | null;
+  rain_12h_mm?: number | null;
+  rain_24h_mm?: number | null;
+  status: SensorStatus;
+  updated_at?: string | null;
+}
+
+export interface BasinContext {
+  burned_ha_3y: number;
+  burned_pct_upper: number;
+  last_fire_date?: string | null;
+  soil_saturated: boolean;
+  convective_environment: boolean;
+  cape_max_6h?: number | null;
+  ensemble_p90_3h_mm?: number | null;
+  ensemble_extreme_prob_pct?: number | null;
+  wrf_next_3h_mm?: number | null;
+  glm_flashes_15m?: number | null;
+  lightning_jump: boolean;
+  sat_rain_3h_mm?: number | null;
+  ina_cirsa_basin_level?: string | null;
+  downstream_reservoir?: {
+    code?: string;
+    name?: string;
+    spillway_m?: number;
+    level_m?: number | null;
+    updated_at?: string | null;
+  } | null;
+}
+
+export interface MatteoSummary {
+  reports_48h_count: number;
+  max_rain_mm?: number | null;
+  max_rain_station?: string | null;
+  hail_reported: boolean;
+  hail_stations: string[];
+  latest_at?: string | null;
+}
+
+export interface RouteAlert {
+  route: string;
+  stretch: string;
+  status: string;
+  notes?: string | null;
+  updated_at?: string | null;
+  source: string;
+}
+
 export interface RiverSummary {
   slug: string;
   name: string;
   valley: string;
-  irc_score: number | null;
   risk_level: RiskLevel;
   headline: string;
+  rain_level: RainLevel | null;
+  has_level_sensor: boolean;
   rain_upper_3h_mm: number | null;
   rain_upper_12h_mm: number | null;
   rain_upper_24h_mm: number | null;
+  forecast_next_3h_mm?: number | null;
+  forecast_next_24h_mm?: number | null;
+  weather_alert?: WeatherAlert | null;
   balneario_temp_c: number | null;
   balneario_weather_code: number | null;
   active_reports_count: number;
   ina_sensor: InaSensor | null;
-  flood_eta: FloodEta | null;
+  primary_gauge?: RiverGauge | null;
+  basin_context?: BasinContext | null;
   geometry: RiverGeometry;
   length_km: number | null;
   elevation_drop_m: number | null;
   checkpoints_count: number;
   checkpoint_names: string[];
+  sources_status?: SourceStatus[];
+  fetched_at: string;
 }
 
 export interface RiversResponse {
@@ -65,16 +157,14 @@ export interface Report {
   confirmations: number;
   created_at: string;
   expires_at: string;
+  last_confirmed_at?: string | null;
+  note_moderated?: boolean;
+  merged_into_existing?: boolean;
+  moderation_notice?: string | null;
 }
 
 export interface RiverBreakdown {
-  rain_score: number;
-  sensor_score: number;
-  glofas_score: number;
-  reports_score: number;
-  soil_multiplier: number;
-  slope_multiplier: number;
-  weights_used: Record<string, number>;
+  triggers: string[];
   explanation_bullets: string[];
 }
 
@@ -106,10 +196,14 @@ export interface Checkpoint {
   lon: number;
   km_downstream: number | null;
   elevation_m: number | null;
+  temp_c?: number | null;
+  weather_code?: number | null;
+  alert_level?: SpotAlertLevel;
   has_lifeguard: boolean;
   cell_signal: boolean | string | null;
   permanent_hazards: string[];
   safety_note: string | null;
+  nearest_bomberos?: EmergencyContact | null;
   active_reports: Report[];
 }
 
@@ -138,6 +232,10 @@ export interface RiverDetail extends RiverSummary {
   elevation_profile: ElevationPoint[];
   checkpoints: Checkpoint[];
   hazards: Hazard[];
+  gauges?: RiverGauge[];
+  rain_gauges?: RainGauge[];
+  matteo_community?: MatteoSummary | null;
+  route_alerts?: RouteAlert[];
   active_reports: Report[];
   hourly_rain_upper: HourlyRain[];
 }
@@ -207,17 +305,44 @@ export function getRiverDetail(slug: string): Promise<RiverDetail> {
   return apiFetch<RiverDetail>(`/api/v1/rivers/${encodeURIComponent(slug)}`);
 }
 
+const CLIENT_ID_STORAGE_KEY = "caudal:client-id";
+const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+
+export function getOrCreateClientId(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const existing = window.localStorage.getItem(CLIENT_ID_STORAGE_KEY);
+    if (existing && CLIENT_ID_PATTERN.test(existing)) {
+      return existing;
+    }
+    const generated =
+      typeof window.crypto?.randomUUID === "function"
+        ? window.crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+    window.localStorage.setItem(CLIENT_ID_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return null;
+  }
+}
+
 export function createReport(payload: CreateReportPayload): Promise<Report> {
+  const clientId = getOrCreateClientId();
   return apiFetch<Report>("/api/v1/reports", {
     method: "POST",
+    headers: clientId ? { "X-Client-Id": clientId } : undefined,
     body: JSON.stringify(payload),
   });
 }
 
 export function confirmReport(reportId: number): Promise<Report> {
+  const clientId = getOrCreateClientId();
   return apiFetch<Report>(
     `/api/v1/reports/${encodeURIComponent(String(reportId))}/confirm`,
-    { method: "POST" }
+    {
+      method: "POST",
+      headers: clientId ? { "X-Client-Id": clientId } : undefined,
+    }
   );
 }
 
@@ -233,7 +358,7 @@ export function fmtNum(v: number | null | undefined, digits = 1): string {
 }
 
 export const WAZE_RISK_HEX: Record<RiskLevel, string> = {
-  bajo: "#10B981",
+  bajo: "#5B7065",
   precaucion: "#F59E0B",
   peligro: "#EF4444",
   sin_datos: "#64748B",
@@ -248,9 +373,9 @@ export const RISK_META: Record<
   }
 > = {
   bajo: {
-    label: "Tranquilo",
-    hex: "#255C42",
-    pillClass: "bg-[#E6F0EA] text-[#255C42] border-[#BFD4C7]",
+    label: "Sin alertas",
+    hex: "#4A5A52",
+    pillClass: "bg-[#EAEBE8] text-[#3B4A43] border-[#C8CFCB]",
   },
   precaucion: {
     label: "Precaución",
@@ -271,35 +396,22 @@ export const RISK_META: Record<
 
 export function buildHumanSummary(river: RiverSummary): string {
   if (river.risk_level === "peligro") {
-    return "alerta de crecida en camino, no bajar al cauce";
+    return river.headline || "alerta activa en la cuenca, no bajar al cauce ni cruzar vados";
   }
   if (river.risk_level === "precaucion") {
-    if (river.flood_eta?.active) {
-      return "baja agua desde la sierra, no alejarse de la orilla";
-    }
-    if (
-      (river.rain_upper_3h_mm ?? 0) >= 2 ||
-      (river.rain_upper_12h_mm ?? 0) >= 8
-    ) {
-      return "llovió arriba en las sierras, conviene vigilar el río";
-    }
-    return "cauce con movimiento hoy, mirar la orilla antes de entrar";
+    return river.headline || "atención en la cuenca, mantenerse lejos de la orilla";
   }
   if (river.risk_level === "sin_datos") {
-    return "sin datos en vivo ahora, no asumir cauce seguro";
+    return "sin datos en vivo confiables ahora, no asumir cauce seguro";
   }
 
-  const wCode = river.balneario_weather_code;
-  const localRain = wCode != null && wCode >= 51 && wCode <= 99;
-  const overcast =
-    wCode != null && (wCode === 2 || wCode === 3 || wCode === 45 || wCode === 48);
-  const slightUpperRain =
-    (river.rain_upper_3h_mm ?? 0) > 0.5 || (river.rain_upper_12h_mm ?? 0) > 2;
-
-  if (localRain || overcast || slightUpperRain) {
-    return "cauce tranquilo, algo nublado en el valle";
+  if (
+    river.primary_gauge?.status === "live" ||
+    (river.has_level_sensor && river.ina_sensor?.status === "live")
+  ) {
+    return "sin alertas activas; nivel medido en vivo, mirá igual el agua antes de entrar";
   }
-  return "agua clara hoy, sin lluvias en las sierras";
+  return "sin alertas del SMN ni lluvia modelada; revisá el agua y el cielo antes de entrar";
 }
 
 export function isWarningReportType(type: ReportType): boolean {
@@ -310,8 +422,36 @@ export function isWarningReportType(type: ReportType): boolean {
   );
 }
 
-export function isSevereReportType(type: ReportType): boolean {
-  return type === "vado_cortado" || type === "agua_turbia";
+export const REPORT_TTL_LABEL: Record<ReportType, string> = {
+  vado_cortado: "dura 2 h",
+  agua_turbia: "dura 2 h",
+  corriente_fuerte: "dura 1 h 30",
+  guardavidas: "dura 3 h",
+  tranquilo: "dura 45 min",
+};
+
+export const REPORT_TYPE_PRIORITY: Record<ReportType, number> = {
+  vado_cortado: 3,
+  agua_turbia: 2,
+  corriente_fuerte: 1,
+  guardavidas: 0,
+  tranquilo: 0,
+};
+
+export function isReportActive(report: Report, nowMs = Date.now()): boolean {
+  const expMs = Date.parse(report.expires_at);
+  if (Number.isNaN(expMs)) return true;
+  return expMs > nowMs;
+}
+
+export function sortReportsByPriority(reports: Report[]): Report[] {
+  return [...reports].sort(
+    (a, b) =>
+      (REPORT_TYPE_PRIORITY[b.report_type] ?? 0) -
+        (REPORT_TYPE_PRIORITY[a.report_type] ?? 0) ||
+      b.confirmations - a.confirmations ||
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
 }
 
 export const REPORT_TYPE_META: Record<
@@ -334,8 +474,8 @@ export const REPORT_TYPE_META: Record<
   },
   corriente_fuerte: {
     label: "Corriente fuerte",
-    badgeClass: "bg-[#FCECE8] text-[#B33A22] border-[#E9C0B7]",
-    dotHex: "#B33A22",
+    badgeClass: "bg-[#FBF2E1] text-[#9A5B0A] border-[#E6CE9E]",
+    dotHex: "#9A5B0A",
   },
   guardavidas: {
     label: "Hay guardavidas",
@@ -489,5 +629,9 @@ export function formatCellSignal(
   return { ok: true, label: signal };
 }
 
+export const LEGAL_NOTICE_PATH = "/aviso-legal";
+
+export const DISCLAIMER_ACK_STORAGE_KEY = "caudal:disclaimer-ack:v1";
+
 export const SAFETY_NOTICE =
-  "Datos orientativos. En las sierras una creciente puede llegar sin lluvia local; respetá guardavidas y cartelería.";
+  "Herramienta informativa, no oficial. Los datos y avisos son orientativos y pueden tener demoras o errores; respetá siempre guardavidas, Defensa Civil (103) y cartelería en el lugar.";

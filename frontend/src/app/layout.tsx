@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import {
   Albert_Sans,
@@ -5,6 +6,7 @@ import {
   Instrument_Serif,
   JetBrains_Mono,
 } from "next/font/google";
+import FirstVisitDisclaimer from "@/components/FirstVisitDisclaimer";
 import "./globals.css";
 
 const anton = Anton({
@@ -66,6 +68,9 @@ export default function RootLayout({
           Ir al contenido principal
         </a>
         {children}
+        <Suspense fallback={null}>
+          <FirstVisitDisclaimer />
+        </Suspense>
       </body>
     </html>
   );

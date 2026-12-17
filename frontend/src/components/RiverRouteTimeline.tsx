@@ -5,9 +5,10 @@ import { AlertTriangle, Clock, MapPin } from "lucide-react";
 import {
   formatExpiresIn,
   formatRelativeTime,
-  isSevereReportType,
+  isReportActive,
   isWarningReportType,
   REPORT_TYPE_META,
+  sortReportsByPriority,
   type Checkpoint,
   type Hazard,
   type HazardType,
@@ -55,14 +56,11 @@ export default function RiverRouteTimeline({
 }: RiverRouteTimelineProps) {
   const warningReports = useMemo(
     () =>
-      [...(activeReports ?? [])]
-        .filter((r) => isWarningReportType(r.report_type))
-        .sort(
-          (a, b) =>
-            Number(isSevereReportType(b.report_type)) -
-              Number(isSevereReportType(a.report_type)) ||
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        ),
+      sortReportsByPriority(
+        (activeReports ?? []).filter(
+          (r) => isWarningReportType(r.report_type) && isReportActive(r)
+        )
+      ),
     [activeReports]
   );
 
@@ -110,7 +108,8 @@ export default function RiverRouteTimeline({
             Alertas temporales activas (ahora)
           </h3>
           <p className="mt-0.5 text-xs text-[#5C554E]">
-            Avisos recientes de gente en el cauce; caducan a las 4 horas
+            Avisos recientes de gente en el cauce; se renuevan si alguien
+            confirma y vencen automáticamente
           </p>
 
           <ul className="mt-3 divide-y divide-[#DED7C9] border-t border-[#DED7C9]">

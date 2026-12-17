@@ -120,110 +120,232 @@ function interpolateCoord(
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 
-/**
- * Extracts a local LineString slice (~2 * halfRadiusKm) along `coords` around `target`.
- * Returns `[]` if coordinates are invalid or `target` is > 2 km from the river line.
- */
-export function extractLocalRiverSegment(
+export interface RiverSegmentOverlay {
+  lat: number;
+  lon: number;
+  halfRadiusKm?: number;
+  color: string;
+  priority: number;
+}
+
+export interface ColoredRiverSegment {
+  color: string;
+  priority: number;
+  coordinates: [number, number][];
+}
+
+function coordAtKm(
   coords: [number, number][],
-  target: GeoCoords,
-  halfRadiusKm = 0.6
-): [number, number][] {
-  if (
-    !coords ||
-    coords.length < 2 ||
-    !Number.isFinite(target.lat) ||
-    !Number.isFinite(target.lon)
-  ) {
-    return [];
+  cumKm: number[],
+  targetKm: number
+): [number, number] {
+  if (targetKm <= 0) return coords[0];
+  const lastIdx = coords.length - 1;
+  if (targetKm >= cumKm[lastIdx]) return coords[lastIdx];
+
+  for (let i = 0; i < lastIdx; i++) {
+    const start = cumKm[i];
+    const end = cumKm[i + 1];
+    if (targetKm <= end) {
+      const span = end - start;
+      const t = span > 0 ? (targetKm - start) / span : 0;
+      return interpolateCoord(coords[i], coords[i + 1], t);
+    }
   }
+  return coords[lastIdx];
+}
+
+function slicePolylineByKm(
+  coords: [number, number][],
+  cumKm: number[],
+  startKm: number,
+  endKm: number
+): [number, number][] {
+  const raw: [number, number][] = [coordAtKm(coords, cumKm, startKm)];
+  for (let i = 0; i < coords.length; i++) {
+    if (cumKm[i] > startKm + 1e-9 && cumKm[i] < endKm - 1e-9) {
+      raw.push(coords[i]);
+    }
+  }
+  raw.push(coordAtKm(coords, cumKm, endKm));
+
+  const deduped: [number, number][] = [];
+  for (const pt of raw) {
+    const prev = deduped[deduped.length - 1];
+    if (!prev || prev[0] !== pt[0] || prev[1] !== pt[1]) {
+      deduped.push(pt);
+    }
+  }
+  return deduped;
+}
+
+/**
+ * Partitions a river polyline into contiguous disjoint colored segments by projecting
+ * local overlays and resolving overlaps in favor of highest severity priority.
+ */
+export function buildColoredRiverSegments(
+  coords: [number, number][],
+  baseColor: string,
+  basePriority: number,
+  overlays: RiverSegmentOverlay[]
+): ColoredRiverSegment[] {
+  if (!coords || coords.length < 2) return [];
 
   const validCoords = coords.filter(
     ([lon, lat]) => Number.isFinite(lon) && Number.isFinite(lat)
   );
   if (validCoords.length < 2) return [];
 
-  const lonScale = Math.cos(toRad(target.lat));
-  let bestSegIdx = 0;
-  let bestT = 0;
-  let bestDist = Infinity;
+  const candidateOverlays = (overlays ?? []).filter(
+    (ov) =>
+      Number.isFinite(ov.lat) &&
+      Number.isFinite(ov.lon) &&
+      ov.priority > basePriority
+  );
+  if (candidateOverlays.length === 0) {
+    return [{ color: baseColor, priority: basePriority, coordinates: validCoords }];
+  }
 
+  const cumKm: number[] = [0];
   for (let i = 0; i < validCoords.length - 1; i++) {
     const [lonA, latA] = validCoords[i];
     const [lonB, latB] = validCoords[i + 1];
-    const dx = (lonB - lonA) * lonScale;
-    const dy = latB - latA;
-    const lenSq = dx * dx + dy * dy;
-    let t = 0;
-    if (lenSq > 0) {
-      const px = (target.lon - lonA) * lonScale;
-      const py = target.lat - latA;
-      t = Math.max(0, Math.min(1, (px * dx + py * dy) / lenSq));
-    }
-    const proj = interpolateCoord(validCoords[i], validCoords[i + 1], t);
-    const d = haversineKm(target, { lat: proj[1], lon: proj[0] });
-    if (d < bestDist) {
-      bestDist = d;
-      bestSegIdx = i;
-      bestT = t;
-    }
-  }
-
-  if (!Number.isFinite(bestDist) || bestDist > 2) {
-    return [];
-  }
-
-  const projPoint = interpolateCoord(
-    validCoords[bestSegIdx],
-    validCoords[bestSegIdx + 1],
-    bestT
-  );
-
-  // Walk backward from projPoint up to halfRadiusKm
-  const backPoints: [number, number][] = [];
-  let remBack = halfRadiusKm;
-  let cursor: [number, number] = projPoint;
-  for (let i = bestSegIdx; i >= 0; i--) {
-    const prev = validCoords[i];
-    const segLen = haversineKm(
-      { lat: cursor[1], lon: cursor[0] },
-      { lat: prev[1], lon: prev[0] }
+    cumKm.push(
+      cumKm[i] + haversineKm({ lat: latA, lon: lonA }, { lat: latB, lon: lonB })
     );
-    if (segLen >= remBack && segLen > 0) {
-      const frac = remBack / segLen;
-      backPoints.push(interpolateCoord(cursor, prev, frac));
-      remBack = 0;
-      break;
-    }
-    backPoints.push(prev);
-    remBack -= segLen;
-    cursor = prev;
   }
-  backPoints.reverse();
-
-  // Walk forward from projPoint up to halfRadiusKm
-  const fwdPoints: [number, number][] = [];
-  let remFwd = halfRadiusKm;
-  cursor = projPoint;
-  for (let i = bestSegIdx + 1; i < validCoords.length; i++) {
-    const next = validCoords[i];
-    const segLen = haversineKm(
-      { lat: cursor[1], lon: cursor[0] },
-      { lat: next[1], lon: next[0] }
-    );
-    if (segLen >= remFwd && segLen > 0) {
-      const frac = remFwd / segLen;
-      fwdPoints.push(interpolateCoord(cursor, next, frac));
-      remFwd = 0;
-      break;
-    }
-    fwdPoints.push(next);
-    remFwd -= segLen;
-    cursor = next;
+  const totalKm = cumKm[cumKm.length - 1];
+  if (totalKm <= 0) {
+    return [{ color: baseColor, priority: basePriority, coordinates: validCoords }];
   }
 
-  const result = [...backPoints, projPoint, ...fwdPoints];
-  return result.length >= 2 ? result : [];
+  const activeOverlays: Array<{
+    startKm: number;
+    endKm: number;
+    color: string;
+    priority: number;
+  }> = [];
+
+  for (const ov of candidateOverlays) {
+    const lonScale = Math.cos(toRad(ov.lat));
+    let bestSegIdx = 0;
+    let bestT = 0;
+    let bestDist = Infinity;
+
+    for (let i = 0; i < validCoords.length - 1; i++) {
+      const [lonA, latA] = validCoords[i];
+      const [lonB, latB] = validCoords[i + 1];
+      const dx = (lonB - lonA) * lonScale;
+      const dy = latB - latA;
+      const lenSq = dx * dx + dy * dy;
+      let t = 0;
+      if (lenSq > 0) {
+        const px = (ov.lon - lonA) * lonScale;
+        const py = ov.lat - latA;
+        t = Math.max(0, Math.min(1, (px * dx + py * dy) / lenSq));
+      }
+      const proj = interpolateCoord(validCoords[i], validCoords[i + 1], t);
+      const d = haversineKm(
+        { lat: ov.lat, lon: ov.lon },
+        { lat: proj[1], lon: proj[0] }
+      );
+      if (d < bestDist) {
+        bestDist = d;
+        bestSegIdx = i;
+        bestT = t;
+      }
+    }
+
+    if (!Number.isFinite(bestDist) || bestDist > 2) continue;
+
+    const projKm =
+      cumKm[bestSegIdx] + bestT * (cumKm[bestSegIdx + 1] - cumKm[bestSegIdx]);
+    const radius = ov.halfRadiusKm ?? 0.6;
+    const startKm = Math.max(0, projKm - radius);
+    const endKm = Math.min(totalKm, projKm + radius);
+    if (endKm - startKm <= 1e-6) continue;
+
+    activeOverlays.push({
+      startKm,
+      endKm,
+      color: ov.color,
+      priority: ov.priority,
+    });
+  }
+
+  if (activeOverlays.length === 0) {
+    return [{ color: baseColor, priority: basePriority, coordinates: validCoords }];
+  }
+
+  const rawBreakpoints = [0, totalKm];
+  for (const ov of activeOverlays) {
+    rawBreakpoints.push(ov.startKm, ov.endKm);
+  }
+  rawBreakpoints.sort((a, b) => a - b);
+
+  const breakpoints: number[] = [];
+  for (const bp of rawBreakpoints) {
+    if (
+      breakpoints.length === 0 ||
+      bp - breakpoints[breakpoints.length - 1] > 1e-6
+    ) {
+      breakpoints.push(bp);
+    }
+  }
+
+  const mergedIntervals: Array<{
+    startKm: number;
+    endKm: number;
+    color: string;
+    priority: number;
+  }> = [];
+
+  for (let i = 0; i < breakpoints.length - 1; i++) {
+    const a = breakpoints[i];
+    const b = breakpoints[i + 1];
+    if (b - a <= 1e-6) continue;
+
+    const mid = (a + b) / 2;
+    let chosenColor = baseColor;
+    let chosenPriority = basePriority;
+
+    for (const ov of activeOverlays) {
+      if (mid >= ov.startKm && mid <= ov.endKm && ov.priority > chosenPriority) {
+        chosenColor = ov.color;
+        chosenPriority = ov.priority;
+      }
+    }
+
+    const prev = mergedIntervals[mergedIntervals.length - 1];
+    if (
+      prev &&
+      prev.color === chosenColor &&
+      prev.priority === chosenPriority &&
+      Math.abs(prev.endKm - a) <= 1e-6
+    ) {
+      prev.endKm = b;
+    } else {
+      mergedIntervals.push({
+        startKm: a,
+        endKm: b,
+        color: chosenColor,
+        priority: chosenPriority,
+      });
+    }
+  }
+
+  const segments: ColoredRiverSegment[] = [];
+  for (const iv of mergedIntervals) {
+    const coordinates = slicePolylineByKm(validCoords, cumKm, iv.startKm, iv.endKm);
+    if (coordinates.length >= 2) {
+      segments.push({
+        color: iv.color,
+        priority: iv.priority,
+        coordinates,
+      });
+    }
+  }
+  return segments;
 }
 
 export interface LocalCorridor {

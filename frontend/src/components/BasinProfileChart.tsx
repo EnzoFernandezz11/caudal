@@ -119,16 +119,10 @@ export default function BasinProfileChart({
 
     const checkpointCoords = sortedCps.map((cp, idx) => {
       const km = cp.km_downstream ?? 0;
-      const trueX = xForKm(km);
       const pinX = pinXs[idx];
-      const moved = Math.abs(pinX - trueX) > 0.5;
-      const effectiveKm = moved ? ((pinX - PAD.left) / PLOT_W) * maxKm : km;
-      const elevAtPoint =
-        moved || cp.elevation_m == null
-          ? interpolateElev(effectiveKm)
-          : cp.elevation_m;
-      const y = yForElev(elevAtPoint);
-      return { cp, idx: idx + 1, pinX, y, elevAtPoint };
+      const trueElev = cp.elevation_m ?? interpolateElev(km);
+      const y = yForElev(trueElev);
+      return { cp, idx: idx + 1, pinX, y, elevAtPoint: trueElev };
     });
 
     return {
@@ -143,19 +137,19 @@ export default function BasinProfileChart({
     };
   }, [profile, river.checkpoints, river.length_km]);
 
-  const wazeHex = WAZE_RISK_HEX[river.risk_level] ?? "#10B981";
+  const wazeHex = WAZE_RISK_HEX[river.risk_level] ?? "#5B7065";
   const selectedCoord = chart?.checkpointCoords.find(
     (c) => c.cp.id === selectedCheckpointId
   );
 
-  const rain3h = river.rain_upper_3h_mm ?? 0;
-  const rain12h = river.rain_upper_12h_mm ?? 0;
   const upperRainLabel =
-    rain12h >= 15 || rain3h >= 5
+    river.rain_level === "fuerte"
       ? "Lluvia fuerte arriba"
-      : rain12h >= 2 || rain3h >= 0.5
+      : river.rain_level === "suave"
       ? "Lluvia suave arriba"
-      : "Sin lluvia en las sierras";
+      : river.rain_level === "sin_lluvia"
+      ? "Sin lluvia en las sierras"
+      : "Sin datos de lluvia";
 
   return (
     <section aria-labelledby="basin-profile-heading">
@@ -175,11 +169,11 @@ export default function BasinProfileChart({
         <span className="inline-flex items-center gap-1.5 text-xs text-[#5C554E]">
           <CloudRain
             className={`h-3.5 w-3.5 ${
-              rain12h >= 15 || rain3h >= 5
+              river.rain_level === "fuerte"
                 ? "text-[#B33A22]"
-                : rain12h >= 2 || rain3h >= 0.5
+                : river.rain_level === "suave"
                 ? "text-[#9A5B0A]"
-                : "text-[#255C42]"
+                : "text-[#5C554E]"
             }`}
             aria-hidden="true"
           />

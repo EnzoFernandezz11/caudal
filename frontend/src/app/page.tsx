@@ -4,13 +4,14 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, LocateFixed, Search, X } from "lucide-react";
+import DisclaimerNotice from "@/components/DisclaimerNotice";
 import {
   buildHumanSummary,
   fmtNum,
+  formatRelativeTime,
   getRivers,
   normalizeText,
   RISK_META,
-  SAFETY_NOTICE,
   type RiverSummary,
 } from "@/lib/api";
 import {
@@ -297,22 +298,32 @@ function ElegirRioContent() {
 
   const subtleEventLine = useMemo(() => {
     if (!activeRiver) return null;
-    if (activeRiver.flood_eta?.active) {
-      const { min_hours, max_hours } = activeRiver.flood_eta;
-      if (min_hours != null && max_hours != null) {
-        return `Posible repunte en ${fmtNum(min_hours, 1)} a ${fmtNum(
-          max_hours,
-          1
-        )} horas`;
-      }
-      return "Posible repunte en camino desde la sierra";
+    const parts: string[] = [];
+    const pg = activeRiver.primary_gauge;
+    if (pg && pg.status === "live" && pg.value_m !== null) {
+      const qTxt =
+        pg.discharge_ls != null && pg.discharge_ls > 0
+          ? ` (${(pg.discharge_ls / 1000).toFixed(1)} m³/s)`
+          : "";
+      parts.push(`Nivel en ${pg.name}: ${fmtNum(pg.value_m, 2)} m${qTxt}`);
+    } else if (!activeRiver.has_level_sensor) {
+      parts.push("Sin medidor de altura en este río");
     }
     if (activeRiver.active_reports_count > 0) {
-      return activeRiver.active_reports_count === 1
-        ? "1 aviso reciente en balnearios"
-        : `${activeRiver.active_reports_count} avisos recientes en balnearios`;
+      parts.push(
+        activeRiver.active_reports_count === 1
+          ? "1 aviso reciente en balnearios"
+          : `${activeRiver.active_reports_count} avisos recientes en balnearios`
+      );
     }
-    return null;
+    const ctx = activeRiver.basin_context;
+    if (ctx && (ctx.burned_pct_upper >= 5 || ctx.burned_ha_3y >= 500)) {
+      parts.push("Cuenca con incendios recientes");
+    }
+    if (ctx && (ctx.lightning_jump || (ctx.glm_flashes_15m ?? 0) >= 15)) {
+      parts.push("Rayos detectados en cabecera");
+    }
+    return parts.length > 0 ? parts.join(" · ") : null;
   }, [activeRiver]);
 
   return (
@@ -609,12 +620,35 @@ function ElegirRioContent() {
                           Math.round(distanceToActiveKm)
                         )} km`
                       : `Valle de ${activeRiver.valley}`}
+                    {activeRiver.fetched_at &&
+                      ` · Actualizado ${formatRelativeTime(activeRiver.fetched_at)}`}
                   </span>
                 </div>
 
                 {subtleEventLine && (
                   <p className="mt-2 text-sm text-[#5C554E]">
                     {subtleEventLine}
+                  </p>
+                )}
+
+                {activeRiver.weather_alert && (
+                  <p
+                    className={`mt-2 text-xs font-medium ${
+                      activeRiver.weather_alert.level === "rojo" ||
+                      activeRiver.weather_alert.level === "naranja"
+                        ? "text-[#B33A22] font-semibold"
+                        : "text-[#9A5B0A]"
+                    }`}
+                  >
+                    Alerta oficial SMN · {activeRiver.weather_alert.title} ·{" "}
+                    <a
+                      href={activeRiver.weather_alert.smn_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline hover:opacity-80"
+                    >
+                      Consultar SMN
+                    </a>
                   </p>
                 )}
 
@@ -668,9 +702,7 @@ function ElegirRioContent() {
 
       {/* Single-line quiet safety footer */}
       <footer className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-5 sm:px-8 sm:pb-6">
-        <p className="border-t border-[#DED7C9] pt-4 text-xs leading-relaxed text-[#5C554E]">
-          {SAFETY_NOTICE}
-        </p>
+        <DisclaimerNotice className="border-t border-[#DED7C9] pt-4 text-xs leading-relaxed text-[#5C554E]" />
       </footer>
     </div>
   );

@@ -13,362 +13,369 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from app.db import init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers import rivers as rivers_router  # noqa: E402
 from app.services import aggregator  # noqa: E402
-from app.services.risk_engine import NO_DATA_HEADLINE, compute_irc  # noqa: E402
-from app.sources.glofas import fetch_glofas  # noqa: E402
+from app.services.risk_engine import (  # noqa: E402
+    NO_ALERT_HEADLINE,
+    NO_DATA_HEADLINE,
+    compute_checkpoint_alert_levels,
+    compute_risk,
+)
 from app.sources.ina_alerta5 import fetch_ina_series  # noqa: E402
 from app.sources.open_meteo import CBA_TZ, fetch_weather  # noqa: E402
+from app.sources.smn_cap import (  # noqa: E402
+    alerts_for_points,
+    clear_smn_cache,
+    fetch_smn_alerts,
+    parse_cap,
+)
 
 
-# --- Risk engine unit tests ---
+# --- Risk engine unit tests (fail-closed + veto logic) ---
 
 
-def test_dry_baseline_is_bajo() -> None:
-    res = compute_irc(
+def test_dry_baseline_is_bajo_no_alerts_not_safe() -> None:
+    now = datetime(2026, 12, 16, 18, 0, tzinfo=timezone.utc)
+    res = compute_risk(
+        weather_live=True,
         rain_upper_3h_mm=0.0,
         rain_upper_12h_mm=0.0,
         forecast_next_3h_mm=0.0,
-        rain_prev_72h_mm=2.0,
-        soil_moisture=0.18,
-        ina_status="live",
-        ina_delta_3h=0.01,
-        glofas_ratio=0.9,
         active_reports=[],
-        avg_slope_m_per_km=15.0,
-        length_km=30.0,
-        ina_level_m=0.8,
+        smn_alerts=[],
+        ina_status="live",
+        ina_station="Anisacate - Santa Ana",
+        ina_level_m=-0.10,
+        ina_delta_3h=0.0,
+        ina_updated_at=(now - timedelta(minutes=20)).isoformat(),
+        ina_alert_level_m=0.15,
+        ina_danger_level_m=0.40,
+        now=now,
     )
-    assert res["irc_score"] == 0
     assert res["risk_level"] == "bajo"
-    assert res["flood_eta"]["active"] is False
-    assert res["breakdown"]["soil_multiplier"] == 1.0
-    assert res["breakdown"]["slope_multiplier"] == 1.0
-    assert "weights_used" in res["breakdown"]
-    assert len(res["breakdown"]["explanation_bullets"]) >= 1
+    assert res["headline"] == NO_ALERT_HEADLINE
+    assert res["rain_level"] == "sin_lluvia"
+    assert res["breakdown"]["triggers"] == []
 
 
-def test_sin_datos_when_all_sources_fail() -> None:
-    res = compute_irc(
+def test_sin_datos_when_weather_not_live_even_with_cached_zero_rain() -> None:
+    res = compute_risk(
+        weather_live=False,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=[],
+        smn_alerts=[],
+        ina_status="unavailable",
+    )
+    assert res["risk_level"] == "sin_datos"
+    assert res["headline"] == NO_DATA_HEADLINE
+    assert res["rain_level"] is None
+
+
+def test_veto_ina_rise_without_rain() -> None:
+    now = datetime(2026, 12, 16, 18, 0, tzinfo=timezone.utc)
+    res = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=[],
+        smn_alerts=[],
+        ina_status="live",
+        ina_station="Anisacate - Santa Ana",
+        ina_level_m=0.10,
+        ina_delta_3h=0.20,
+        ina_updated_at=(now - timedelta(minutes=15)).isoformat(),
+        ina_alert_level_m=0.15,
+        ina_danger_level_m=0.40,
+        now=now,
+    )
+    assert res["risk_level"] == "peligro"
+    assert "subió +0.20 m" in res["headline"]
+
+
+def test_veto_ina_absolute_high_level_even_falling_and_ignores_over_24h() -> None:
+    now = datetime(2026, 12, 16, 18, 0, tzinfo=timezone.utc)
+    # Real Anisacate Nov 2026 flood recession: 0.51 m, delta -0.17 m, 3h old (stale)
+    res = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=[],
+        smn_alerts=[],
+        ina_status="stale",
+        ina_station="Anisacate - Santa Ana",
+        ina_level_m=0.51,
+        ina_delta_3h=-0.17,
+        ina_updated_at=(now - timedelta(hours=3)).isoformat(),
+        ina_alert_level_m=0.15,
+        ina_danger_level_m=0.40,
+        now=now,
+    )
+    assert res["risk_level"] == "peligro"
+    assert "río crecido (0.51 m" in res["headline"]
+
+    # Over 24h old must not trigger and must fall to sin_datos if weather is down
+    expired = compute_risk(
+        weather_live=False,
         rain_upper_3h_mm=None,
         rain_upper_12h_mm=None,
         forecast_next_3h_mm=None,
-        rain_prev_72h_mm=None,
-        soil_moisture=None,
-        ina_status="unavailable",
-        ina_delta_3h=None,
-        glofas_ratio=None,
         active_reports=[],
-        avg_slope_m_per_km=25.0,
-        length_km=30.0,
-    )
-    assert res["irc_score"] == 0
-    assert res["risk_level"] == "sin_datos"
-    assert res["headline"] == NO_DATA_HEADLINE
-    assert NO_DATA_HEADLINE in res["breakdown"]["explanation_bullets"]
-
-
-def test_soil_and_slope_multipliers() -> None:
-    dry = compute_irc(
-        rain_upper_3h_mm=15.0,
-        rain_upper_12h_mm=15.0,
-        forecast_next_3h_mm=0.0,
-        rain_prev_72h_mm=0.0,
-        soil_moisture=0.20,
-        ina_status="live",
-        ina_delta_3h=0.0,
-        glofas_ratio=1.0,
-        active_reports=[],
-        avg_slope_m_per_km=18.0,
-        length_km=25.0,
-    )
-    saturated_steep = compute_irc(
-        rain_upper_3h_mm=15.0,
-        rain_upper_12h_mm=15.0,
-        forecast_next_3h_mm=0.0,
-        rain_prev_72h_mm=110.0,
-        soil_moisture=0.46,
-        ina_status="live",
-        ina_delta_3h=0.0,
-        glofas_ratio=1.0,
-        active_reports=[],
-        avg_slope_m_per_km=45.0,
-        length_km=25.0,
-    )
-    assert dry["breakdown"]["soil_multiplier"] == 1.0
-    assert dry["breakdown"]["slope_multiplier"] == 1.0
-    assert saturated_steep["breakdown"]["soil_multiplier"] == 1.25
-    assert saturated_steep["breakdown"]["slope_multiplier"] == 1.15
-    assert saturated_steep["irc_score"] > dry["irc_score"]
-
-
-def test_ina_and_glofas_weight_redistribution() -> None:
-    no_ina = compute_irc(
-        rain_upper_3h_mm=15.0,
-        rain_upper_12h_mm=15.0,
-        forecast_next_3h_mm=0.0,
-        rain_prev_72h_mm=0.0,
-        soil_moisture=0.2,
-        ina_status="unavailable",
-        ina_delta_3h=None,
-        glofas_ratio=1.0,
-        active_reports=[],
-        avg_slope_m_per_km=20.0,
-        length_km=20.0,
-    )
-    assert no_ina["breakdown"]["weights_used"] == {
-        "rain": 0.60,
-        "sensor": 0.0,
-        "glofas": 0.25,
-        "reports": 0.15,
-    }
-    assert no_ina["breakdown"]["sensor_score"] == 0
-
-    neither = compute_irc(
-        rain_upper_3h_mm=15.0,
-        rain_upper_12h_mm=15.0,
-        forecast_next_3h_mm=0.0,
-        rain_prev_72h_mm=0.0,
-        soil_moisture=0.2,
+        smn_alerts=None,
         ina_status="stale",
-        ina_delta_3h=0.4,
-        glofas_ratio=None,
-        active_reports=[],
-        avg_slope_m_per_km=20.0,
-        length_km=20.0,
+        ina_station="Anisacate - Santa Ana",
+        ina_level_m=0.80,
+        ina_delta_3h=0.50,
+        ina_updated_at=(now - timedelta(hours=25)).isoformat(),
+        ina_alert_level_m=0.15,
+        ina_danger_level_m=0.40,
+        now=now,
     )
-    assert neither["breakdown"]["weights_used"] == {
-        "rain": 0.85,
-        "sensor": 0.0,
-        "glofas": 0.0,
-        "reports": 0.15,
-    }
-    assert neither["breakdown"]["sensor_score"] == 0
+    assert expired["risk_level"] == "sin_datos"
 
 
-def test_flood_eta_calculation() -> None:
-    res = compute_irc(
-        rain_upper_3h_mm=16.0,
-        rain_upper_12h_mm=16.0,
-        forecast_next_3h_mm=0.0,
-        rain_prev_72h_mm=0.0,
-        soil_moisture=0.25,
-        ina_status="unavailable",
-        ina_delta_3h=None,
-        glofas_ratio=None,
-        active_reports=[],
-        avg_slope_m_per_km=25.0,
-        length_km=50.0,
-    )
-    assert res["flood_eta"]["active"] is True
-    assert res["flood_eta"]["min_hours"] == 2.0
-    assert res["flood_eta"]["max_hours"] == 3.0
-
-
-def test_reports_score_cap_and_non_hazard_ignore() -> None:
-    calm = compute_irc(
+def test_veto_reports_require_distinct_reporters() -> None:
+    calm = compute_risk(
+        weather_live=True,
         rain_upper_3h_mm=0.0,
         rain_upper_12h_mm=0.0,
         forecast_next_3h_mm=0.0,
-        rain_prev_72h_mm=0.0,
-        soil_moisture=0.2,
-        ina_status="unavailable",
-        ina_delta_3h=None,
-        glofas_ratio=None,
         active_reports=[
-            {"report_type": "tranquilo", "confirmations": 3},
-            {"report_type": "guardavidas", "confirmations": 2},
+            {"report_type": "tranquilo", "confirmations": 3, "reporter_hashes": ["a", "b", "c"]},
+            {"report_type": "guardavidas", "confirmations": 2, "reporter_hashes": ["d", "e"]},
         ],
-        avg_slope_m_per_km=20.0,
-        length_km=20.0,
     )
-    assert calm["breakdown"]["reports_score"] == 0
+    assert calm["risk_level"] == "bajo"
 
-    extreme = compute_irc(
+    one_person = compute_risk(
+        weather_live=True,
         rain_upper_3h_mm=0.0,
         rain_upper_12h_mm=0.0,
         forecast_next_3h_mm=0.0,
-        rain_prev_72h_mm=0.0,
-        soil_moisture=0.2,
-        ina_status="unavailable",
-        ina_delta_3h=None,
-        glofas_ratio=None,
         active_reports=[
-            {"report_type": "vado_cortado", "confirmations": 3},
-            {"report_type": "corriente_fuerte", "confirmations": 2},
-            {"report_type": "agua_turbia", "confirmations": 2},
+            {"report_type": "vado_cortado", "confirmations": 3, "reporter_hashes": ["same-hash"]},
         ],
-        avg_slope_m_per_km=20.0,
-        length_km=20.0,
     )
-    assert extreme["breakdown"]["reports_score"] == 100
-    assert extreme["irc_score"] == 15
+    assert one_person["risk_level"] == "precaucion"
+
+    two_people = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=[
+            {"report_type": "vado_cortado", "confirmations": 2, "reporter_hashes": ["h1", "h2"]},
+        ],
+    )
+    assert two_people["risk_level"] == "peligro"
+
+
+def test_veto_smn_official_alerts() -> None:
+    future_storm = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=[],
+        smn_alerts=[{"headline": "Tormentas", "urgency": "Future", "level": "amarillo"}],
+    )
+    assert future_storm["risk_level"] == "precaucion"
+
+    acp = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=[],
+        smn_alerts=[{"headline": "AVISO NARANJA POR TORMENTAS FUERTES", "urgency": "Immediate", "level": "naranja"}],
+    )
+    assert acp["risk_level"] == "peligro"
 
 
 # --- Source parser tests ---
 
 
 @pytest.mark.anyio
-async def test_open_meteo_time_slicing_and_null_guard() -> None:
+async def test_smn_cap_parser_hydro_filter_and_polygon_match() -> None:
+    clear_smn_cache()
+    now = datetime(2026, 12, 16, 22, 0, tzinfo=timezone.utc)
+
+    storm_cap = b"""<?xml version="1.0" encoding="UTF-8"?>
+    <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+      <sent>2026-12-16T18:30:00-03:00</sent>
+      <info>
+        <event>Tormentas</event>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <expires>2026-12-17T03:00:00-03:00</expires>
+        <headline>Tormentas</headline>
+        <description>Tormentas aisladas</description>
+        <area><polygon>-31.2,-64.9 -31.2,-64.3 -31.8,-64.3 -31.8,-64.9 -31.2,-64.9</polygon></area>
+      </info>
+    </alert>"""
+
+    wind_cap = b"""<?xml version="1.0" encoding="UTF-8"?>
+    <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+      <info>
+        <event>Viento</event>
+        <urgency>Future</urgency>
+        <severity>Moderate</severity>
+        <expires>2026-12-17T03:00:00-03:00</expires>
+        <headline>Vientos fuertes</headline>
+        <area><polygon>-31.2,-64.9 -31.2,-64.3 -31.8,-64.3 -31.8,-64.9 -31.2,-64.9</polygon></area>
+      </info>
+    </alert>"""
+
+    # Unescaped ampersand in RSS title simulates SMN's non-well-formed RSS feed
+    rss_index = """<?xml version="1.0"?>
+    <rss version="2.0"><channel>
+      <item><title>Tormentas & lluvias</title><link>https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_1.xml</link></item>
+      <item><title>Viento</title><link>https://ssl.smn.gob.ar/feeds/CAP/xml_generados/CAP_2.xml</link></item>
+    </channel></rss>"""
+
+    assert len(parse_cap(storm_cap)) == 1
+    assert len(parse_cap(wind_cap)) == 0  # non-hydro alert filtered out
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if url.endswith("AR.php"):
+            return httpx.Response(200, text=rss_index)
+        if url.endswith("CAP_1.xml"):
+            return httpx.Response(200, content=storm_cap)
+        if url.endswith("CAP_2.xml"):
+            return httpx.Response(200, content=wind_cap)
+        return httpx.Response(404)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        feed = await fetch_smn_alerts(client, now=now)
+
+    assert feed["status"] == "live"
+    assert len(feed["alerts"]) == 1
+    assert len(alerts_for_points(feed["alerts"], [(-64.6, -31.5)])) == 1
+    assert len(alerts_for_points(feed["alerts"], [(-63.0, -33.0)])) == 0
+    clear_smn_cache()
+
+
+@pytest.mark.anyio
+async def test_open_meteo_multipoint_worst_wins_and_soil_depth() -> None:
     now_cba = datetime(2026, 12, 16, 14, 20, tzinfo=CBA_TZ)
     start = datetime(2026, 12, 13, 0, 0)
     times = [(start + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(96)]
-    precip: list[float | None] = [0.0] * 96
-    precip[84] = 5.0
-    precip[85] = 7.0
-    precip[86] = 8.0
-    precip[87] = None
-    precip[88] = None
-    precip[89] = None
-    soil = [0.35] * 96
+    dry_precip = [0.0] * 96
+    storm_precip: list[float | None] = [0.0] * 96
+    storm_precip[84] = 5.0
+    storm_precip[85] = 7.0
+    storm_precip[86] = 8.0
+    storm_precip[87] = None
+    storm_precip[88] = None
+    storm_precip[89] = None
 
     def handler(request: httpx.Request) -> httpx.Response:
         if "hourly" in str(request.url):
             return httpx.Response(
                 200,
-                json={"hourly": {"time": times, "precipitation": precip, "soil_moisture_0_to_1cm": soil}},
+                json=[
+                    {
+                        "hourly": {
+                            "time": times,
+                            "precipitation": dry_precip,
+                            "soil_moisture_0_to_1cm": [0.15] * 96,
+                            "soil_moisture_9_to_27cm": [0.35] * 96,
+                        }
+                    },
+                    {
+                        "hourly": {
+                            "time": times,
+                            "precipitation": storm_precip,
+                            "soil_moisture_0_to_1cm": [0.15] * 96,
+                            "soil_moisture_9_to_27cm": [0.35] * 96,
+                        }
+                    },
+                ],
             )
         return httpx.Response(
             200,
-            json={"current": {"temperature_2m": 26.5, "weather_code": 61}},
+            json=[
+                {"current": {"temperature_2m": 26.5, "weather_code": 51, "precipitation": 0.02, "cloud_cover": 80}},
+                {"current": {"temperature_2m": 22.0, "weather_code": 51, "precipitation": 0.0, "cloud_cover": 40}},
+            ],
         )
 
+    cps = [{"id": "cp-alto", "name": "Alto", "lat": -31.7, "lon": -64.9}]
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-        data = await fetch_weather(client, -31.5, -64.7, -31.4, -64.5, now_cba=now_cba)
+        data = await fetch_weather(
+            client,
+            -31.5,
+            -64.7,
+            -31.4,
+            -64.5,
+            checkpoints=cps,
+            now_cba=now_cba,
+            upper_points=[(-31.48, -64.62)],
+        )
 
     assert data["status"] == "live"
     assert data["rain_upper_3h_mm"] == 20.0
-    assert data["forecast_next_3h_mm"] is None  # all nulls in forecast slice -> None
-    assert data["soil_moisture"] == 0.35
-    assert data["balneario_temp_c"] == 26.5
-
-    # All-future timestamps must return unavailable instead of index 0
-    future_times = [(now_cba.replace(tzinfo=None) + timedelta(hours=i + 2)).strftime("%Y-%m-%dT%H:%M") for i in range(5)]
-
-    def future_handler(request: httpx.Request) -> httpx.Response:
-        if "hourly" in str(request.url):
-            return httpx.Response(
-                200,
-                json={"hourly": {"time": future_times, "precipitation": [10.0] * 5, "soil_moisture_0_to_1cm": [0.2] * 5}},
-            )
-        return httpx.Response(404)
-
-    async with httpx.AsyncClient(transport=httpx.MockTransport(future_handler)) as client:
-        future_data = await fetch_weather(client, -31.5, -64.7, -31.4, -64.5, now_cba=now_cba)
-    assert future_data["status"] == "unavailable"
+    assert data["forecast_next_3h_mm"] == 0.0  # max of [0.0, None] -> 0.0 from dry point
+    assert data["soil_moisture"] == 0.35  # 9_to_27cm preferred over 0_to_1cm
+    assert data["balneario_weather_code"] == 3
+    assert data["checkpoints_weather"]["cp-alto"] == {"temp_c": 22.0, "weather_code": 2}
+    # hourly_rain_upper reflects the worst point
+    assert any(slot["mm"] == 8.0 for slot in data["hourly_rain_upper"])
 
 
 @pytest.mark.anyio
-async def test_glofas_guards_zero_mean_and_future_dates() -> None:
-    def handler(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200,
-            json={
-                "daily": {
-                    "time": ["2026-12-15", "2026-12-16"],
-                    "river_discharge": [12.0, 18.0],
-                    "river_discharge_mean": [5.0, 0.0],
-                }
-            },
-        )
-
-    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-        data = await fetch_glofas(client, -31.4, -64.5)
-    assert data["status"] == "live"
-    assert data["discharge_m3s"] == 18.0
-    assert data["ratio"] is None
-
-    def future_handler(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200,
-            json={
-                "daily": {
-                    "time": ["2099-01-01", "2099-01-02"],
-                    "river_discharge": [50.0, 60.0],
-                    "river_discharge_mean": [10.0, 10.0],
-                }
-            },
-        )
-
-    async with httpx.AsyncClient(transport=httpx.MockTransport(future_handler)) as client:
-        fut = await fetch_glofas(client, -31.4, -64.5)
-    assert fut["status"] == "unavailable"
-
-
-@pytest.mark.anyio
-async def test_ina_series_never_falls_back_to_rain_for_level() -> None:
+async def test_ina_series_worst_rain_gauge_and_level_freshness() -> None:
     now_utc = datetime(2026, 12, 16, 17, 0, tzinfo=timezone.utc)
 
-    # Rain-only observations (e.g. level series failed, rain observation from 5h ago)
-    def rain_only_handler(request: httpx.Request) -> httpx.Response:
-        if "/999/" in str(request.url):
-            return httpx.Response(200, json=[])
-        return httpx.Response(
-            200,
-            json=[{"timestart": "2026-12-16T12:00:00Z", "valor": 14.0}],
-        )
+    # 1. Level series 2h old -> stale (LEVEL_LIVE_HOURS = 1.5h)
+    #    Two rain gauges: Bosque Alegre 0mm (10m ago) vs Condorito 25.5mm (3h ago) -> worst wins
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "/36828/" in url:
+            return httpx.Response(
+                200,
+                json=[
+                    {"timestart": "2026-12-16T11:00:00Z", "valor": 0.10},
+                    {"timestart": "2026-12-16T15:00:00Z", "valor": 0.45},
+                ],
+            )
+        if "/39167/" in url:
+            return httpx.Response(
+                200,
+                json=[{"timestart": "2026-12-16T16:50:00Z", "valor": 0.0}],
+            )
+        if "/39130/" in url:
+            return httpx.Response(
+                200,
+                json=[{"timestart": "2026-12-16T14:00:00Z", "valor": 25.5}],
+            )
+        return httpx.Response(200, json=[])
 
-    async with httpx.AsyncClient(transport=httpx.MockTransport(rain_only_handler)) as client:
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         data = await fetch_ina_series(
             client,
             [
-                {"series_id": 999, "kind": "level", "station": "EML 01"},
-                {"series_id": 888, "kind": "rain", "station": "Bosque Alegre"},
+                {"series_id": 36828, "kind": "level", "station": "Anisacate - Santa Ana", "alert_level_m": 0.15, "danger_level_m": 0.40},
+                {"series_id": 39167, "kind": "rain", "station": "Bosque Alegre"},
+                {"series_id": 39130, "kind": "rain", "station": "PN Quebrada del Condorito (Achala)"},
             ],
             now_utc=now_utc,
         )
 
-    assert data["status"] == "unavailable"
-    assert data["value"] is None
-    assert data["delta_3h"] is None
-    assert data["station"] == "EML 01"
-    assert data["rain_3h_mm"] == 0.0  # 5h old rain not surfaced as recent 3h rain
-    assert data["rain_status"] == "live"
-
-    # Recent rain-only series (e.g. san-antonio Bosque Alegre)
-    def live_rain_handler(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200,
-            json=[{"timestart": "2026-12-16T16:30:00Z", "valor": 12.5}],
-        )
-
-    async with httpx.AsyncClient(transport=httpx.MockTransport(live_rain_handler)) as client:
-        rain_only = await fetch_ina_series(
-            client,
-            [{"series_id": 39579, "kind": "rain", "station": "Bosque Alegre"}],
-            now_utc=now_utc,
-        )
-    assert rain_only["status"] == "unavailable"
-    assert rain_only["value"] is None
-    assert rain_only["rain_status"] == "live"
-    assert rain_only["rain_3h_mm"] == 12.5
-
-
-@pytest.mark.anyio
-async def test_ina_series_live_level_delta() -> None:
-    now_utc = datetime(2026, 12, 16, 17, 0, tzinfo=timezone.utc)
-    obs = [
-        {"timestart": "2026-12-16T13:55:00Z", "valor": 1.10},
-        {"timestart": "2026-12-16T15:00:00Z", "valor": None},
-        {"timestart": "2026-12-16T16:45:00Z", "valor": 1.45},
-    ]
-
-    def handler(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=obs)
-
-    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-        data = await fetch_ina_series(
-            client,
-            [{"series_id": 46387, "kind": "level", "station": "EML 01 - Lago San Roque"}],
-            now_utc=now_utc,
-        )
-
-    assert data["status"] == "live"
-    assert data["value"] == 1.45
+    assert data["status"] == "stale"
+    assert data["value"] == 0.45
     assert data["delta_3h"] == 0.35
-    assert data["station"] == "EML 01 - Lago San Roque"
-    assert data["unit"] == "m"
+    assert data["alert_level_m"] == 0.15
+    assert data["danger_level_m"] == 0.40
+    assert data["rain_status"] == "live"
+    assert data["rain_3h_mm"] == 25.5
+    assert data["rain_station"] == "PN Quebrada del Condorito (Achala)"
 
 
 # --- API integration tests ---
@@ -381,53 +388,43 @@ def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     geo_file = tmp_path / "rivers_geo.json"
 
     catalog = {
-        "san-antonio": {
-            "slug": "san-antonio",
-            "name": "Río San Antonio",
-            "valley": "Punilla",
-            "headwater": {"lat": -31.59, "lon": -64.78, "name": "Pampa de Achala"},
-            "balneario_ref": {"lat": -31.46, "lon": -64.52, "name": "Playas de Oro"},
-            "ina_series": [{"series_id": 46387, "kind": "level", "station": "EML 01", "unit": "m"}],
+        "anisacate": {
+            "slug": "anisacate",
+            "name": "Río Anisacate",
+            "valley": "Paravachasca",
+            "headwater": {"lat": -31.67, "lon": -64.65, "name": "Altas Cumbres"},
+            "balneario_ref": {"lat": -31.72, "lon": -64.43, "name": "Anisacate"},
+            "ina_series": [
+                {"series_id": 36828, "kind": "level", "station": "Anisacate - Santa Ana", "unit": "m", "alert_level_m": 0.15, "danger_level_m": 0.40}
+            ],
             "checkpoints": [
-                {"id": "playas-de-oro", "name": "Playas de Oro", "lat": -31.45, "lon": -64.51},
-                {"id": "cuesta-blanca", "name": "Cuesta Blanca", "lat": -31.47, "lon": -64.59},
+                {"id": "la-serranita", "name": "La Serranita", "lat": -31.735, "lon": -64.458},
+                {"id": "villa-la-bolsa", "name": "Villa La Bolsa", "lat": -31.729, "lon": -64.429},
             ],
         }
     }
     geo = {
-        "san-antonio": {
-            "slug": "san-antonio",
-            "name": "Río San Antonio",
-            "valley": "Punilla",
-            "length_km": 65.41,
-            "elevation_drop_m": 1353.0,
-            "avg_slope_m_per_km": 20.68,
-            "headwater": {"name": "Pampa de Achala", "lat": -31.59, "lon": -64.78, "elevation_m": 2180.0},
-            "balneario_ref": {"name": "Mayu Sumaj", "lat": -31.46, "lon": -64.52, "elevation_m": 685.0},
+        "anisacate": {
+            "slug": "anisacate",
+            "name": "Río Anisacate",
+            "valley": "Paravachasca",
+            "length_km": 44.42,
+            "elevation_drop_m": 356.0,
+            "avg_slope_m_per_km": 8.01,
+            "headwater": {"name": "Altas Cumbres", "lat": -31.67, "lon": -64.65, "elevation_m": 1200.0},
+            "balneario_ref": {"name": "Anisacate", "lat": -31.72, "lon": -64.43, "elevation_m": 480.0},
             "geometry": {
                 "type": "LineString",
-                "coordinates": [[-64.78, -31.59], [-64.59, -31.47], [-64.52, -31.46]],
+                "coordinates": [[-64.65, -31.67], [-64.55, -31.70], [-64.458, -31.735], [-64.429, -31.729]],
             },
             "elevation_profile": [
-                {"km": 0.0, "lat": -31.59, "lon": -64.78, "elevation_m": 2180.0, "slope_m_per_km": 0.0}
+                {"km": 0.0, "lat": -31.67, "lon": -64.65, "elevation_m": 1200.0, "slope_m_per_km": 0.0}
             ],
             "checkpoints": [
-                {"id": "playas-de-oro", "name": "Playas de Oro", "lat": -31.45, "lon": -64.51, "km_downstream": 50.0, "elevation_m": 710.0},
-                {"id": "cuesta-blanca", "name": "Cuesta Blanca", "lat": -31.47, "lon": -64.59, "km_downstream": 39.4, "elevation_m": 760.0},
+                {"id": "la-serranita", "name": "La Serranita", "lat": -31.735, "lon": -64.458, "km_downstream": 19.3, "elevation_m": 531.0},
+                {"id": "villa-la-bolsa", "name": "Villa La Bolsa", "lat": -31.729, "lon": -64.429, "km_downstream": 27.0, "elevation_m": 484.9},
             ],
-            "hazards": [
-                {
-                    "id": "vado-cb",
-                    "type": "ford",
-                    "name": "Vado Cuesta Blanca",
-                    "lat": -31.48,
-                    "lon": -64.57,
-                    "km_downstream": 39.0,
-                    "severity": "high",
-                    "description": "Vado bajo.",
-                    "source": "curated",
-                }
-            ],
+            "hazards": [],
         }
     }
     cat_file.write_text(json.dumps(catalog), encoding="utf-8")
@@ -443,40 +440,43 @@ def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     now_iso = datetime.now(timezone.utc).isoformat()
 
+    async def fake_smn_feed(_client):
+        return {"status": "live", "updated_at": now_iso, "alerts": []}
+
     async def fake_fetch_sources(_client, river):
         return {
             "fetched_at": now_iso,
             "weather": {
                 "status": "live",
                 "updated_at": now_iso,
-                "rain_upper_3h_mm": 18.0,
-                "rain_upper_12h_mm": 22.0,
-                "rain_upper_24h_mm": 25.0,
-                "rain_prev_72h_mm": 45.0,
-                "forecast_next_3h_mm": 4.0,
-                "soil_moisture": 0.34,
-                "hourly_rain_upper": [{"time": "2026-12-16T14:00", "mm": 6.0}],
+                "rain_upper_3h_mm": 0.0,
+                "rain_upper_12h_mm": 0.0,
+                "rain_upper_24h_mm": 0.0,
+                "rain_prev_72h_mm": 0.0,
+                "forecast_next_3h_mm": 0.0,
+                "forecast_next_24h_mm": 0.0,
+                "soil_moisture": 0.20,
+                "hourly_rain_upper": [{"time": "2026-12-16T14:00", "mm": 0.0}],
                 "balneario_temp_c": 25.0,
-                "balneario_weather_code": 61,
-            },
-            "glofas": {
-                "status": "live",
-                "updated_at": now_iso,
-                "discharge_m3s": 14.0,
-                "mean_m3s": 7.0,
-                "ratio": 2.0,
+                "balneario_weather_code": 0,
             },
             "ina": {
                 "status": "live",
-                "station": "EML 01",
-                "value": 1.35,
+                "station": "Anisacate - Santa Ana",
+                "value": -0.05,
                 "unit": "m",
-                "delta_3h": 0.22,
+                "delta_3h": 0.0,
                 "updated_at": now_iso,
+                "alert_level_m": 0.15,
+                "danger_level_m": 0.40,
                 "rain_3h_mm": None,
+                "rain_status": "unavailable",
+                "rain_updated_at": None,
+                "rain_station": "",
             },
         }
 
+    monkeypatch.setattr(aggregator, "_fetch_smn_feed", fake_smn_feed)
     monkeypatch.setattr(aggregator, "_fetch_river_sources", fake_fetch_sources)
 
     with TestClient(app) as client:
@@ -485,189 +485,64 @@ def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     aggregator.clear_cache()
 
 
-def test_rivers_and_reports_lifecycle(api_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_rivers_reports_antispam_and_self_confirm_blocked(api_client: TestClient) -> None:
     assert api_client.get("/health").json() == {"status": "ok"}
 
     rivers_resp = api_client.get("/api/v1/rivers")
     assert rivers_resp.status_code == 200
-    body = rivers_resp.json()
-    assert "updated_at" in body
-    assert len(body["rivers"]) == 1
-    r0 = body["rivers"][0]
-    assert r0["slug"] == "san-antonio"
-    assert r0["valley"] == "Punilla"
-    assert r0["length_km"] == 65.41
-    assert r0["elevation_drop_m"] == 1353.0
-    assert r0["checkpoints_count"] == 2
-    assert r0["checkpoint_names"] == ["Playas de Oro", "Cuesta Blanca"]
-    assert r0["ina_sensor"]["station"] == "EML 01"
-    assert r0["ina_sensor"]["value"] == 1.35
-    assert r0["ina_sensor"]["unit"] == "m"
-    assert len(r0["sources_status"]) == 3
-    assert r0["geometry"]["type"] == "LineString"
-    assert len(r0["geometry"]["coordinates"]) == 3
-    assert r0["flood_eta"]["active"] is True
+    r0 = rivers_resp.json()["rivers"][0]
+    assert r0["slug"] == "anisacate"
+    assert r0["risk_level"] == "bajo"
+    assert r0["rain_level"] == "sin_lluvia"
+    assert r0["has_level_sensor"] is True
+    assert "irc_score" not in r0
+    assert "flood_eta" not in r0
+    assert [s["name"] for s in r0["sources_status"]] == ["Open-Meteo Cuenca", "Alertas SMN", "INA Alerta5"]
 
-    # Unknown slug -> 404 before external refresh
-    assert api_client.get("/api/v1/rivers/no-existe").status_code == 404
-
-    # Reports validation
-    assert (
-        api_client.post(
-            "/api/v1/reports",
-            json={"river_slug": "no-existe", "checkpoint_id": "playas-de-oro", "report_type": "vado_cortado"},
-        ).status_code
-        == 404
-    )
-    assert (
-        api_client.post(
-            "/api/v1/reports",
-            json={"river_slug": "san-antonio", "checkpoint_id": "no-existe", "report_type": "vado_cortado"},
-        ).status_code
-        == 404
-    )
-    assert (
-        api_client.post(
-            "/api/v1/reports",
-            json={
-                "river_slug": "san-antonio",
-                "checkpoint_id": "playas-de-oro",
-                "report_type": "agua_turbia",
-                "note": "x" * 121,
-            },
-        ).status_code
-        == 422
-    )
-
-    # Create valid report -> 201
+    # Create hazard report from IP 1 -> 201
     created = api_client.post(
         "/api/v1/reports",
-        json={
-            "river_slug": "san-antonio",
-            "checkpoint_id": "playas-de-oro",
-            "report_type": "vado_cortado",
-            "note": "  Vado cerrado por creciente  ",
-        },
+        json={"river_slug": "anisacate", "checkpoint_id": "la-serranita", "report_type": "vado_cortado"},
     )
     assert created.status_code == 201
     rep = created.json()
-    assert rep["confirmations"] == 1
 
-    # Confirm -> 200, duplicate -> 409
-    assert api_client.post(f"/api/v1/reports/{rep['id']}/confirm").json()["confirmations"] == 2
-    dup = api_client.post(f"/api/v1/reports/{rep['id']}/confirm")
-    assert dup.status_code == 409
-    assert dup.json()["detail"] == "Ya confirmaste este reporte"
+    # Self-confirm by same IP -> 409
+    self_conf = api_client.post(f"/api/v1/reports/{rep['id']}/confirm")
+    assert self_conf.status_code == 409
+    assert "propio aviso" in self_conf.json()["detail"]
 
-    # Detail contract: checkpoints[].active_reports, breakdown.weights_used & explanation_bullets, hazards.label
-    detail = api_client.get("/api/v1/rivers/san-antonio").json()
-    assert detail["active_reports_count"] == 1
-    assert detail["breakdown"]["reports_score"] > 0
-    assert "weights_used" in detail["breakdown"]
-    assert len(detail["breakdown"]["explanation_bullets"]) >= 1
-    assert detail["headwater"]["elevation_m"] == 2180.0
-    assert detail["balneario_ref"]["elevation_m"] == 685.0
-    assert detail["hazards"][0]["label"] == "Vado Cuesta Blanca"
-    cp_map = {cp["id"]: cp for cp in detail["checkpoints"]}
-    assert len(cp_map["playas-de-oro"]["active_reports"]) == 1
-    assert len(cp_map["cuesta-blanca"]["active_reports"]) == 0
-
-    # Rate limit ignores X-Forwarded-For unless RIOS_TRUST_PROXY=1
-    for i in range(4):
-        ok = api_client.post(
-            "/api/v1/reports",
-            headers={"X-Forwarded-For": f"10.0.0.{i}"},
-            json={
-                "river_slug": "san-antonio",
-                "checkpoint_id": "cuesta-blanca",
-                "report_type": "agua_turbia",
-                "note": "   ",
-            },
-        )
-        assert ok.status_code == 201
-        assert ok.json()["note"] is None
-
-    assert (
-        api_client.post(
-            "/api/v1/reports",
-            headers={"X-Forwarded-For": "10.0.0.99"},
-            json={"river_slug": "san-antonio", "checkpoint_id": "cuesta-blanca", "report_type": "tranquilo"},
-        ).status_code
-        == 429
+    # Duplicate hazard report on same river by same IP -> 409
+    dup_hazard = api_client.post(
+        "/api/v1/reports",
+        json={"river_slug": "anisacate", "checkpoint_id": "villa-la-bolsa", "report_type": "agua_turbia"},
     )
+    assert dup_hazard.status_code == 409
 
-    # Admin refresh token & cooldown
-    monkeypatch.setenv("RIOS_ADMIN_TOKEN", "secret-123")
-    assert api_client.post("/api/v1/admin/refresh").status_code == 401
-    ok_ref = api_client.post("/api/v1/admin/refresh", headers={"X-Admin-Token": "secret-123"})
-    assert ok_ref.status_code == 200
-    assert ok_ref.json()["rivers_refreshed"] == 1
-    assert api_client.post("/api/v1/admin/refresh", headers={"X-Admin-Token": "secret-123"}).status_code == 429
-
-
-def test_graceful_degradation_missing_data_and_api_errors(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    db_file = tmp_path / "degrade.db"
-    monkeypatch.setenv("RIOS_DB_PATH", str(db_file))
-    monkeypatch.setenv("RIOS_CATALOG_PATH", str(tmp_path / "missing_cat.json"))
-    monkeypatch.setenv("RIOS_GEO_PATH", str(tmp_path / "missing_geo.json"))
-    aggregator.clear_cache()
-
-    with TestClient(app) as client:
-        assert client.get("/api/v1/rivers").json()["rivers"] == []
-        assert client.get("/api/v1/rivers/san-antonio").status_code == 404
-
-    cat_file = tmp_path / "cat.json"
-    cat_file.write_text(
-        json.dumps(
-            {
-                "cosquin": {
-                    "slug": "cosquin",
-                    "name": "Río Cosquín",
-                    "valley": "Punilla",
-                    "headwater": {"lat": -31.28, "lon": -64.73},
-                    "balneario_ref": {"lat": -31.25, "lon": -64.47},
-                    "checkpoints": [{"id": "onofre-marimon", "name": "Onofre Marimón", "lat": -31.24, "lon": -64.46}],
-                }
-            }
-        ),
-        encoding="utf-8",
+    # Non-hazard report still allowed -> 201
+    calm = api_client.post(
+        "/api/v1/reports",
+        json={"river_slug": "anisacate", "checkpoint_id": "villa-la-bolsa", "report_type": "guardavidas"},
     )
-    monkeypatch.setenv("RIOS_CATALOG_PATH", str(cat_file))
+    assert calm.status_code == 201
 
-    async def failing_fetch(_client, river):
-        raise httpx.ConnectTimeout("timeout")
-
-    monkeypatch.setattr(aggregator, "_fetch_river_sources", failing_fetch)
-    aggregator.clear_cache()
-
-    with TestClient(app) as client:
-        res = client.get("/api/v1/rivers")
-        assert res.status_code == 200
-        rivers = res.json()["rivers"]
-        assert len(rivers) == 1
-        assert rivers[0]["slug"] == "cosquin"
-        assert rivers[0]["risk_level"] == "sin_datos"
-        assert rivers[0]["irc_score"] == 0
-        assert rivers[0]["headline"] == NO_DATA_HEADLINE
-        assert all(s["status"] == "unavailable" for s in rivers[0]["sources_status"])
-
-    aggregator.clear_cache()
+    # Single reporter escalates river to precaucion (not bajo, not peligro yet)
+    detail = api_client.get("/api/v1/rivers/anisacate").json()
+    assert detail["risk_level"] == "precaucion"
+    assert detail["active_reports_count"] == 2
+    assert "reporter_hash" not in detail["active_reports"][0]
 
 
-def test_sqlite_snapshot_fallback_uses_stale_status(
+def test_sqlite_snapshot_fallback_is_fail_closed_sin_datos(
     api_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Populate SQLite snapshot from live mocked sources first
     first = api_client.get("/api/v1/rivers")
     assert first.status_code == 200
-    assert first.json()["rivers"][0]["ina_sensor"]["status"] == "live"
+    assert first.json()["rivers"][0]["risk_level"] == "bajo"
 
-    # Clear memory cache and make all external fetches fail -> falls back to SQLite snapshot
     aggregator.clear_cache()
 
-    async def failing_fetch(_client, river):
+    async def failing_fetch(_client, _river):
         raise httpx.ConnectTimeout("timeout")
 
     monkeypatch.setattr(aggregator, "_fetch_river_sources", failing_fetch)
@@ -675,68 +550,11 @@ def test_sqlite_snapshot_fallback_uses_stale_status(
     fallback = api_client.get("/api/v1/rivers")
     assert fallback.status_code == 200
     r0 = fallback.json()["rivers"][0]
+    # Cached SQLite weather is stale -> MUST NOT claim "bajo"
+    assert r0["risk_level"] == "sin_datos"
+    assert r0["rain_level"] is None
+    assert r0["headline"] == NO_DATA_HEADLINE
     assert r0["ina_sensor"]["status"] == "stale"
-    assert r0["ina_sensor"]["value"] == 1.35
-    assert all(s["status"] == "stale" for s in r0["sources_status"])
-
-
-def test_ina_rain_only_and_empty_series_sources_status() -> None:
-    rain_only_river = {
-        "slug": "san-antonio",
-        "name": "Río San Antonio",
-        "valley": "Punilla",
-        "length_km": 65.4,
-        "avg_slope_m_per_km": 20.7,
-        "ina_series": [{"series_id": 39579, "station": "Bosque Alegre", "kind": "rain", "unit": "mm"}],
-        "checkpoints": [],
-        "hazards": [],
-    }
-    no_ina_river = {
-        **rain_only_river,
-        "slug": "cosquin",
-        "name": "Río Cosquín",
-        "ina_series": [],
-    }
-    now_iso = datetime.now(timezone.utc).isoformat()
-    weather = {"status": "live", "updated_at": now_iso, "rain_upper_3h_mm": 0.0, "rain_upper_12h_mm": 0.0}
-    glofas = {"status": "live", "updated_at": now_iso, "ratio": 1.0}
-
-    detail_rain = aggregator._assemble_river_detail(
-        rain_only_river,
-        now_iso,
-        weather,
-        glofas,
-        {
-            "status": "unavailable",
-            "station": "",
-            "value": None,
-            "unit": "m",
-            "delta_3h": None,
-            "updated_at": None,
-            "rain_3h_mm": 3.5,
-            "rain_status": "live",
-            "rain_updated_at": now_iso,
-        },
-        [],
-    )
-    sources_map = {s["name"]: s for s in detail_rain["sources_status"]}
-    assert sources_map["INA Alerta5"]["status"] == "live"
-    assert detail_rain["ina_sensor"]["value"] is None
-    bullets_rain = " ".join(detail_rain["breakdown"]["explanation_bullets"])
-    assert "Pluviómetro INA en vivo" in bullets_rain
-    assert "Sensor INA sin datos recientes" not in bullets_rain
-
-    detail_none = aggregator._assemble_river_detail(
-        no_ina_river,
-        now_iso,
-        weather,
-        glofas,
-        {"status": "unavailable", "station": "", "value": None, "unit": "m", "delta_3h": None, "updated_at": None},
-        [],
-    )
-    assert [s["name"] for s in detail_none["sources_status"]] == ["Open-Meteo Cuenca", "GloFAS Caudal"]
-    bullets_none = " ".join(detail_none["breakdown"]["explanation_bullets"])
-    assert "Sensor INA sin datos recientes" not in bullets_none
 
 
 def test_rivers_geo_integrity() -> None:
@@ -759,3 +577,326 @@ def test_rivers_geo_integrity() -> None:
             assert cp["lat"] is not None and cp["lon"] is not None and cp["km_downstream"] is not None
         for hz in river["hazards"]:
             assert hz["lat"] is not None and hz["lon"] is not None and hz["km_downstream"] is not None
+
+
+def test_weighted_hazard_scoring_decay_ip_cap_and_physical_corroboration() -> None:
+    now = datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc)
+    cps = [{"id": "la-serranita"}, {"id": "villa-la-bolsa"}]
+
+    # 1. Single fresh agua_turbia -> river precaucion AND checkpoint precaucion (never peligro)
+    single_rep = [
+        {
+            "checkpoint_id": "la-serranita",
+            "report_type": "agua_turbia",
+            "created_at": (now - timedelta(minutes=10)).isoformat(),
+            "last_confirmed_at": (now - timedelta(minutes=10)).isoformat(),
+            "participant_identities": [("ip1", "c1")],
+        }
+    ]
+    res_single = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=single_rep,
+        smn_alerts=[],
+        now=now,
+    )
+    assert res_single["risk_level"] == "precaucion"
+    cp_levels = compute_checkpoint_alert_levels(
+        cps, single_rep, now=now, has_physical_caution=res_single["has_physical_caution"]
+    )
+    assert cp_levels == {"la-serranita": "precaucion", "villa-la-bolsa": "none"}
+
+    # 2. Single fresh agua_turbia + upper rain >= 8 mm/3h -> physical corroboration escalates to peligro
+    res_rain = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=9.5,
+        rain_upper_12h_mm=10.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=single_rep,
+        smn_alerts=[],
+        now=now,
+    )
+    assert res_rain["risk_level"] == "peligro"
+    cp_levels_rain = compute_checkpoint_alert_levels(
+        cps, single_rep, now=now, has_physical_caution=res_rain["has_physical_caution"]
+    )
+    assert cp_levels_rain == {"la-serranita": "peligro", "villa-la-bolsa": "none"}
+
+    # 3. Same IP with 2 distinct clients -> capped at 1.25 -> precaucion
+    same_ip_reps = [
+        {
+            "checkpoint_id": "la-serranita",
+            "report_type": "vado_cortado",
+            "created_at": (now - timedelta(minutes=5)).isoformat(),
+            "last_confirmed_at": (now - timedelta(minutes=5)).isoformat(),
+            "participant_identities": [("ip-shared", "c1"), ("ip-shared", "c2")],
+        }
+    ]
+    res_same_ip = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=same_ip_reps,
+        smn_alerts=[],
+        now=now,
+    )
+    assert res_same_ip["risk_level"] == "precaucion"
+
+    # 4. corriente_fuerte needs 3 distinct IPs to reach peligro (2 stays precaucion)
+    two_corriente = [
+        {
+            "checkpoint_id": "la-serranita",
+            "report_type": "corriente_fuerte",
+            "created_at": (now - timedelta(minutes=10)).isoformat(),
+            "last_confirmed_at": (now - timedelta(minutes=10)).isoformat(),
+            "participant_identities": [("ip1", "c1"), ("ip2", "c2")],
+        }
+    ]
+    assert (
+        compute_risk(
+            weather_live=True,
+            rain_upper_3h_mm=0.0,
+            rain_upper_12h_mm=0.0,
+            forecast_next_3h_mm=0.0,
+            active_reports=two_corriente,
+            smn_alerts=[],
+            now=now,
+        )["risk_level"]
+        == "precaucion"
+    )
+    three_corriente = [
+        {
+            "checkpoint_id": "la-serranita",
+            "report_type": "corriente_fuerte",
+            "created_at": (now - timedelta(minutes=10)).isoformat(),
+            "last_confirmed_at": (now - timedelta(minutes=10)).isoformat(),
+            "participant_identities": [("ip1", "c1"), ("ip2", "c2"), ("ip3", "c3")],
+        }
+    ]
+    assert (
+        compute_risk(
+            weather_live=True,
+            rain_upper_3h_mm=0.0,
+            rain_upper_12h_mm=0.0,
+            forecast_next_3h_mm=0.0,
+            active_reports=three_corriente,
+            smn_alerts=[],
+            now=now,
+        )["risk_level"]
+        == "peligro"
+    )
+
+    # 5. Freshness decay: 2 distinct IPs aged 75 min without new confirmations drop from peligro to precaucion
+    stale_two = [
+        {
+            "checkpoint_id": "la-serranita",
+            "report_type": "vado_cortado",
+            "created_at": (now - timedelta(minutes=75)).isoformat(),
+            "last_confirmed_at": (now - timedelta(minutes=75)).isoformat(),
+            "participant_identities": [("ip1", "c1"), ("ip2", "c2")],
+        }
+    ]
+    assert (
+        compute_risk(
+            weather_live=True,
+            rain_upper_3h_mm=0.0,
+            rain_upper_12h_mm=0.0,
+            forecast_next_3h_mm=0.0,
+            active_reports=stale_two,
+            smn_alerts=[],
+            now=now,
+        )["risk_level"]
+        == "precaucion"
+    )
+
+
+def test_reports_ttl_merge_moderation_shared_wifi_and_ordering(
+    api_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RIOS_TRUST_PROXY", "1")
+
+    # 1. Soft-strip moderation: offensive note is stripped without blocking the hazard alert
+    r_mod = api_client.post(
+        "/api/v1/reports",
+        headers={"X-Forwarded-For": "203.0.113.1", "X-Client-Id": "client-one-1111"},
+        json={
+            "river_slug": "anisacate",
+            "checkpoint_id": "la-serranita",
+            "report_type": "agua_turbia",
+            "note": "son todos pelotudos en el rio",
+        },
+    )
+    assert r_mod.status_code == 201
+    mod_data = r_mod.json()
+    assert mod_data["note"] is None
+    assert mod_data["note_moderated"] is True
+    assert mod_data["moderation_notice"]
+    assert mod_data["merged_into_existing"] is False
+
+    # Check differentiated TTL (~120 min for agua_turbia)
+    ttl_min = (
+        datetime.fromisoformat(mod_data["expires_at"])
+        - datetime.fromisoformat(mod_data["created_at"])
+    ).total_seconds() / 60.0
+    assert 119.0 <= ttl_min <= 121.0
+
+    # Single report -> river & spot are precaucion (NOT peligro)
+    detail1 = api_client.get("/api/v1/rivers/anisacate").json()
+    assert detail1["risk_level"] == "precaucion"
+    cp1 = next(c for c in detail1["checkpoints"] if c["id"] == "la-serranita")
+    assert cp1["alert_level"] == "precaucion"
+
+    # 2. Shared WiFi (same IP, different X-Client-Id) can confirm without 409, but stays precaucion
+    r_wifi = api_client.post(
+        f"/api/v1/reports/{mod_data['id']}/confirm",
+        headers={"X-Forwarded-For": "203.0.113.1", "X-Client-Id": "client-two-2222"},
+    )
+    assert r_wifi.status_code == 200
+    assert r_wifi.json()["confirmations"] == 2
+    detail_wifi = api_client.get("/api/v1/rivers/anisacate").json()
+    assert detail_wifi["risk_level"] == "precaucion"
+
+    # 3. Different IP posting identical report without note auto-merges into +1 confirmation -> peligro!
+    r_merge = api_client.post(
+        "/api/v1/reports",
+        headers={"X-Forwarded-For": "203.0.113.2", "X-Client-Id": "client-three-3333"},
+        json={
+            "river_slug": "anisacate",
+            "checkpoint_id": "la-serranita",
+            "report_type": "agua_turbia",
+        },
+    )
+    assert r_merge.status_code == 201
+    merged = r_merge.json()
+    assert merged["id"] == mod_data["id"]
+    assert merged["confirmations"] == 3
+    assert merged["merged_into_existing"] is True
+
+    detail2 = api_client.get("/api/v1/rivers/anisacate").json()
+    assert detail2["risk_level"] == "peligro"
+    cp2 = next(c for c in detail2["checkpoints"] if c["id"] == "la-serranita")
+    assert cp2["alert_level"] == "peligro"
+
+    # 4. tranquilo has 45 min TTL, deduplicates, and cannot push hazard reports below it in ordering
+    r_calm = api_client.post(
+        "/api/v1/reports",
+        headers={"X-Forwarded-For": "203.0.113.9", "X-Client-Id": "client-calm-9999"},
+        json={
+            "river_slug": "anisacate",
+            "checkpoint_id": "la-serranita",
+            "report_type": "tranquilo",
+            "note": "acá en la orilla está calma",
+        },
+    )
+    assert r_calm.status_code == 201
+    calm_data = r_calm.json()
+    calm_ttl = (
+        datetime.fromisoformat(calm_data["expires_at"])
+        - datetime.fromisoformat(calm_data["created_at"])
+    ).total_seconds() / 60.0
+    assert 44.0 <= calm_ttl <= 46.0
+
+    # Duplicate tranquilo from same client -> 409
+    r_calm_dup = api_client.post(
+        "/api/v1/reports",
+        headers={"X-Forwarded-For": "203.0.113.9", "X-Client-Id": "client-calm-9999"},
+        json={
+            "river_slug": "anisacate",
+            "checkpoint_id": "la-serranita",
+            "report_type": "tranquilo",
+            "note": "otra vez tranquilo",
+        },
+    )
+    assert r_calm_dup.status_code == 409
+
+    # Hazard report remains ordered BEFORE tranquilo even though tranquilo is newer
+    detail3 = api_client.get("/api/v1/rivers/anisacate").json()
+    assert detail3["risk_level"] == "peligro"
+    assert detail3["active_reports"][0]["report_type"] == "agua_turbia"
+
+
+def test_confirm_rate_limit_and_legacy_db_migration(
+    api_client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import asyncio
+    import sqlite3
+
+    # Legacy DB migration test (pre-existing schema without last_confirmed_at / ip_hash / confirmed_at)
+    legacy_db = tmp_path / "legacy.db"
+    conn = sqlite3.connect(legacy_db)
+    conn.executescript(
+        """
+        CREATE TABLE reports (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            river_slug TEXT NOT NULL,
+            checkpoint_id TEXT NOT NULL,
+            report_type TEXT NOT NULL,
+            note TEXT,
+            confirmations INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            reporter_hash TEXT NOT NULL
+        );
+        CREATE TABLE report_confirmations (
+            report_id INTEGER NOT NULL,
+            reporter_hash TEXT NOT NULL,
+            PRIMARY KEY (report_id, reporter_hash)
+        );
+        """
+    )
+    conn.close()
+    asyncio.run(init_db(legacy_db))
+
+    conn2 = sqlite3.connect(legacy_db)
+    rep_cols = {r[1] for r in conn2.execute("PRAGMA table_info(reports)").fetchall()}
+    conf_cols = {r[1] for r in conn2.execute("PRAGMA table_info(report_confirmations)").fetchall()}
+    conn2.close()
+    assert {"last_confirmed_at", "ip_hash"}.issubset(rep_cols)
+    assert {"ip_hash", "confirmed_at"}.issubset(conf_cols)
+
+    # Confirm rate-limit test (15 confirms per client within 15 min)
+    monkeypatch.setenv("RIOS_TRUST_PROXY", "1")
+    created = api_client.post(
+        "/api/v1/reports",
+        headers={"X-Forwarded-For": "198.51.100.1", "X-Client-Id": "creator-11111111"},
+        json={
+            "river_slug": "anisacate",
+            "checkpoint_id": "villa-la-bolsa",
+            "report_type": "corriente_fuerte",
+        },
+    ).json()
+
+    # Create 16 distinct reports from other clients so one confirmer hits the 15/15m limit
+    report_ids = [created["id"]]
+    for idx in range(15):
+        resp = api_client.post(
+            "/api/v1/reports",
+            headers={
+                "X-Forwarded-For": f"198.51.100.{idx + 10}",
+                "X-Client-Id": f"creator-{idx + 10:08d}",
+            },
+            json={
+                "river_slug": "anisacate",
+                "checkpoint_id": "villa-la-bolsa",
+                "report_type": "guardavidas",
+                "note": f"guardavidas puesto {idx}",
+            },
+        )
+        assert resp.status_code == 201
+        report_ids.append(resp.json()["id"])
+
+    for idx in range(15):
+        c_resp = api_client.post(
+            f"/api/v1/reports/{report_ids[idx]}/confirm",
+            headers={"X-Forwarded-For": "198.51.100.99", "X-Client-Id": "spam-confirmer-1"},
+        )
+        assert c_resp.status_code == 200
+
+    blocked = api_client.post(
+        f"/api/v1/reports/{report_ids[15]}/confirm",
+        headers={"X-Forwarded-For": "198.51.100.99", "X-Client-Id": "spam-confirmer-1"},
+    )
+    assert blocked.status_code == 429

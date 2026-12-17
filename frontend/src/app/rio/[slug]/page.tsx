@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import BasinProfileChart from "@/components/BasinProfileChart";
+import DisclaimerNotice from "@/components/DisclaimerNotice";
 import ReportItem from "@/components/ReportItem";
 import ReportModal from "@/components/ReportModal";
 import RiverMap, {
@@ -30,11 +31,12 @@ import {
   formatCellSignal,
   formatRelativeTime,
   getRiverDetail,
+  isReportActive,
   isWarningReportType,
   normalizeText,
   parseHourlyTimestampMs,
   RISK_META,
-  SAFETY_NOTICE,
+  sortReportsByPriority,
   weatherCodeToLabel,
   type Report,
   type RiskLevel,
@@ -55,12 +57,42 @@ const DETAIL_ERROR_MSG =
 
 type DrawerTab = "lluvia" | "recorrido";
 
+const OFFLINE_RIVER_PREFIX = "caudal:offline-river:";
+const OWN_REPORTS_STORAGE_KEY = "caudal:own-reports";
+
+function loadOwnReportIds(): Set<number> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.sessionStorage.getItem(OWN_REPORTS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return new Set(parsed.filter((v): v is number => typeof v === "number"));
+    }
+  } catch {
+    // ignore storage parse errors
+  }
+  return new Set();
+}
+
+function saveOwnReportIds(ids: Set<number>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      OWN_REPORTS_STORAGE_KEY,
+      JSON.stringify(Array.from(ids))
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const STEP_LEVELS: Array<{
   level: Exclude<RiskLevel, "sin_datos">;
   label: string;
   hex: string;
 }> = [
-  { level: "bajo", label: "Tranquilo", hex: "#10B981" },
+  { level: "bajo", label: "Sin alertas", hex: "#5B7065" },
   { level: "precaucion", label: "Precaución", hex: "#F59E0B" },
   { level: "peligro", label: "Alerta crecida", hex: "#EF4444" },
 ];
@@ -162,8 +194,19 @@ function RiverDetailContent() {
   const [confirmedReportIds, setConfirmedReportIds] = useState<Set<number>>(
     () => new Set()
   );
+  const [ownReportIds, setOwnReportIds] = useState<Set<number>>(
+    () => new Set()
+  );
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [fetchedAtMs, setFetchedAtMs] = useState<number>(0);
   const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const applyRiverDetail = (data: RiverDetail, preserveSelected = false) => {
     setRiver(data);
@@ -172,6 +215,7 @@ function RiverDetailContent() {
 
     const cachedCoords = loadUserCoords();
     if (cachedCoords) setUserCoords(cachedCoords);
+    setOwnReportIds(loadOwnReportIds());
 
     if (preserveSelected) {
       setSelectedCheckpointId((prev) =>
@@ -203,10 +247,50 @@ function RiverDetailContent() {
     let cancelled = false;
     getRiverDetail(slug)
       .then((data) => {
-        if (!cancelled) applyRiverDetail(data, false);
+        if (cancelled) return;
+        try {
+          window.localStorage.setItem(
+            `${OFFLINE_RIVER_PREFIX}${slug}`,
+            JSON.stringify(data)
+          );
+        } catch {
+          // ignore storage quota errors
+        }
+        applyRiverDetail(data, false);
       })
       .catch(() => {
-        if (!cancelled) setError(DETAIL_ERROR_MSG);
+        if (cancelled) return;
+        try {
+          const raw = window.localStorage.getItem(
+            `${OFFLINE_RIVER_PREFIX}${slug}`
+          );
+          if (raw) {
+            const cached = JSON.parse(raw) as RiverDetail;
+            const offlineSafe: RiverDetail = {
+              ...cached,
+              risk_level: "sin_datos",
+              rain_level: null,
+              headline:
+                "Sin señal: mostrando mapa y cuidados fijos guardados.",
+              weather_alert: null,
+              active_reports: [],
+              active_reports_count: 0,
+              checkpoints: (cached.checkpoints ?? []).map((cp) => ({
+                ...cp,
+                alert_level: "none",
+                active_reports: [],
+              })),
+            };
+            applyRiverDetail(offlineSafe, false);
+            setFeedbackNotice(
+              "Sin señal: mostrando mapa y cuidados fijos guardados. Estado en vivo no disponible."
+            );
+            return;
+          }
+        } catch {
+          // ignore parse errors
+        }
+        setError(DETAIL_ERROR_MSG);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -377,22 +461,52 @@ function RiverDetailContent() {
   };
 
   const handleReportCreated = (created: Report) => {
-    setRiver((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        active_reports_count: prev.active_reports_count + 1,
-        active_reports: [created, ...prev.active_reports],
-        checkpoints: prev.checkpoints.map((cp) =>
-          cp.id === created.checkpoint_id
-            ? { ...cp, active_reports: [created, ...(cp.active_reports ?? [])] }
-            : cp
-        ),
-      };
-    });
-    setFeedbackNotice(
-      "Aviso publicado. Gracias por avisar a quienes van al río."
-    );
+    if (created.merged_into_existing) {
+      setConfirmedReportIds((prev) => new Set(prev).add(created.id));
+      setRiver((prev) => {
+        if (!prev) return prev;
+        const patchOrPrepend = (list: Report[]) =>
+          list.some((r) => r.id === created.id)
+            ? list.map((r) => (r.id === created.id ? created : r))
+            : [created, ...list];
+        return {
+          ...prev,
+          active_reports: patchOrPrepend(prev.active_reports),
+          checkpoints: prev.checkpoints.map((cp) =>
+            cp.id === created.checkpoint_id
+              ? { ...cp, active_reports: patchOrPrepend(cp.active_reports ?? []) }
+              : cp
+          ),
+        };
+      });
+      setFeedbackNotice(
+        created.moderation_notice ||
+          "Sumamos tu confirmación al aviso activo. ¡Gracias!"
+      );
+    } else {
+      setOwnReportIds((prev) => {
+        const next = new Set(prev).add(created.id);
+        saveOwnReportIds(next);
+        return next;
+      });
+      setRiver((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          active_reports_count: prev.active_reports_count + 1,
+          active_reports: [created, ...prev.active_reports],
+          checkpoints: prev.checkpoints.map((cp) =>
+            cp.id === created.checkpoint_id
+              ? { ...cp, active_reports: [created, ...(cp.active_reports ?? [])] }
+              : cp
+          ),
+        };
+      });
+      setFeedbackNotice(
+        created.moderation_notice ||
+          "Aviso publicado. Gracias por avisar a quienes van al río."
+      );
+    }
     void handleRefresh(false);
   };
 
@@ -415,10 +529,19 @@ function RiverDetailContent() {
           })),
         };
       });
+      void handleRefresh(false);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        setConfirmedReportIds((prev) => new Set(prev).add(reportId));
-        setFeedbackNotice("Ya confirmaste este aviso.");
+        if (/propio aviso/i.test(err.message)) {
+          setOwnReportIds((prev) => {
+            const next = new Set(prev).add(reportId);
+            saveOwnReportIds(next);
+            return next;
+          });
+        } else {
+          setConfirmedReportIds((prev) => new Set(prev).add(reportId));
+        }
+        setFeedbackNotice(err.message);
       } else {
         setFeedbackNotice(
           "No pudimos confirmar el aviso ahora. Probá de nuevo en unos segundos."
@@ -456,14 +579,30 @@ function RiverDetailContent() {
   }, [selectedCheckpoint, userCoords]);
 
   const spotReportsInfo = useMemo(() => {
-    if (!river) return { reports: [] as Report[], isFallback: false };
-    const cpReports = selectedCheckpoint?.active_reports ?? [];
-    if (cpReports.length > 0) {
-      return { reports: cpReports.slice(0, 2), isFallback: false };
+    if (!river) {
+      return { reports: [] as Report[], totalCount: 0, isFallback: false };
     }
-    const riverReports = (river.active_reports ?? []).slice(0, 2);
-    return { reports: riverReports, isFallback: riverReports.length > 0 };
-  }, [river, selectedCheckpoint]);
+    const cpReports = sortReportsByPriority(
+      (selectedCheckpoint?.active_reports ?? []).filter((r) =>
+        isReportActive(r, nowMs)
+      )
+    );
+    if (cpReports.length > 0) {
+      return {
+        reports: cpReports.slice(0, 2),
+        totalCount: cpReports.length,
+        isFallback: false,
+      };
+    }
+    const riverReports = sortReportsByPriority(
+      (river.active_reports ?? []).filter((r) => isReportActive(r, nowMs))
+    );
+    return {
+      reports: riverReports.slice(0, 2),
+      totalCount: riverReports.length,
+      isFallback: riverReports.length > 0,
+    };
+  }, [river, selectedCheckpoint, nowMs]);
 
   const nearbyHazards = useMemo(() => {
     if (!river || !selectedCheckpoint) return [];
@@ -485,10 +624,10 @@ function RiverDetailContent() {
     ? RISK_META[river.risk_level] ?? RISK_META.sin_datos
     : null;
 
-  // Summarize hourly_rain_upper into 6 readable clock-hour blocks
-  const sixRainBlocks = useMemo(() => {
+  // Summarize hourly_rain_upper into 6 clock-hour blocks + past/forecast summaries
+  const upperRainSummary = useMemo(() => {
     const raw = river?.hourly_rain_upper ?? [];
-    if (raw.length === 0) return [];
+    if (raw.length === 0) return null;
 
     const rainSource = (river?.sources_status ?? []).find((s) =>
       /cuenca|open-meteo/i.test(s.name)
@@ -506,34 +645,109 @@ function RiverDetailContent() {
       }
     }
 
-    let picked: typeof raw;
+    let picked: Array<{ slot: (typeof raw)[number]; isPast: boolean }>;
     let nowIdx = -1;
     if (past.length >= 4 && future.length >= 2) {
       const recentPast = past.slice(-4);
-      picked = [...recentPast, ...future.slice(0, 2)];
+      picked = [
+        ...recentPast.map((slot) => ({ slot, isPast: true })),
+        ...future.slice(0, 2).map((slot) => ({ slot, isPast: false })),
+      ];
       if (rainSourceLive) {
         nowIdx = recentPast.length - 1;
       }
     } else {
-      picked = raw.slice(-6);
+      picked = raw.slice(-6).map((slot) => {
+        const tMs = parseHourlyTimestampMs(slot.time);
+        const isFuture =
+          fetchedAtMs > 0 && !Number.isNaN(tMs) && tMs > fetchedAtMs;
+        return { slot, isPast: !isFuture };
+      });
     }
 
-    return picked.map((slot, idx) => {
+    const blocks = picked.map(({ slot, isPast }, idx) => {
       const mm = slot.mm ?? 0;
-      const level = mm >= 5 ? "Fuerte" : mm >= 0.5 ? "Suave" : "Seco";
-      const barColor =
-        mm >= 5 ? "#EF4444" : mm >= 0.5 ? "#F59E0B" : "#DED7C9";
-      const barHeightClass =
-        mm >= 5 ? "h-9" : mm >= 0.5 ? "h-5" : "h-2";
+      const tone: "fuerte" | "suave" | "seco" =
+        mm >= 5 ? "fuerte" : mm >= 0.5 ? "suave" : "seco";
+      const level =
+        tone === "fuerte" ? "Fuerte" : tone === "suave" ? "Suave" : "Seco";
+      const solidColor =
+        tone === "fuerte"
+          ? "#C63622"
+          : tone === "suave"
+          ? "#D98A16"
+          : "#DDD6C8";
+      const borderColor =
+        tone === "fuerte"
+          ? "#C63622"
+          : tone === "suave"
+          ? "#D98A16"
+          : "#C8BFAE";
       return {
         key: `${slot.time}-${idx}`,
         timeLabel: formatHourShort(slot.time),
         isNow: idx === nowIdx,
+        isPast,
+        mm,
+        tone,
         level,
-        barColor,
-        barHeightClass,
+        solidColor,
+        borderColor,
       };
     });
+
+    const pastBlocks = blocks.filter((b) => b.isPast);
+    const futureBlocks = blocks.filter((b) => !b.isPast);
+
+    const pastHeavy = pastBlocks.filter((b) => b.tone === "fuerte");
+    const pastSoft = pastBlocks.filter((b) => b.tone === "suave");
+    let pastTone: "fuerte" | "suave" | "seco" = "seco";
+    let pastHeadline = "Sin lluvia reciente";
+    if (pastHeavy.length > 0) {
+      pastTone = "fuerte";
+      const peak = pastHeavy.reduce((a, b) => (b.mm > a.mm ? b : a));
+      pastHeadline =
+        peak.mm >= 1
+          ? `Fuerte a las ${peak.timeLabel} (${Math.round(peak.mm)} mm)`
+          : `Fuerte a las ${peak.timeLabel}`;
+    } else if (pastSoft.length > 0) {
+      pastTone = "suave";
+      pastHeadline =
+        pastSoft.length === 1
+          ? `Suave a las ${pastSoft[0].timeLabel}`
+          : `Suave (${pastSoft[0].timeLabel.replace(" h", "")}–${pastSoft[pastSoft.length - 1].timeLabel})`;
+    } else if (pastBlocks.length >= 2) {
+      pastHeadline = `Sin lluvia (${pastBlocks[0].timeLabel.replace(" h", "")}–${pastBlocks[pastBlocks.length - 1].timeLabel})`;
+    }
+
+    const futHeavy = futureBlocks.filter((b) => b.tone === "fuerte");
+    const futSoft = futureBlocks.filter((b) => b.tone === "suave");
+    let futureTone: "fuerte" | "suave" | "seco" = "seco";
+    let futureHeadline = "Sin pronóstico horario";
+    if (futureBlocks.length > 0) {
+      if (futHeavy.length > 0) {
+        futureTone = "fuerte";
+        futureHeadline =
+          futHeavy.length >= 2
+            ? `Fuerte entre ${futHeavy[0].timeLabel} y ${futHeavy[futHeavy.length - 1].timeLabel}`
+            : `Fuerte a las ${futHeavy[0].timeLabel}`;
+      } else if (futSoft.length > 0) {
+        futureTone = "suave";
+        futureHeadline = `Suave desde las ${futSoft[0].timeLabel}`;
+      } else if (futureBlocks.length >= 2) {
+        futureHeadline = `Sigue seco (${futureBlocks[0].timeLabel.replace(" h", "")}–${futureBlocks[futureBlocks.length - 1].timeLabel})`;
+      } else {
+        futureHeadline = "Sin lluvia prevista";
+      }
+    }
+
+    return {
+      blocks,
+      pastTone,
+      pastHeadline,
+      futureTone,
+      futureHeadline,
+    };
   }, [river, fetchedAtMs]);
 
   if (loading && !river) {
@@ -581,7 +795,9 @@ function RiverDetailContent() {
   }
   if (selectedCheckpoint) {
     spotSubtitleParts.push(
-      selectedCheckpoint.has_lifeguard ? "Con guardavidas" : "Sin guardavidas"
+      selectedCheckpoint.has_lifeguard
+        ? "Guardavidas en temporada (confirmar en playa)"
+        : "Sin servicio de guardavidas"
     );
     spotSubtitleParts.push(
       formatCellSignal(selectedCheckpoint.cell_signal).label
@@ -601,56 +817,46 @@ function RiverDetailContent() {
       : buildHumanSummary(river));
 
   const headwaterName = river.headwater?.name ?? "la sierra";
-  const rain3h = river.rain_upper_3h_mm ?? 0;
-  const rain12h = river.rain_upper_12h_mm ?? 0;
-  const isHeavyRain = rain12h >= 15 || rain3h >= 5;
-  const isSoftRain = !isHeavyRain && (rain12h >= 2 || rain3h >= 0.5);
-
-  const etaPlainSentence = river.flood_eta?.active
-    ? river.flood_eta.min_hours != null && river.flood_eta.max_hours != null
-      ? `Si bajara agua desde la sierra, podría llegar en ${fmtNum(
-          river.flood_eta.min_hours,
-          1
-        )} a ${fmtNum(
-          river.flood_eta.max_hours,
-          1
-        )} horas. Alejate de la orilla.`
-      : "Si bajara agua desde la sierra, podría llegar en las próximas horas. Alejate de la orilla."
-    : null;
-
   const hasTemporalHydroAlert =
-    river.risk_level === "peligro" ||
-    river.risk_level === "precaucion" ||
-    Boolean(etaPlainSentence);
-  const temporalHydroText = etaPlainSentence ?? buildHumanSummary(river);
+    river.risk_level === "peligro" || river.risk_level === "precaucion";
+  const temporalHydroText = river.headline || buildHumanSummary(river);
   const hasWarningInSpotReports = spotReportsInfo.reports.some((r) =>
     isWarningReportType(r.report_type)
   );
 
-  const upperRainPhrase = isHeavyRain
-    ? river.flood_eta?.active &&
-      river.flood_eta.min_hours != null &&
-      river.flood_eta.max_hours != null
-      ? `Llovió fuerte hace poco — puede bajar agua en ${fmtNum(
-          river.flood_eta.min_hours,
-          1
-        )} a ${fmtNum(river.flood_eta.max_hours, 1)} h`
-      : "Llovió fuerte hace poco — conviene mirar la orilla"
-    : isSoftRain
-    ? "Llovió suave en las últimas horas"
-    : "No llovió en las últimas horas";
+  const upperRainPhrase =
+    river.rain_level === "fuerte"
+      ? "Lluvia fuerte en la cuenca alta — mantenerse lejos de la orilla"
+      : river.rain_level === "suave"
+      ? "Llovió suave en las últimas horas"
+      : river.rain_level === "sin_lluvia"
+      ? "Sin lluvia registrada en el punto de cuenca"
+      : "No pudimos consultar lluvia en vivo";
 
-  const rainBarsActive = isHeavyRain ? 3 : isSoftRain ? 2 : 1;
-  const rainBarsColor = isHeavyRain
-    ? "#C63622"
-    : isSoftRain
-    ? "#C97A10"
-    : "#255C42";
-  const rainStatusWord = isHeavyRain
-    ? "Lluvia fuerte"
-    : isSoftRain
-    ? "Lluvia suave"
-    : "Sin lluvia";
+  const rainBarsActive =
+    river.rain_level === "fuerte"
+      ? 3
+      : river.rain_level === "suave"
+      ? 2
+      : river.rain_level === "sin_lluvia"
+      ? 1
+      : 0;
+  const rainBarsColor =
+    river.rain_level === "fuerte"
+      ? "#C63622"
+      : river.rain_level === "suave"
+      ? "#C97A10"
+      : river.rain_level === "sin_lluvia"
+      ? "#5B7065"
+      : "#DED7C9";
+  const rainStatusWord =
+    river.rain_level === "fuerte"
+      ? "Lluvia fuerte"
+      : river.rain_level === "suave"
+      ? "Lluvia suave"
+      : river.rain_level === "sin_lluvia"
+      ? "Sin lluvia modelada"
+      : "Sin datos de lluvia";
 
   const modalOpen = techOpen || reportModalOpen;
 
@@ -898,23 +1104,59 @@ function RiverDetailContent() {
             </div>
           )}
 
+          {selectedCheckpoint?.nearest_bomberos && (
+            <p className="mt-2 text-[11px] text-[#5C554E]">
+              <span className="font-medium text-[#1F1C1A]">
+                {selectedCheckpoint.nearest_bomberos.name}
+              </span>
+              {selectedCheckpoint.nearest_bomberos.distance_km != null &&
+                ` (${fmtNum(selectedCheckpoint.nearest_bomberos.distance_km, 1)} km)`}
+              {selectedCheckpoint.nearest_bomberos.phone && (
+                <>
+                  {" · "}
+                  <a
+                    href={`tel:${selectedCheckpoint.nearest_bomberos.phone.split(/\s+/)[0]}`}
+                    className="font-mono font-semibold text-[#1F1C1A] underline hover:text-[#255C42]"
+                  >
+                    {selectedCheckpoint.nearest_bomberos.phone}
+                  </a>
+                </>
+              )}
+            </p>
+          )}
+
           {spotReportsInfo.reports.length > 0 && (
             <div className="mt-3 space-y-2.5 border-t border-[#DED7C9] pt-3">
-              <p className="text-[11px] font-medium text-[#5C554E]">
-                {hasWarningInSpotReports
-                  ? spotReportsInfo.isFallback
-                    ? "Avisos temporales en otro sector · duran 4 h"
-                    : "Avisos temporales en este sector · duran 4 h"
-                  : spotReportsInfo.isFallback
-                  ? "En otros sectores de este río:"
-                  : "Reportes recientes"}
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-medium text-[#5C554E]">
+                  {hasWarningInSpotReports
+                    ? spotReportsInfo.isFallback
+                      ? "Avisos temporales en otro sector"
+                      : "Avisos temporales en este sector"
+                    : spotReportsInfo.isFallback
+                    ? "En otros sectores de este río:"
+                    : "Reportes recientes"}
+                </p>
+                {spotReportsInfo.totalCount > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("recorrido");
+                      setTechOpen(true);
+                    }}
+                    className="text-[11px] font-semibold text-[#5C554E] underline hover:text-[#1F1C1A] cursor-pointer"
+                  >
+                    Ver los {spotReportsInfo.totalCount} avisos
+                  </button>
+                )}
+              </div>
               {spotReportsInfo.reports.map((rep) => (
                 <ReportItem
                   key={rep.id}
                   report={rep}
                   isConfirmed={confirmedReportIds.has(rep.id)}
                   isConfirming={confirmingReportId === rep.id}
+                  isOwnReport={ownReportIds.has(rep.id)}
                   onConfirm={handleConfirmReport}
                   compactLabel
                   locationLabel={
@@ -954,6 +1196,11 @@ function RiverDetailContent() {
               )}
             </button>
           </div>
+
+          <DisclaimerNotice
+            compact
+            className="mt-2.5 border-t border-[#DED7C9] pt-2 text-[11px] leading-snug text-[#5C554E]"
+          />
         </section>
       </div>
 
@@ -1109,176 +1356,404 @@ function RiverDetailContent() {
                   </p>
                 </section>
 
-                {/* 2. Simple 2-column comparison (sierras vs balneario) */}
+                {/* 2. Unified upper-basin rain (past vs forecast + 6h micro-strip) & local balneario */}
                 <section
-                  aria-label="Comparación entre la sierra y el balneario"
-                  className="grid grid-cols-1 gap-4 border-t border-[#DED7C9] pt-4 sm:grid-cols-2"
+                  aria-label="Lluvia en la sierra y clima en el balneario"
+                  className="space-y-4 border-t border-[#DED7C9] pt-4"
                 >
                   <div>
-                    <p className="text-xs font-semibold text-[#1F1C1A]">
-                      Arriba en las sierras
-                    </p>
-                    <p className="text-[11px] text-[#5C554E]">
-                      {headwaterName}
-                    </p>
-
-                    <div className="mt-2.5 flex items-end gap-1.5">
-                      <span
-                        className="h-2.5 w-3 rounded-xs"
-                        style={{ backgroundColor: rainBarsColor }}
-                        aria-hidden="true"
-                      />
-                      <span
-                        className="h-4 w-3 rounded-xs"
-                        style={{
-                          backgroundColor:
-                            rainBarsActive >= 2 ? rainBarsColor : "#DED7C9",
-                        }}
-                        aria-hidden="true"
-                      />
-                      <span
-                        className="h-6 w-3 rounded-xs"
-                        style={{
-                          backgroundColor:
-                            rainBarsActive >= 3 ? rainBarsColor : "#DED7C9",
-                        }}
-                        aria-hidden="true"
-                      />
-                      <span className="ml-1.5 text-xs font-semibold text-[#1F1C1A]">
-                        {rainStatusWord}
-                      </span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-1">
+                      <p className="text-xs font-semibold text-[#1F1C1A]">
+                        Arriba en las sierras
+                      </p>
+                      <p className="text-[11px] text-[#5C554E]">
+                        {headwaterName}
+                      </p>
                     </div>
 
-                    <p className="mt-1.5 text-xs leading-snug text-[#5C554E]">
-                      {upperRainPhrase}
-                    </p>
+                    {upperRainSummary ? (
+                      <div className="mt-2.5 space-y-3">
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          {(
+                            [
+                              {
+                                key: "past",
+                                question: "¿Ya llovió arriba?",
+                                headline: upperRainSummary.pastHeadline,
+                                helper: "Lo que puede traer agua al río.",
+                                tone: upperRainSummary.pastTone,
+                                dashed: false,
+                              },
+                              {
+                                key: "future",
+                                question: "¿Qué viene ahora?",
+                                headline: upperRainSummary.futureHeadline,
+                                helper: "Pronóstico para las próximas horas.",
+                                tone: upperRainSummary.futureTone,
+                                dashed: true,
+                              },
+                            ] as const
+                          ).map((card) => {
+                            const palette =
+                              card.tone === "fuerte"
+                                ? {
+                                    dot: "#C63622",
+                                    bg: "#FCE9E5",
+                                    text: "#A62817",
+                                    border: "#E9C0B7",
+                                  }
+                                : card.tone === "suave"
+                                ? {
+                                    dot: "#D98A16",
+                                    bg: "#FBF0DA",
+                                    text: "#9A5B0A",
+                                    border: "#E6CE9E",
+                                  }
+                                : {
+                                    dot: "#5B7065",
+                                    bg: "#EFECE4",
+                                    text: "#3E4A43",
+                                    border: "#DED7C9",
+                                  };
+                            return (
+                              <div
+                                key={card.key}
+                                className={`rounded-xl border px-3 py-2.5 ${
+                                  card.dashed ? "border-dashed" : ""
+                                }`}
+                                style={{
+                                  backgroundColor: palette.bg,
+                                  borderColor: palette.border,
+                                }}
+                              >
+                                <p
+                                  className="text-[11px] font-medium uppercase tracking-wide opacity-85"
+                                  style={{ color: palette.text }}
+                                >
+                                  {card.question}
+                                </p>
+                                <div className="mt-1 flex items-center gap-2">
+                                  <span
+                                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                    style={{ backgroundColor: palette.dot }}
+                                    aria-hidden="true"
+                                  />
+                                  <p
+                                    className="text-sm font-semibold leading-snug"
+                                    style={{ color: palette.text }}
+                                  >
+                                    {card.headline}
+                                  </p>
+                                </div>
+                                <p className="mt-1 text-[11px] leading-snug text-[#5C554E]">
+                                  {card.helper}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div
+                          aria-label="Lluvia hora por hora en la sierra"
+                          className="grid grid-cols-6 gap-1.5 pt-0.5 text-center"
+                        >
+                          {upperRainSummary.blocks.map((block) => (
+                            <div
+                              key={block.key}
+                              className="flex flex-col items-center gap-1"
+                              title={`${block.timeLabel}: ${block.level}${
+                                block.isPast ? " (ya pasó)" : " (pronóstico)"
+                              }`}
+                            >
+                              <span
+                                className="h-2.5 w-full rounded-full"
+                                style={
+                                  block.isPast
+                                    ? { backgroundColor: block.solidColor }
+                                    : {
+                                        border: `1.5px dashed ${block.borderColor}`,
+                                        backgroundColor:
+                                          block.tone === "fuerte"
+                                            ? "rgba(198, 54, 34, 0.16)"
+                                            : block.tone === "suave"
+                                            ? "rgba(217, 138, 22, 0.16)"
+                                            : "rgba(200, 191, 174, 0.22)",
+                                      }
+                                }
+                                aria-hidden="true"
+                              />
+                              <span
+                                className={`text-[11px] tabular-nums ${
+                                  block.isNow
+                                    ? "font-semibold text-[#255C42]"
+                                    : "text-[#5C554E]"
+                                }`}
+                              >
+                                {block.timeLabel}
+                              </span>
+                              {block.isNow && (
+                                <span className="-mt-0.5 text-[10px] font-semibold leading-none text-[#255C42]">
+                                  Ahora
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="mt-2.5 flex items-end gap-1.5">
+                          <span
+                            className="h-2.5 w-3 rounded-xs"
+                            style={{
+                              backgroundColor:
+                                rainBarsActive >= 1 ? rainBarsColor : "#DED7C9",
+                            }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className="h-4 w-3 rounded-xs"
+                            style={{
+                              backgroundColor:
+                                rainBarsActive >= 2 ? rainBarsColor : "#DED7C9",
+                            }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className="h-6 w-3 rounded-xs"
+                            style={{
+                              backgroundColor:
+                                rainBarsActive >= 3 ? rainBarsColor : "#DED7C9",
+                            }}
+                            aria-hidden="true"
+                          />
+                          <span className="ml-1.5 text-xs font-semibold text-[#1F1C1A]">
+                            {rainStatusWord}
+                          </span>
+                        </div>
+
+                        <p className="mt-1.5 text-xs leading-snug text-[#5C554E]">
+                          {upperRainPhrase}
+                        </p>
+                      </>
+                    )}
                   </div>
 
-                  <div className="border-t border-[#DED7C9] pt-4 sm:border-t-0 sm:pt-0">
-                    <p className="text-xs font-semibold text-[#1F1C1A]">
-                      Acá en el balneario
-                    </p>
-                    <p className="text-[11px] text-[#5C554E]">
-                      {selectedCheckpoint?.name ??
-                        river.balneario_ref?.name ??
-                        river.name}
-                    </p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[#DED7C9] pt-3">
+                    <div>
+                      <p className="text-xs font-semibold text-[#1F1C1A]">
+                        Acá en el balneario
+                      </p>
+                      <p className="text-[11px] text-[#5C554E]">
+                        {selectedCheckpoint?.name ??
+                          river.balneario_ref?.name ??
+                          river.name}
+                      </p>
+                    </div>
 
-                    <div className="mt-2 flex items-baseline gap-2.5">
-                      <span className="text-3xl font-normal leading-none tracking-tight text-[#1F1C1A] tabular-nums">
-                        {river.balneario_temp_c !== null
-                          ? `${fmtNum(river.balneario_temp_c, 0)}°`
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-normal leading-none tracking-tight text-[#1F1C1A] tabular-nums">
+                        {(selectedCheckpoint?.temp_c ?? river.balneario_temp_c) !==
+                        null
+                          ? `${fmtNum(
+                              selectedCheckpoint?.temp_c ??
+                                river.balneario_temp_c,
+                              0
+                            )}°`
                           : "—°"}
                       </span>
                       <span className="text-sm font-medium text-[#1F1C1A]">
-                        {friendlySkyLabel(river.balneario_weather_code)}
+                        {friendlySkyLabel(
+                          selectedCheckpoint?.weather_code ??
+                            river.balneario_weather_code
+                        )}
                       </span>
                     </div>
                   </div>
                 </section>
 
-                {/* 3. Simple 6-block timeline "Lluvia en la sierra" */}
-                {sixRainBlocks.length > 0 && (
-                  <section
-                    aria-label="Lluvia en la sierra por bloques"
-                    className="border-t border-[#DED7C9] pt-4"
-                  >
-                    <p className="text-xs font-semibold text-[#1F1C1A]">
-                      Lluvia en la sierra
-                    </p>
-                    <div className="mt-3 grid grid-cols-6 gap-2 text-center">
-                      {sixRainBlocks.map((block) => (
-                        <div
-                          key={block.key}
-                          className="flex flex-col items-center justify-end"
-                        >
-                          <div className="flex h-10 w-full items-end justify-center">
-                            <span
-                              className={`w-full max-w-[34px] rounded-md ${block.barHeightClass}`}
-                              style={{ backgroundColor: block.barColor }}
-                              aria-hidden="true"
-                            />
-                          </div>
-                          <span className="mt-1.5 text-[11px] font-medium text-[#1F1C1A]">
-                            {block.level}
-                          </span>
-                          <span
-                            className={`text-[11px] tabular-nums ${
-                              block.isNow
-                                ? "font-semibold text-[#1F1C1A]"
-                                : "text-[#5C554E]"
-                            }`}
-                          >
-                            {block.timeLabel}
-                          </span>
-                          {block.isNow && (
-                            <span className="text-[11px] font-semibold text-[#255C42]">
-                              Ahora
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* 4. Flood arrival notice (only if active) */}
-                {etaPlainSentence && (
-                  <p
-                    className={`border-t border-[#DED7C9] pt-4 text-sm font-medium leading-snug ${
-                      river.risk_level === "peligro"
-                        ? "text-[#B33A22]"
-                        : "text-[#9A5B0A]"
+                {/* 4. Official SMN weather/storm alert & basin context alerts */}
+                {river.weather_alert && (
+                  <div
+                    className={`rounded-xl border px-3.5 py-2.5 text-xs leading-snug ${
+                      river.weather_alert.level === "rojo" ||
+                      river.weather_alert.level === "naranja"
+                        ? "border-[#E9C0B7] bg-[#FCECE8] text-[#B33A22]"
+                        : "border-[#E6CE9E] bg-[#FBF2E1] text-[#9A5B0A]"
                     }`}
                   >
-                    {etaPlainSentence}
-                  </p>
+                    <p className="font-semibold">
+                      Alerta oficial SMN · {river.weather_alert.title}
+                    </p>
+                    <p className="mt-1 text-[#1F1C1A]">
+                      {river.weather_alert.message}{" "}
+                      <a
+                        href={river.weather_alert.smn_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold underline hover:opacity-80"
+                      >
+                        Ver alertas SMN
+                      </a>
+                    </p>
+                  </div>
                 )}
 
-                {/* 5. Human-readable river sensor (never claims stable if stale or delta_3h === null) */}
-                {river.ina_sensor &&
-                  river.ina_sensor.status !== "unavailable" && (
-                    <div className="flex items-start gap-2 border-t border-[#DED7C9] pt-4 text-xs text-[#1F1C1A]">
-                      <Activity
-                        className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                          river.ina_sensor.status === "stale"
-                            ? "text-[#9A5B0A]"
-                            : "text-[#255C42]"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <p className="leading-snug">
-                        {river.ina_sensor.status === "stale" ? (
-                          <>
-                            <span className="font-semibold">
-                              Último dato del sensor demorado
-                            </span>{" "}
-                            (puede estar desactualizado)
-                          </>
-                        ) : river.ina_sensor.delta_3h === null ? (
-                          <>
-                            <span className="font-semibold">
-                              Medidor en {river.ina_sensor.station}:
-                            </span>{" "}
-                            sin dato reciente de variación
-                          </>
-                        ) : (
-                          <>
-                            <span className="font-semibold">
-                              Medidor en {river.ina_sensor.station}:
-                            </span>{" "}
-                            {sensorTrendText(river.ina_sensor.delta_3h)}
-                          </>
-                        )}
-                        {river.ina_sensor.updated_at && (
-                          <span className="text-[#5C554E]">
-                            {" "}
-                            · {formatRelativeTime(river.ina_sensor.updated_at)}
-                          </span>
-                        )}
+                {river.basin_context &&
+                  (river.basin_context.burned_pct_upper >= 5 ||
+                    river.basin_context.burned_ha_3y >= 500) && (
+                    <div className="rounded-xl border border-[#E6CE9E] bg-[#FBF2E1] px-3.5 py-2.5 text-xs leading-snug text-[#1F1C1A]">
+                      <p className="font-semibold text-[#9A5B0A]">
+                        Cuenca afectada por incendios recientes (
+                        {fmtNum(river.basin_context.burned_ha_3y, 0)} ha ·{" "}
+                        {fmtNum(river.basin_context.burned_pct_upper, 1)}%)
+                      </p>
+                      <p className="mt-0.5 text-[#5C554E]">
+                        El suelo quemado absorbe menos agua: las crecidas bajan
+                        más rápido y con ceniza incluso ante lluvias moderadas.
                       </p>
                     </div>
                   )}
+
+                {river.basin_context &&
+                  (river.basin_context.lightning_jump ||
+                    (river.basin_context.glm_flashes_15m ?? 0) >= 15 ||
+                    river.basin_context.convective_environment) && (
+                    <div className="rounded-xl border border-[#E6CE9E] bg-[#FBF2E1]/80 px-3.5 py-2.5 text-xs leading-snug text-[#1F1C1A]">
+                      <p className="font-semibold text-[#9A5B0A]">
+                        {river.basin_context.lightning_jump ||
+                        (river.basin_context.glm_flashes_15m ?? 0) >= 15
+                          ? `Actividad eléctrica en cabecera (${river.basin_context.glm_flashes_15m ?? 0} rayos/15 min · GOES-19)`
+                          : "Inestabilidad convectiva alta en las sierras"}
+                      </p>
+                      <p className="mt-0.5 text-[#5C554E]">
+                        Condiciones favorables para tormentas aisladas y
+                        chaparrones intensos en la cuenca alta.
+                      </p>
+                    </div>
+                  )}
+
+                {(river.route_alerts?.length ?? 0) > 0 && (
+                  <div className="rounded-xl border border-[#E9C0B7] bg-[#FCECE8]/80 px-3.5 py-2.5 text-xs leading-snug text-[#1F1C1A]">
+                    <p className="font-semibold text-[#B33A22]">
+                      Aviso en rutas de acceso (Vialidad Nacional)
+                    </p>
+                    <ul className="mt-1 space-y-1">
+                      {river.route_alerts!.slice(0, 3).map((ra, idx) => (
+                        <li key={idx} className="text-[#1F1C1A]">
+                          <span className="font-semibold">{ra.route}</span>
+                          {ra.stretch ? ` (${ra.stretch})` : ""}: {ra.status}
+                          {ra.notes ? ` — ${ra.notes}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* 5. Honest sensor availability & freshness */}
+                <div className="space-y-2 border-t border-[#DED7C9] pt-4 text-xs text-[#1F1C1A]">
+                  {!river.has_level_sensor ? (
+                    <div className="flex items-start gap-2 text-[#5C554E]">
+                      <Activity
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5C554E]"
+                        aria-hidden="true"
+                      />
+                      <p className="leading-snug">
+                        Este río no tiene medidor de altura en vivo; el aviso se
+                        basa en alertas SMN, lluvia y reportes.
+                      </p>
+                    </div>
+                  ) : (
+                    (() => {
+                      const pg = river.primary_gauge;
+                      const st = pg?.status ?? river.ina_sensor?.status ?? "unavailable";
+                      const stName = pg?.name ?? river.ina_sensor?.station ?? "cuenca";
+                      const stVal = pg ? pg.value_m : river.ina_sensor?.value ?? null;
+                      const stUnit = pg?.unit ?? river.ina_sensor?.unit ?? "m";
+                      const stDelta = pg ? pg.delta_3h ?? null : river.ina_sensor?.delta_3h ?? null;
+                      const stUpd = pg?.updated_at ?? river.ina_sensor?.updated_at ?? null;
+                      const stQ = pg?.discharge_ls;
+                      return (
+                        <div className="space-y-1.5">
+                          <div className="flex items-start gap-2">
+                            <Activity
+                              className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                                st === "live"
+                                  ? "text-[#255C42]"
+                                  : st === "stale"
+                                  ? "text-[#9A5B0A]"
+                                  : "text-[#B33A22]"
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <p className="leading-snug">
+                              {st === "unavailable" ? (
+                                <span>
+                                  <span className="font-semibold">
+                                    Medidor ({stName}):
+                                  </span>{" "}
+                                  sin lectura reciente
+                                </span>
+                              ) : (
+                                <>
+                                  <span className="font-semibold">
+                                    Medidor en {stName}
+                                    {st === "stale" ? " (demorado)" : ""}:
+                                  </span>{" "}
+                                  {stVal !== null
+                                    ? `${fmtNum(stVal, 2)} ${stUnit}`
+                                    : "sin dato"}
+                                  {stQ != null &&
+                                    stQ > 0 &&
+                                    ` · ${(stQ / 1000).toFixed(2)} m³/s`}
+                                  {stDelta !== null &&
+                                    ` · ${sensorTrendText(stDelta)} (${
+                                      stDelta >= 0 ? "+" : ""
+                                    }${fmtNum(stDelta, 2)} m/3h)`}
+                                  {stUpd && ` · ${formatRelativeTime(stUpd)}`}
+                                </>
+                              )}
+                            </p>
+                          </div>
+
+                          {(river.gauges?.length ?? 0) > 1 && (
+                            <div className="flex flex-wrap gap-1.5 pl-5.5">
+                              {river.gauges!
+                                .filter((g) => g.code !== pg?.code && g.status !== "unavailable")
+                                .slice(0, 4)
+                                .map((g) => (
+                                  <span
+                                    key={g.code}
+                                    className="rounded-full border border-[#DED7C9] bg-[#F6F2EA] px-2 py-0.5 text-[11px] text-[#5C554E] tabular-nums"
+                                  >
+                                    {g.name}:{" "}
+                                    <strong className="font-semibold text-[#1F1C1A]">
+                                      {fmtNum(g.value_m, 2)} m
+                                    </strong>
+                                    {g.official_level && g.official_level !== "NORMAL"
+                                      ? ` (${g.official_level})`
+                                      : ""}
+                                  </span>
+                                ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()
+                  )}
+
+                  {river.ina_sensor?.rain_status === "live" &&
+                    river.ina_sensor.rain_3h_mm != null && (
+                      <p className="pl-5.5 text-[11px] text-[#5C554E]">
+                        Pluviómetro en sierra ({river.ina_sensor.rain_station || "cuenca"}):{" "}
+                        {fmtNum(river.ina_sensor.rain_3h_mm, 1)} mm en 3 h
+                        {river.ina_sensor.rain_updated_at &&
+                          ` · ${formatRelativeTime(
+                            river.ina_sensor.rain_updated_at
+                          )}`}
+                      </p>
+                    )}
+                </div>
 
                 {/* 6. Discrete closed-by-default technical details */}
                 <details className="border-t border-[#DED7C9] pt-4 text-xs">
@@ -1297,6 +1772,9 @@ function RiverDetailContent() {
                         >
                           <span>{src.name}</span>
                           <span>· {sourceStatusText(src.status)}</span>
+                          {src.updated_at && (
+                            <span>· {formatRelativeTime(src.updated_at)}</span>
+                          )}
                         </span>
                       ))}
                     </div>
@@ -1304,15 +1782,7 @@ function RiverDetailContent() {
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono tabular-nums">
                       <div className="border-b border-[#DED7C9] pb-1.5">
                         <div className="font-sans text-[11px] text-[#5C554E]">
-                          Índice IRC
-                        </div>
-                        <div className="font-semibold">
-                          {fmtNum(river.irc_score, 0)}/100
-                        </div>
-                      </div>
-                      <div className="border-b border-[#DED7C9] pb-1.5">
-                        <div className="font-sans text-[11px] text-[#5C554E]">
-                          Lluvia cuenca alta
+                          Lluvia cuenca alta (3h / 12h / 24h)
                         </div>
                         <div className="font-semibold">
                           {fmtNum(river.rain_upper_3h_mm)} /{" "}
@@ -1320,34 +1790,56 @@ function RiverDetailContent() {
                           {fmtNum(river.rain_upper_24h_mm)} mm
                         </div>
                       </div>
-                      {river.ina_sensor && (
-                        <div className="border-b border-[#DED7C9] pb-1.5">
-                          <div className="font-sans text-[11px] text-[#5C554E]">
-                            Sensor INA ({river.ina_sensor.station})
-                          </div>
-                          <div className="font-semibold">
-                            {river.ina_sensor.value !== null
-                              ? `${river.ina_sensor.value} ${river.ina_sensor.unit}`
-                              : "Sin lectura"}
-                            {river.ina_sensor.delta_3h !== null &&
-                              ` (${
-                                river.ina_sensor.delta_3h >= 0 ? "+" : ""
-                              }${fmtNum(river.ina_sensor.delta_3h, 2)})`}
-                          </div>
-                        </div>
-                      )}
                       <div className="border-b border-[#DED7C9] pb-1.5">
                         <div className="font-sans text-[11px] text-[#5C554E]">
-                          Componentes
+                          Sensor primario
                         </div>
                         <div className="font-semibold">
-                          L {fmtNum(river.breakdown.rain_score, 0)} · S{" "}
-                          {fmtNum(river.breakdown.sensor_score, 0)} · G{" "}
-                          {fmtNum(river.breakdown.glofas_score, 0)} · R{" "}
-                          {fmtNum(river.breakdown.reports_score, 0)}
+                          {river.primary_gauge?.value_m != null
+                            ? `${fmtNum(river.primary_gauge.value_m, 2)} m`
+                            : river.ina_sensor?.value != null
+                            ? `${river.ina_sensor.value} ${river.ina_sensor.unit}`
+                            : "Sin lectura"}
                         </div>
                       </div>
+                      {river.basin_context && (
+                        <>
+                          <div className="border-b border-[#DED7C9] pb-1.5">
+                            <div className="font-sans text-[11px] text-[#5C554E]">
+                              Satélite GOES-19 / WRF 4km
+                            </div>
+                            <div className="font-semibold">
+                              {fmtNum(river.basin_context.sat_rain_3h_mm)} mm /{" "}
+                              {fmtNum(river.basin_context.wrf_next_3h_mm)} mm
+                            </div>
+                          </div>
+                          <div className="border-b border-[#DED7C9] pb-1.5">
+                            <div className="font-sans text-[11px] text-[#5C554E]">
+                              Ensamble P90 (3h) / CAPE
+                            </div>
+                            <div className="font-semibold">
+                              {fmtNum(river.basin_context.ensemble_p90_3h_mm)} mm /{" "}
+                              {fmtNum(river.basin_context.cape_max_6h, 0)} J/kg
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </div>
+
+                    {river.matteo_community && river.matteo_community.reports_48h_count > 0 && (
+                      <p className="rounded-lg border border-[#DED7C9] bg-[#F6F2EA] px-2.5 py-2 text-[11px] text-[#5C554E]">
+                        <span className="font-semibold text-[#1F1C1A]">
+                          Proyecto MATTEO (últimas 48 h):
+                        </span>{" "}
+                        {river.matteo_community.reports_48h_count} reportes comunitarios
+                        {river.matteo_community.max_rain_mm != null &&
+                          ` · máx. ${fmtNum(river.matteo_community.max_rain_mm, 1)} mm (${
+                            river.matteo_community.max_rain_station || "sierra"
+                          })`}
+                        {river.matteo_community.hail_reported &&
+                          ` · granizo reportado en ${river.matteo_community.hail_stations.join(", ")}`}
+                      </p>
+                    )}
 
                     {river.breakdown.explanation_bullets?.length > 0 && (
                       <ul className="list-disc space-y-1 pl-4 text-[#5C554E]">
@@ -1393,12 +1885,42 @@ function RiverDetailContent() {
                   }}
                   onFocusPoint={handleFocusHazardPoint}
                 />
+
+                <section
+                  aria-labelledby="natural-cues-heading"
+                  className="border-t border-[#DED7C9] pt-5"
+                >
+                  <h3
+                    id="natural-cues-heading"
+                    className="text-sm font-semibold text-[#1F1C1A]"
+                  >
+                    Cómo detectar una crecida en la orilla
+                  </h3>
+                  <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-[#5C554E]">
+                    <li>
+                      Salí del cauce si el agua cambia rápido a color marrón o
+                      turbio, trae espuma, hojas o ramas, o escuchás ruido sordo
+                      aguas arriba.
+                    </li>
+                    <li>
+                      Las crecientes también pueden llegar sin lluvia local por
+                      tormentas en las sierras altas o apertura de compuertas en
+                      diques.
+                    </li>
+                    <li>
+                      Emergencias:{" "}
+                      <strong className="font-mono text-[#1F1C1A]">911</strong>{" "}
+                      · Defensa Civil{" "}
+                      <strong className="font-mono text-[#1F1C1A]">103</strong>{" "}
+                      · Bomberos{" "}
+                      <strong className="font-mono text-[#1F1C1A]">100</strong>.
+                    </li>
+                  </ul>
+                </section>
               </div>
             )}
 
-            <p className="mt-5 border-t border-[#DED7C9] pt-4 text-xs leading-relaxed text-[#5C554E]">
-              {SAFETY_NOTICE}
-            </p>
+            <DisclaimerNotice className="mt-5 border-t border-[#DED7C9] pt-4 text-xs leading-relaxed text-[#5C554E]" />
           </aside>
         </div>
       )}
@@ -1408,6 +1930,7 @@ function RiverDetailContent() {
         open={reportModalOpen}
         riverSlug={river.slug}
         riverName={river.name}
+        riverRiskLevel={river.risk_level}
         checkpoints={river.checkpoints}
         initialCheckpointId={reportModalCheckpointId}
         onClose={() => setReportModalOpen(false)}

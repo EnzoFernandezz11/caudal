@@ -1,0 +1,7184 @@
+{
+  "generated_at": "2026-12-17T15:03:13.995711+00:00",
+  "sources": {
+    "aprhi_rest": "https://services1.arcgis.com/atxllciEI8CHWvwW/arcgis/rest/services/Estaciones_ultimamedicion_Publico/FeatureServer/0",
+    "ina_cirsa_wfs": "https://sgainacirsa.ddns.net/geoserver/wspCirsa/ows",
+    "idecor_wfs": "https://idecor-ws.mapascordoba.gob.ar/geoserver/idecor/wfs"
+  },
+  "counts": {
+    "active_basins": 6,
+    "future_candidate_rivers": 15,
+    "reservoirs": 25,
+    "sierra_stations_aprhi_rest": 292,
+    "sierra_stations_ina_cirsa": 73,
+    "ina_cirsa_cuencas": 24,
+    "fire_stations_bbvv": 186
+  },
+  "active_basins": {
+    "san-antonio": {
+      "name": "Río San Antonio",
+      "valley": "Punilla",
+      "aprhi_level_stations": [
+        {
+          "code": "30391",
+          "name": "Puente Juncal (San Antonio)",
+          "role": "primary",
+          "owner": "APRHI",
+          "has_discharge_ls": true
+        },
+        {
+          "code": "703",
+          "name": "Confluencia El Cajón",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        },
+        {
+          "code": "1013",
+          "name": "Confluencia Malambo",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        },
+        {
+          "code": "1801",
+          "name": "El Cajón",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        }
+      ],
+      "aprhi_rain_stations": [
+        "200",
+        "100",
+        "500",
+        "900",
+        "300",
+        "400",
+        "30250",
+        "30487"
+      ],
+      "ina_cirsa_cuenca_nros": [
+        11,
+        12,
+        13
+      ],
+      "ina_cirsa_level_codes": [
+        703,
+        1013,
+        1801
+      ],
+      "downstream_reservoir": {
+        "code": "30334",
+        "name": "Dique San Roque",
+        "spillway_m": 35.3
+      }
+    },
+    "cosquin": {
+      "name": "Río Cosquín",
+      "valley": "Punilla",
+      "aprhi_level_stations": [
+        {
+          "code": "30348",
+          "name": "Villa Caeiro (Cosquín)",
+          "role": "primary",
+          "owner": "APRHI",
+          "has_discharge_ls": true
+        },
+        {
+          "code": "3903",
+          "name": "Las Junturas Cosquín",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        },
+        {
+          "code": "2103",
+          "name": "San José de los Ríos (Yuspe)",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        },
+        {
+          "code": "1401",
+          "name": "La Hoyada (Los Gigantes)",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        },
+        {
+          "code": "1901",
+          "name": "Carnerillo",
+          "role": "tributary",
+          "owner": "INA-CIRSA"
+        }
+      ],
+      "aprhi_rain_stations": [
+        "1400",
+        "2100",
+        "1900",
+        "2400",
+        "3900",
+        "2900",
+        "2700",
+        "30447",
+        "30133",
+        "30489"
+      ],
+      "ina_cirsa_cuenca_nros": [
+        8
+      ],
+      "ina_cirsa_level_codes": [
+        3903,
+        2103,
+        1401,
+        1901
+      ],
+      "downstream_reservoir": {
+        "code": "30334",
+        "name": "Dique San Roque",
+        "spillway_m": 35.3
+      }
+    },
+    "santa-rosa": {
+      "name": "Río Santa Rosa",
+      "valley": "Calamuchita",
+      "aprhi_level_stations": [
+        {
+          "code": "30311",
+          "name": "Puente de Hierro (Santa Rosa)",
+          "role": "primary",
+          "owner": "APRHI",
+          "has_discharge_ls": true
+        },
+        {
+          "code": "1563",
+          "name": "Río San Miguel",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        },
+        {
+          "code": "1503",
+          "name": "Puesto Ruiz",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        }
+      ],
+      "aprhi_rain_stations": [
+        "1570",
+        "5060",
+        "1550",
+        "1560",
+        "1540",
+        "1500",
+        "1580",
+        "30440",
+        "30135",
+        "30234",
+        "30435",
+        "30241"
+      ],
+      "ina_cirsa_cuenca_nros": [
+        18
+      ],
+      "ina_cirsa_level_codes": [
+        1563,
+        1503
+      ],
+      "downstream_reservoir": {
+        "code": "30335",
+        "name": "Dique Embalse Río III",
+        "spillway_m": 46.5
+      }
+    },
+    "los-reartes": {
+      "name": "Río Los Reartes",
+      "valley": "Calamuchita",
+      "aprhi_level_stations": [
+        {
+          "code": "30215",
+          "name": "Puente RP S271 (Los Reartes)",
+          "role": "primary",
+          "owner": "APRHI",
+          "has_discharge_ls": true
+        },
+        {
+          "code": "30219",
+          "name": "Río del Medio (tributario hermano)",
+          "role": "tributary",
+          "owner": "APRHI",
+          "has_discharge_ls": true
+        }
+      ],
+      "aprhi_rain_stations": [
+        "30738",
+        "30253",
+        "30730",
+        "30725",
+        "2500",
+        "30061",
+        "30286"
+      ],
+      "ina_cirsa_cuenca_nros": [
+        17
+      ],
+      "ina_cirsa_level_codes": [],
+      "downstream_reservoir": {
+        "code": "30336",
+        "name": "Dique Los Molinos",
+        "spillway_m": 53.0
+      }
+    },
+    "mina-clavero": {
+      "name": "Río Mina Clavero",
+      "valley": "Traslasierra",
+      "aprhi_level_stations": [
+        {
+          "code": "30389",
+          "name": "Mina Clavero",
+          "role": "primary",
+          "owner": "APRHI",
+          "has_discharge_ls": true
+        },
+        {
+          "code": "30213",
+          "name": "Puente Carretero de Nono",
+          "role": "downstream",
+          "owner": "APRHI",
+          "has_discharge_ls": true
+        }
+      ],
+      "aprhi_rain_stations": [
+        "30708",
+        "3600",
+        "3700",
+        "3350",
+        "3500",
+        "4000",
+        "30397",
+        "30404"
+      ],
+      "ina_cirsa_cuenca_nros": [
+        21
+      ],
+      "ina_cirsa_level_codes": [],
+      "downstream_reservoir": {
+        "code": "30338",
+        "name": "Dique La Viña",
+        "spillway_m": 100.5
+      }
+    },
+    "anisacate": {
+      "name": "Río Anisacate",
+      "valley": "Paravachasca",
+      "aprhi_level_stations": [
+        {
+          "code": "30390",
+          "name": "Río Anisacate - RP5",
+          "role": "primary",
+          "owner": "APRHI",
+          "has_discharge_ls": false
+        },
+        {
+          "code": "3801",
+          "name": "COSAG (Anisacate)",
+          "role": "headwater",
+          "owner": "INA-CIRSA"
+        },
+        {
+          "code": "2803",
+          "name": "La Suela",
+          "role": "tributary",
+          "owner": "INA-CIRSA"
+        }
+      ],
+      "aprhi_rain_stations": [
+        "3200",
+        "14313",
+        "2600",
+        "3000",
+        "2800",
+        "2200",
+        "2300",
+        "3301",
+        "3800",
+        "1600",
+        "30248"
+      ],
+      "ina_cirsa_cuenca_nros": [
+        16
+      ],
+      "ina_cirsa_level_codes": [
+        3801,
+        2803
+      ],
+      "downstream_reservoir": null
+    }
+  },
+  "future_candidate_rivers": [
+    {
+      "slug": "rio-grande-ume-pay",
+      "name": "Río Grande (Ume Pay / Calamuchita)",
+      "valley": "Calamuchita",
+      "level_stations": [
+        {
+          "code": "60009",
+          "source": "APRHI",
+          "name": "Río Grande - Ume Pay"
+        },
+        {
+          "code": "36950",
+          "source": "INA_ALERTA5",
+          "name": "Grande - Ume Pay"
+        }
+      ],
+      "rain_stations": [
+        "1570",
+        "5060",
+        "30440"
+      ],
+      "lat": -32.2183,
+      "lon": -64.7514
+    },
+    {
+      "slug": "el-durazno",
+      "name": "Río El Durazno (Comechingones)",
+      "valley": "Calamuchita",
+      "level_stations": [
+        {
+          "code": "36918",
+          "source": "INA_ALERTA5",
+          "name": "Durazno - La Florida"
+        }
+      ],
+      "rain_stations": [
+        "39108",
+        "30433"
+      ],
+      "lat": -32.2158,
+      "lon": -64.7658
+    },
+    {
+      "slug": "quillinzo",
+      "name": "Río Quillinzo",
+      "valley": "Calamuchita",
+      "level_stations": [
+        {
+          "code": "30310",
+          "source": "APRHI",
+          "name": "Río Quillinzo"
+        }
+      ],
+      "rain_stations": [],
+      "lat": -32.33,
+      "lon": -64.55
+    },
+    {
+      "slug": "rio-de-la-cruz",
+      "name": "Río de la Cruz",
+      "valley": "Calamuchita",
+      "level_stations": [
+        {
+          "code": "30218",
+          "source": "APRHI",
+          "name": "Río de la Cruz"
+        }
+      ],
+      "rain_stations": [],
+      "lat": -32.29,
+      "lon": -64.48
+    },
+    {
+      "slug": "los-chorrillos",
+      "name": "Arroyo Los Chorrillos (Cabalango / Tanti)",
+      "valley": "Punilla",
+      "level_stations": [
+        {
+          "code": "30341",
+          "source": "APRHI",
+          "name": "Río Los Chorrillos"
+        },
+        {
+          "code": "1301",
+          "source": "INA_CIRSA",
+          "name": "Los Chorrillos"
+        }
+      ],
+      "rain_stations": [
+        "30447",
+        "30437"
+      ],
+      "lat": -31.385,
+      "lon": -64.54
+    },
+    {
+      "slug": "las-mojarras",
+      "name": "Arroyo Las Mojarras",
+      "valley": "Punilla",
+      "level_stations": [
+        {
+          "code": "30373",
+          "source": "APRHI",
+          "name": "Río Las Mojarras"
+        }
+      ],
+      "rain_stations": [
+        "30447"
+      ],
+      "lat": -31.3413,
+      "lon": -64.4873
+    },
+    {
+      "slug": "rio-del-medio",
+      "name": "Río del Medio (La Cumbrecita)",
+      "valley": "Calamuchita",
+      "level_stations": [
+        {
+          "code": "30219",
+          "source": "APRHI",
+          "name": "Río del Medio - Puente RP S271"
+        }
+      ],
+      "rain_stations": [
+        "30730",
+        "30061"
+      ],
+      "lat": -31.8807,
+      "lon": -64.5689
+    },
+    {
+      "slug": "los-espinillos",
+      "name": "Río Los Espinillos",
+      "valley": "Calamuchita",
+      "level_stations": [
+        {
+          "code": "70009",
+          "source": "APRHI",
+          "name": "Río Los Espinillos - Golpe de Agua"
+        }
+      ],
+      "rain_stations": [
+        "30725",
+        "2500",
+        "30232"
+      ],
+      "lat": -31.8394,
+      "lon": -64.6033
+    },
+    {
+      "slug": "san-pedro",
+      "name": "Río San Pedro",
+      "valley": "Calamuchita / Paravachasca",
+      "level_stations": [
+        {
+          "code": "30381",
+          "source": "APRHI",
+          "name": "Río San Pedro"
+        }
+      ],
+      "rain_stations": [
+        "30243",
+        "30723"
+      ],
+      "lat": -31.7662,
+      "lon": -64.5368
+    },
+    {
+      "slug": "panaholma-los-sauces",
+      "name": "Río Panaholma y Río de los Sauces",
+      "valley": "Traslasierra",
+      "level_stations": [
+        {
+          "code": "30213",
+          "source": "APRHI",
+          "name": "Puente Carretero de Nono"
+        }
+      ],
+      "rain_stations": [
+        "4000",
+        "3350"
+      ],
+      "lat": -31.8045,
+      "lon": -65.0044
+    },
+    {
+      "slug": "suquia",
+      "name": "Río Suquía (La Calera - Córdoba)",
+      "valley": "Sierras Chicas / Capital",
+      "level_stations": [
+        {
+          "code": "30372",
+          "source": "INA_CIRSA",
+          "name": "Diquecito (Omixom)"
+        }
+      ],
+      "rain_stations": [],
+      "lat": -31.345,
+      "lon": -64.335
+    },
+    {
+      "slug": "guanasacate-jesus-maria",
+      "name": "Río Guanasacate / Jesús María",
+      "valley": "Sierras Chicas Norte",
+      "level_stations": [
+        {
+          "code": "33948",
+          "source": "INA_ALERTA5",
+          "name": "Guanasacate - Jesús María"
+        }
+      ],
+      "rain_stations": [
+        "33723",
+        "33353"
+      ],
+      "lat": -30.9703,
+      "lon": -64.0911
+    },
+    {
+      "slug": "santa-catalina",
+      "name": "Río Santa Catalina (Colonia Hogar)",
+      "valley": "Sierras Chicas Norte",
+      "level_stations": [
+        {
+          "code": "37559",
+          "source": "INA_ALERTA5",
+          "name": "Santa Catalina - Colonia Hogar"
+        },
+        {
+          "code": "4333",
+          "source": "INA_CIRSA",
+          "name": "Colonia Hogar"
+        }
+      ],
+      "rain_stations": [
+        "39188"
+      ],
+      "lat": -30.8492,
+      "lon": -64.2739
+    },
+    {
+      "slug": "segundo-xanaes",
+      "name": "Río Segundo / Xanaes (Los Molinos - Despeñaderos)",
+      "valley": "Paravachasca / Llanura",
+      "level_stations": [
+        {
+          "code": "30228",
+          "source": "APRHI",
+          "name": "RPE56 - Los Molinos"
+        },
+        {
+          "code": "37574",
+          "source": "INA_ALERTA5",
+          "name": "Segundo - Despeñaderos RN Nº 3"
+        }
+      ],
+      "rain_stations": [],
+      "lat": -31.8033,
+      "lon": -64.3089
+    },
+    {
+      "slug": "tercero-ctalamochita",
+      "name": "Río Tercero / Ctalamochita (Piedras Moras - Almafuerte)",
+      "valley": "Calamuchita",
+      "level_stations": [
+        {
+          "code": "34345",
+          "source": "INA_ALERTA5",
+          "name": "Tercero - Piedras Moras"
+        }
+      ],
+      "rain_stations": [],
+      "lat": -32.1694,
+      "lon": -64.2328
+    }
+  ],
+  "reservoirs": [
+    {
+      "code": "11610",
+      "name": "Dique Paso de las Carretas",
+      "owner": "SNIH",
+      "lat": -33.333333,
+      "lon": -65.866667
+    },
+    {
+      "code": "11613",
+      "name": "Dique Villa Mercedes",
+      "owner": "SNIH",
+      "lat": -33.653936,
+      "lon": -65.533617
+    },
+    {
+      "code": "1222",
+      "name": "Dique Sotomayor - Embalse",
+      "owner": "SNIH",
+      "lat": -28.59,
+      "lon": -65.288333
+    },
+    {
+      "code": "1224",
+      "name": "Dique Belén - Embalse",
+      "owner": "SNIH",
+      "lat": -27.615,
+      "lon": -67.016389
+    },
+    {
+      "code": "14011",
+      "name": "Reservorio Tecnópolis",
+      "owner": "SNIH",
+      "lat": -34.561111,
+      "lon": -58.507778
+    },
+    {
+      "code": "14216",
+      "name": "Dique Aforador",
+      "owner": "SNIH",
+      "lat": -32.933333,
+      "lon": -62.316667
+    },
+    {
+      "code": "14301",
+      "name": "Piedras Moras",
+      "owner": "SNIH",
+      "lat": -32.15,
+      "lon": -64.216667
+    },
+    {
+      "code": "1820",
+      "name": "Dulce - Dique Los Quiroga",
+      "owner": "SNIH",
+      "lat": -27.651,
+      "lon": -64.362614
+    },
+    {
+      "code": "1854",
+      "name": "Embalse Cruz Bajada",
+      "owner": "SNIH",
+      "lat": -25.715833,
+      "lon": -63.891667
+    },
+    {
+      "code": "30221",
+      "name": "Dique La Quebrada",
+      "owner": "APRHI",
+      "lat": -31.149299,
+      "lon": -64.342102,
+      "spillway_m": 34.0
+    },
+    {
+      "code": "30223",
+      "name": "Dique El Cajón",
+      "owner": "APRHI",
+      "lat": -30.853375,
+      "lon": -64.550332
+    },
+    {
+      "code": "30224",
+      "name": "Dique El Chañar",
+      "owner": "APRHI",
+      "lat": -33.994833,
+      "lon": -65.075426
+    },
+    {
+      "code": "30226",
+      "name": "Dique Pichanas",
+      "owner": "APRHI",
+      "lat": -30.906194,
+      "lon": -65.184808
+    },
+    {
+      "code": "30256",
+      "name": "Dique Arroyo Corto",
+      "owner": "EPEC",
+      "lat": -32.224641,
+      "lon": -64.56808
+    },
+    {
+      "code": "30299",
+      "name": "Dique Cruz del Eje",
+      "owner": "EPEC",
+      "lat": -30.770752,
+      "lon": -64.757715,
+      "spillway_m": 37.2
+    },
+    {
+      "code": "30334",
+      "name": "Dique San Roque",
+      "owner": "APRHI",
+      "lat": -31.3730865,
+      "lon": -64.4322373,
+      "spillway_m": 35.3
+    },
+    {
+      "code": "30335",
+      "name": "Dique Embalse Río III",
+      "owner": "APRHI",
+      "lat": -32.1790082,
+      "lon": -64.4221887,
+      "spillway_m": 46.5
+    },
+    {
+      "code": "30336",
+      "name": "Dique Los Molinos",
+      "owner": "APRHI",
+      "lat": -31.816284,
+      "lon": -64.501671,
+      "spillway_m": 53.0
+    },
+    {
+      "code": "30337",
+      "name": "Dique Piedras Moras",
+      "owner": "APRHI",
+      "lat": -32.16701,
+      "lon": -64.245372
+    },
+    {
+      "code": "30338",
+      "name": "Dique La Viña",
+      "owner": "APRHI",
+      "lat": -31.871266,
+      "lon": -65.03487,
+      "spillway_m": 100.5,
+      "aprhi_table_spillway_m": 95.0,
+      "note": "Verificar escala APRHI (95.00 m) vs cota física histórica (100.50 m) antes de usar margen absoluto.",
+      "outlet_sensor_code": "60005"
+    },
+    {
+      "code": "30339",
+      "name": "Dique Cerro Pelado",
+      "owner": "APRHI",
+      "lat": -32.224424,
+      "lon": -64.641598
+    },
+    {
+      "code": "30343",
+      "name": "Dique Cassaffousth (2° Usina)",
+      "owner": "APRHI",
+      "lat": -32.171069,
+      "lon": -64.382991
+    },
+    {
+      "code": "30347",
+      "name": "Dique Boca de Río",
+      "owner": "APRHI",
+      "lat": -31.913973,
+      "lon": -65.1128814
+    },
+    {
+      "code": "30388",
+      "name": "Dique Dumesnil",
+      "owner": "APRHI",
+      "lat": -31.322124,
+      "lon": -64.331071
+    },
+    {
+      "code": "30508",
+      "name": "Dique Reolín",
+      "owner": "APRHI",
+      "lat": -32.191025,
+      "lon": -64.323335
+    }
+  ],
+  "ina_cirsa_cuencas": [
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 1,
+      "nombre": "Cuenca Ascochinga",
+      "nombre_corto": "ASCOCHINGA"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 2,
+      "nombre": "Cuenca Río Carnero",
+      "nombre_corto": "CARNERO"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 3,
+      "nombre": "Cuenca A. Salsipuedes",
+      "nombre_corto": "A.SALSIP."
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 4,
+      "nombre": "Cuenca A° Saldán",
+      "nombre_corto": "SALDÁN"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 5,
+      "nombre": "Cuenca Media Río Suquía",
+      "nombre_corto": "SUQUÍA"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 6,
+      "nombre": "Zona O Ciudad de Córdoba",
+      "nombre_corto": "O CBA"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 7,
+      "nombre": "Cuenca A° La Cañada / Córdoba",
+      "nombre_corto": "CAÑADA"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 8,
+      "nombre": "Cuenca Río Cosquín",
+      "nombre_corto": "COSQUÍN"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 9,
+      "nombre": "Cuencas Aº Las Mojarras / Chorrillos",
+      "nombre_corto": "MOJARRAS"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 11,
+      "nombre": "San Antonio - Cuenca ALTA",
+      "nombre_corto": "SA ALTO"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 12,
+      "nombre": "San Antonio - Cuenca MEDIA",
+      "nombre_corto": "SA MEDIA"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 13,
+      "nombre": "San Antonio - Cuenca BAJA",
+      "nombre_corto": "SA BAJA"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 14,
+      "nombre": "Cuenca A° Las Jarillas",
+      "nombre_corto": "JARILLAS"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 15,
+      "nombre": "Zona Perilago / Embalse San Roque",
+      "nombre_corto": "PERILAGO"
+    },
+    {
+      "hs_ventana": 8,
+      "nivel": "NORMAL",
+      "nro": 16,
+      "nombre": "Cuenca Río Anisacate",
+      "nombre_corto": "ANISACATE"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 17,
+      "nombre": "Cuenca Río Los Espinillos",
+      "nombre_corto": "ESPINILLOS"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 18,
+      "nombre": "Cuenca Río Santa Rosa",
+      "nombre_corto": "S.ROSA"
+    },
+    {
+      "hs_ventana": 12,
+      "nivel": "NORMAL",
+      "nro": 19,
+      "nombre": "Cuenca Alta Río Cuarto",
+      "nombre_corto": "R.CUARTO"
+    },
+    {
+      "hs_ventana": null,
+      "nivel": "INACTIVA",
+      "nro": 20,
+      "nombre": "Zona Sur de Córdoba",
+      "nombre_corto": "SUR CBA."
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 21,
+      "nombre": "Cuenca Río Los Sauces",
+      "nombre_corto": "SAUCES"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 22,
+      "nombre": "San Guillermo",
+      "nombre_corto": "San Guille"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 25,
+      "nombre": "Sta. Catalina",
+      "nombre_corto": "S.CATALINA"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 26,
+      "nombre": "Panaholma",
+      "nombre_corto": "Panaholma"
+    },
+    {
+      "hs_ventana": 6,
+      "nivel": "NORMAL",
+      "nro": 27,
+      "nombre": "Quilpo",
+      "nombre_corto": "Quilpo"
+    }
+  ],
+  "ina_cirsa_stations": [
+    {
+      "code": "100",
+      "name": "Santo Tomás",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.565278,
+      "lon": -64.826373
+    },
+    {
+      "code": "1010",
+      "name": "Confluencia Malambo",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.498333,
+      "lon": -64.679146
+    },
+    {
+      "code": "1100",
+      "name": "CIRSA - Villa Carlos Paz",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.399167,
+      "lon": -64.4737
+    },
+    {
+      "code": "1300",
+      "name": "Los Chorrillos",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.41056,
+      "lon": -64.615083
+    },
+    {
+      "code": "1400",
+      "name": "La Hoyada",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.359387,
+      "lon": -64.694003
+    },
+    {
+      "code": "1500",
+      "name": "Puesto Ruiz",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.04,
+      "lon": -64.71
+    },
+    {
+      "code": "1510",
+      "name": "La Estancia - Calamuchita",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.061317,
+      "lon": -64.52331
+    },
+    {
+      "code": "1530",
+      "name": "El Seminario",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.036,
+      "lon": -64.635
+    },
+    {
+      "code": "1540",
+      "name": "Los Corrales",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.042,
+      "lon": -64.82
+    },
+    {
+      "code": "1550",
+      "name": "Río Tabaquillo",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.04,
+      "lon": -64.767
+    },
+    {
+      "code": "1560",
+      "name": "Río San Miguel",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.015,
+      "lon": -64.807
+    },
+    {
+      "code": "1570",
+      "name": "Escuela Champaqui",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.992,
+      "lon": -64.909
+    },
+    {
+      "code": "1580",
+      "name": "Atos Pampa",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.999,
+      "lon": -64.637
+    },
+    {
+      "code": "1600",
+      "name": "Anisacate",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.723611,
+      "lon": -64.404714
+    },
+    {
+      "code": "1700",
+      "name": "La Quebrada",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.488333,
+      "lon": -64.599695
+    },
+    {
+      "code": "1800",
+      "name": "El Cajón",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.442778,
+      "lon": -64.69193
+    },
+    {
+      "code": "1900",
+      "name": "Carnerillo",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.209991,
+      "lon": -64.553778
+    },
+    {
+      "code": "200",
+      "name": "Puesto Pereyra (Los Gigantes)",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.448889,
+      "lon": -64.808874
+    },
+    {
+      "code": "2100",
+      "name": "San José de los Ríos",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.251467,
+      "lon": -64.604589
+    },
+    {
+      "code": "2200",
+      "name": "San Bernardo",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.563463,
+      "lon": -64.606912
+    },
+    {
+      "code": "2300",
+      "name": "Observatorio Bosque Alegre",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.598333,
+      "lon": -64.549695
+    },
+    {
+      "code": "2400",
+      "name": "Pampa de Olaen",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.190833,
+      "lon": -64.60721
+    },
+    {
+      "code": "2470",
+      "name": "San Gregorio",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.045652,
+      "lon": -64.711219
+    },
+    {
+      "code": "2500",
+      "name": "Escuela Ceferino Namuncurá",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.865833,
+      "lon": -64.884165
+    },
+    {
+      "code": "2600",
+      "name": "Paso de las Piedras",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.650833,
+      "lon": -64.828869
+    },
+    {
+      "code": "2700",
+      "name": "Villa Giardino",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.051667,
+      "lon": -64.501664
+    },
+    {
+      "code": "2751",
+      "name": "Los Cardos - El Perchel",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.087133,
+      "lon": -64.587301
+    },
+    {
+      "code": "2800",
+      "name": "La Suela",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.643076,
+      "lon": -64.590062
+    },
+    {
+      "code": "2900",
+      "name": "Villa Caeiro",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.291389,
+      "lon": -64.460261
+    },
+    {
+      "code": "300",
+      "name": "La Casita",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.483333,
+      "lon": -64.741653
+    },
+    {
+      "code": "3000",
+      "name": "San Clemente",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.698903,
+      "lon": -64.636217
+    },
+    {
+      "code": "3051",
+      "name": "Rep. Cerro Minero San Roque",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.329722,
+      "lon": -64.424986
+    },
+    {
+      "code": "3100",
+      "name": "Conf. San Guillermo",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.283972,
+      "lon": -64.881245
+    },
+    {
+      "code": "3200",
+      "name": "Parque Nacional El Condorito",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.708056,
+      "lon": -64.758042
+    },
+    {
+      "code": "3301",
+      "name": "Santa Ana",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.649722,
+      "lon": -64.539989
+    },
+    {
+      "code": "3350",
+      "name": "Villa Rafael Benegas",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.658056,
+      "lon": -64.948586
+    },
+    {
+      "code": "3500",
+      "name": "La Palmita",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.71,
+      "lon": -64.955546
+    },
+    {
+      "code": "3600",
+      "name": "Puesto El Manzano",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.698611,
+      "lon": -64.893039
+    },
+    {
+      "code": "3700",
+      "name": "Puesto Las Calles Pampa de Achala",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.757222,
+      "lon": -64.85416
+    },
+    {
+      "code": "3800",
+      "name": "COSAG",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.697753,
+      "lon": -64.538349
+    },
+    {
+      "code": "3900",
+      "name": "Las Junturas Cosquín",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.209247,
+      "lon": -64.486743
+    },
+    {
+      "code": "400",
+      "name": "Cañada Larga (Copina)",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.575,
+      "lon": -64.711647
+    },
+    {
+      "code": "4050",
+      "name": "Pan de Azúcar",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.233333,
+      "lon": -64.418885
+    },
+    {
+      "code": "4200",
+      "name": "Chateau",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.366111,
+      "lon": -64.251664
+    },
+    {
+      "code": "4300",
+      "name": "Ea. Las Minas",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -30.893278,
+      "lon": -64.424694
+    },
+    {
+      "code": "4330",
+      "name": "Colonia Hogar",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -30.853441,
+      "lon": -64.291515
+    },
+    {
+      "code": "4350",
+      "name": "Carape",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -30.978103,
+      "lon": -64.38425
+    },
+    {
+      "code": "4700",
+      "name": "Camino de Las Sierras",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.446944,
+      "lon": -64.347199
+    },
+    {
+      "code": "4800",
+      "name": "Camino El Cuadrado",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.097778,
+      "lon": -64.446922
+    },
+    {
+      "code": "500",
+      "name": "El Galpón",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.508056,
+      "lon": -64.819994
+    },
+    {
+      "code": "5000",
+      "name": "Los Arroyitos",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.626111,
+      "lon": -65.222333
+    },
+    {
+      "code": "5060",
+      "name": "Tres Árboles",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.053889,
+      "lon": -64.91553
+    },
+    {
+      "code": "5100",
+      "name": "Alpa Corral",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.617778,
+      "lon": -64.793317
+    },
+    {
+      "code": "5900",
+      "name": "Candonga",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.095,
+      "lon": -64.345
+    },
+    {
+      "code": "6000",
+      "name": "Ea. La Paz - Ascochinga",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -30.965022,
+      "lon": -64.242233
+    },
+    {
+      "code": "700",
+      "name": "Confluencia El Cajón",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.489722,
+      "lon": -64.63888
+    },
+    {
+      "code": "900",
+      "name": "Puesto Garay",
+      "tipo": "LLUVIA",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.415278,
+      "lon": -64.735275
+    },
+    {
+      "code": "1013",
+      "name": "Confluencia Malambo",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.495228,
+      "lon": -64.679261
+    },
+    {
+      "code": "1301",
+      "name": "Los Chorrillos",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.410333,
+      "lon": -64.615045
+    },
+    {
+      "code": "1401",
+      "name": "La Hoyada",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.357222,
+      "lon": -64.694149
+    },
+    {
+      "code": "1563",
+      "name": "Río San Miguel",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -32.015,
+      "lon": -64.812
+    },
+    {
+      "code": "1801",
+      "name": "El Cajón",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.448744,
+      "lon": -64.69308
+    },
+    {
+      "code": "1901",
+      "name": "Carnerillo Nivel",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.209992,
+      "lon": -64.553774
+    },
+    {
+      "code": "2103",
+      "name": "San José de los Rios",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.248816,
+      "lon": -64.604084
+    },
+    {
+      "code": "2471",
+      "name": "San Gregorio",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.045805,
+      "lon": -64.711784
+    },
+    {
+      "code": "2803",
+      "name": "La Suela",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.642126,
+      "lon": -64.590716
+    },
+    {
+      "code": "30372",
+      "name": "Diquecito (Omixom)",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.353611,
+      "lon": -64.393317
+    },
+    {
+      "code": "3101",
+      "name": "San Guillermo",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.283244,
+      "lon": -64.884168
+    },
+    {
+      "code": "3801",
+      "name": "COSAG",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.694444,
+      "lon": -64.53472
+    },
+    {
+      "code": "3903",
+      "name": "Las Junturas Cosquín",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.208284,
+      "lon": -64.484994
+    },
+    {
+      "code": "4333",
+      "name": "Colonia Hogar",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -30.853524,
+      "lon": -64.291515
+    },
+    {
+      "code": "6003",
+      "name": "Ea. La Paz - Ascochinga",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -30.965141,
+      "lon": -64.238762
+    },
+    {
+      "code": "703",
+      "name": "Confluencia El Cajón",
+      "tipo": "NIVEL",
+      "activo": true,
+      "en_mantenimiento": false,
+      "lat": -31.485796,
+      "lon": -64.636678
+    }
+  ],
+  "all_sierra_stations": [
+    {
+      "code": "14209",
+      "name": "Ume Pay",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA Y LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.218361,
+      "lon": -64.751497,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Cerro Pelado"
+    },
+    {
+      "code": "14306",
+      "name": "La Florida",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "PLUVIOLIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.2155,
+      "lon": -64.765722,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Cerro Pelado"
+    },
+    {
+      "code": "1500",
+      "name": "Puesto Ruiz",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.04,
+      "lon": -64.71,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1503",
+      "name": "Puesto Ruiz",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.04,
+      "lon": -64.725,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1510",
+      "name": "La Estancia - Calamuchita",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.061317,
+      "lon": -64.52331,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1530",
+      "name": "El Seminario",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.036,
+      "lon": -64.635,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1540",
+      "name": "Los Corrales",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.042,
+      "lon": -64.82,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1553",
+      "name": "Río El Tabaquillo",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.04,
+      "lon": -64.767,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1560",
+      "name": "Río San Miguel",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.015,
+      "lon": -64.807,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1563",
+      "name": "Río San Miguel",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.015,
+      "lon": -64.812,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1570",
+      "name": "Escuela Champaqui",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.992,
+      "lon": -64.909,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "1580",
+      "name": "Atos Pampa",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.999,
+      "lon": -64.637,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30061",
+      "name": "La Cumbrecita",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.9014,
+      "lon": -64.7689,
+      "department": "CALAMUCHITA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30114",
+      "name": "Cap. del Carmen (Cuenca Alta R. Grande)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.2042,
+      "lon": -64.8153,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Cerro Pelado"
+    },
+    {
+      "code": "30127",
+      "name": "Villa Amancay",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.2024,
+      "lon": -64.5626,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30131",
+      "name": "Villa del Dique",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.1706,
+      "lon": -64.453,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30132",
+      "name": "Rodeo de los Caballos",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.4825,
+      "lon": -64.7911,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30135",
+      "name": "San Miguel de los Ríos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.0202,
+      "lon": -64.8116,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30138",
+      "name": "Cuenca Alta R. Los Sauces-Huerta Vieja",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.509,
+      "lon": -64.7322,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30215",
+      "name": "Río Los Reartes - Puente RP S271",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.925666,
+      "lon": -64.577135,
+      "department": "CALAMUCHITA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30218",
+      "name": "Río de la Cruz - Puente RP E61",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.298869,
+      "lon": -64.481141,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30219",
+      "name": "Río Del Medio Puente RP S271",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.880684,
+      "lon": -64.568947,
+      "department": "CALAMUCHITA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30233",
+      "name": "Cañada del Sauce",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.368667,
+      "lon": -64.647722,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30234",
+      "name": "Río Santa Rosa (Cuenca Media)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.0327,
+      "lon": -64.6478,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30235",
+      "name": "Río de Los Sauces (Sur Pueblo)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.5518,
+      "lon": -64.6024,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30241",
+      "name": "Villa General Belgrano",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.969067,
+      "lon": -64.534368,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30253",
+      "name": "Los Reartes",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.925382,
+      "lon": -64.578196,
+      "department": "CALAMUCHITA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30256",
+      "name": "Dique Arroyo Corto",
+      "owner": "EPEC",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -32.224641,
+      "lon": -64.56808,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Arroyo Corto"
+    },
+    {
+      "code": "30286",
+      "name": "Villa Ciudad Parque",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.89493,
+      "lon": -64.541618,
+      "department": "CALAMUCHITA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30310",
+      "name": "Río Quillinzo - Puente RP 23",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.276497,
+      "lon": -64.527225,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30311",
+      "name": "Río Santa Rosa - Puente de Hierro",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.058402,
+      "lon": -64.549062,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30335",
+      "name": "APRHi - Dique Embalse Río III",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -32.179008,
+      "lon": -64.422189,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30339",
+      "name": "Dique Cerro Pelado",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -32.224424,
+      "lon": -64.641598,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Cerro Pelado"
+    },
+    {
+      "code": "30343",
+      "name": "Dique Cassaffousth (2° Usina)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -32.171069,
+      "lon": -64.382991,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb. Ing. B. Reolin"
+    },
+    {
+      "code": "30430",
+      "name": "Cuenca Letanias -Los Vallecitos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.3602,
+      "lon": -64.8555,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Cerro Pelado"
+    },
+    {
+      "code": "30431",
+      "name": "Cuenca Lutti",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.3216,
+      "lon": -64.706,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30433",
+      "name": "Cuenca Durazno",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.104167,
+      "lon": -64.786111,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Cerro Pelado"
+    },
+    {
+      "code": "30435",
+      "name": "Cuenca Sta Rosa (Yaroma)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.083333,
+      "lon": -64.697222,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30440",
+      "name": "Cuenca Alta Tabaquillo",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.039413,
+      "lon": -64.855988,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30445",
+      "name": "Calmayo",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.0246,
+      "lon": -64.466505,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Piedras Moras"
+    },
+    {
+      "code": "30465",
+      "name": "Río de la Cruz- Paso Cabral",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.4078,
+      "lon": -64.508,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Río Tercero"
+    },
+    {
+      "code": "30508",
+      "name": "Dique Reolín (3° Usina)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -32.191025,
+      "lon": -64.323335,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Piedras Moras"
+    },
+    {
+      "code": "30532",
+      "name": "San Agustín",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.980113,
+      "lon": -64.37078,
+      "department": "CALAMUCHITA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30537",
+      "name": "Las Mulatas",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.895779,
+      "lon": -64.595314,
+      "department": "CALAMUCHITA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30540",
+      "name": "Finca Benito",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.254517,
+      "lon": -64.627923,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Arroyo Corto"
+    },
+    {
+      "code": "30738",
+      "name": "Cca Alta Los Reartes",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.96371,
+      "lon": -64.814452,
+      "department": "CALAMUCHITA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "5060",
+      "name": "Tres Árboles",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.053889,
+      "lon": -64.91553,
+      "department": "CALAMUCHITA",
+      "basin": "Rio Santa Rosa",
+      "subbasin": "Rio Tabaquillo - El Durazno",
+      "subbasin_embalse": "Emb Cerro Pelado"
+    },
+    {
+      "code": "60009",
+      "name": "APRHi - Ume Pay",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.218353,
+      "lon": -64.751419,
+      "department": "CALAMUCHITA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Cerro Pelado"
+    },
+    {
+      "code": "30137",
+      "name": "Lab. Hidraulica-UNC",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.441,
+      "lon": -64.191,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30139",
+      "name": "Azotea Ed. Central",
+      "owner": "EPEC",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.4072,
+      "lon": -64.1862,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30191",
+      "name": "Arroyo La Cañada - Manantiales",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.454678,
+      "lon": -64.238099,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30211",
+      "name": "Río Suquía - Puente Villa Warcalde",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.34113,
+      "lon": -64.291718,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30212",
+      "name": "Arroyo La Cañada - Puente calle La Rioja",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.408974,
+      "lon": -64.190345,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30214",
+      "name": "Río Suquía - Centro Cívico",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.41801,
+      "lon": -64.173082,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30242",
+      "name": "Campus UBP",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.338743,
+      "lon": -64.255597,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30287",
+      "name": "Villa Retiro BioagroindustriaCba",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.3382,
+      "lon": -64.1389,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30346",
+      "name": "Puente Sagrada Familia",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.391089,
+      "lon": -64.232848,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30414",
+      "name": "Estación Experimental",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOFREATIMÉTRICAS",
+      "estacion_nivel": "No aplica",
+      "lat": -31.410936,
+      "lon": -64.190519,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30538",
+      "name": "UPC HTA",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.370541,
+      "lon": -64.254818,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30555",
+      "name": "Campo experimental UCC",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.489027,
+      "lon": -64.242357,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30590",
+      "name": "Epec Don Bosco",
+      "owner": "EPEC",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.375616,
+      "lon": -64.257276,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30591",
+      "name": "Este",
+      "owner": "EPEC",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.42903,
+      "lon": -64.135271,
+      "department": "CAPITAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "4200",
+      "name": "Chateau",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.366111,
+      "lon": -64.251664,
+      "department": "CAPITAL",
+      "basin": "Suquía",
+      "subbasin": "Suquia",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14236",
+      "name": "Primero - Jesús María",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.976944,
+      "lon": -64.139444,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14314",
+      "name": "Guanasacate - Jesús María",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA Y LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -30.970278,
+      "lon": -64.091111,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30007",
+      "name": "Monte Cristo",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.3609,
+      "lon": -63.9694,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Carnero-Salsipuedes",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30026",
+      "name": "Arroyo Chiviquin",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.1871,
+      "lon": -64.4161,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30027",
+      "name": "Arroyo Los Quebrachitos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.1996,
+      "lon": -64.3654,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30083",
+      "name": "Ascochinga",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.9598,
+      "lon": -64.2831,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30107",
+      "name": "Colonia Caroya",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.0199,
+      "lon": -64.0448,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Carnero-Salsipuedes",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30180",
+      "name": "Río Saldán - Saldán",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.316266,
+      "lon": -64.313059,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30187",
+      "name": "Río Ceballos - Puente San José",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.182002,
+      "lon": -64.314422,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30188",
+      "name": "Río Ceballos - Puente Amuchástegui",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.158434,
+      "lon": -64.316157,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30196",
+      "name": "Arroyo Saldán - Unquillo",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.247611,
+      "lon": -64.304799,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30221",
+      "name": "Dique La Quebrada",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -31.149299,
+      "lon": -64.342102,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb La Quebrada"
+    },
+    {
+      "code": "30236",
+      "name": "Los Hornillos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.163477,
+      "lon": -64.366722,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb La Quebrada"
+    },
+    {
+      "code": "30238",
+      "name": "Cuenca  Alta Colanchanga",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.138923,
+      "lon": -64.40179,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb La Quebrada"
+    },
+    {
+      "code": "30266",
+      "name": "Tinoco",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.079109,
+      "lon": -63.850986,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Carnero-Salsipuedes",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30372",
+      "name": "El Diquecito La Calera",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.354568,
+      "lon": -64.392564,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb El Diquecito"
+    },
+    {
+      "code": "30388",
+      "name": "Dique Dumesnil",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -31.322124,
+      "lon": -64.331071,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb Mal Paso"
+    },
+    {
+      "code": "30436",
+      "name": "Agua de Oro",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.0644,
+      "lon": -64.3459,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Carnero-Salsipuedes",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30444",
+      "name": "Cuenca Salsipuedes (La Estancita)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.12231,
+      "lon": -64.34827,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "4050",
+      "name": "Pan de Azúcar",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.233333,
+      "lon": -64.418885,
+      "department": "COLON",
+      "basin": "Rio Suquia",
+      "subbasin": "Suquia-Cosquin",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "4400",
+      "name": "El Diquecito",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.358673,
+      "lon": -64.396878,
+      "department": "COLON",
+      "basin": "Rio Suquia",
+      "subbasin": "Suquia",
+      "subbasin_embalse": "Emb El Diquecito"
+    },
+    {
+      "code": "4500",
+      "name": "Capilla Buffo",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.194444,
+      "lon": -64.36442,
+      "department": "COLON",
+      "basin": "Rio Saldan",
+      "subbasin": "Saldan",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "5900",
+      "name": "Candonga",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.095,
+      "lon": -64.345,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Carnero-Salsipuedes",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "60001",
+      "name": "Cno Ascochinga - La Cumbre",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.93976,
+      "lon": -64.40134,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "69999",
+      "name": "CIRSA - Diquecito",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.353609,
+      "lon": -64.393913,
+      "department": "COLON",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb El Diquecito"
+    },
+    {
+      "code": "2470",
+      "name": "San Gregorio",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.045652,
+      "lon": -64.711219,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "2471",
+      "name": "San Gregorio",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.045805,
+      "lon": -64.711784,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30060",
+      "name": "Villa de Soto",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.8684,
+      "lon": -64.9895,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Soto",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30142",
+      "name": "Characato",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.12544,
+      "lon": -64.737031,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30167",
+      "name": "Cruz Del Eje (DGI)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.762717,
+      "lon": -64.756448,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30170",
+      "name": "Río La Candelaria",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.9362,
+      "lon": -64.8402,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30173",
+      "name": "Inicio canal los Indios Soto",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -30.864316,
+      "lon": -64.951538,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Soto",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30174",
+      "name": "Pichanas MD",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -30.8279,
+      "lon": -65.1701,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30175",
+      "name": "Pichanas MI",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -30.832745,
+      "lon": -65.173243,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30181",
+      "name": "Tuclame",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "PLUVIOHIDROMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -30.741254,
+      "lon": -65.242453,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Guasapampa",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30183",
+      "name": "Inicio Canal Las Tapias Soto",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "PLUVIOHIDROMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -30.863894,
+      "lon": -64.951388,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Soto",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30190",
+      "name": "Canal Maestro - Villa de Soto",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -30.883594,
+      "lon": -64.936524,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Soto",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30192",
+      "name": "Canal Maestro - Inicio",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMETEOROLÓGICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -30.760854,
+      "lon": -64.762796,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30193",
+      "name": "Santa Ana MI",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -30.817239,
+      "lon": -65.182783,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30299",
+      "name": "Dique Cruz del Eje",
+      "owner": "EPEC",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -30.770752,
+      "lon": -64.757715,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30429",
+      "name": "Cuenca Candelaria",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.0945,
+      "lon": -64.8726,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Soto",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30441",
+      "name": "Cuenca Quilpo",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.999404,
+      "lon": -64.713398,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30488",
+      "name": "Cruz de Caña",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.068325,
+      "lon": -64.932148,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30491",
+      "name": "Pichanas -Sta. Ana",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.79223,
+      "lon": -65.18629,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30494",
+      "name": "Las Playas",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.724317,
+      "lon": -64.848028,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30552",
+      "name": "Finca Robledo Balzarini",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.84579,
+      "lon": -65.027992,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30558",
+      "name": "Los Chañaritos",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.57397,
+      "lon": -64.95086,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Arroyo La Cortadera",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "3101",
+      "name": "San Guillermo",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.283244,
+      "lon": -64.884168,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Soto",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "60003",
+      "name": "Río de La Candelaria",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -30.902535,
+      "lon": -64.824097,
+      "department": "CRUZ DEL EJE",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30721",
+      "name": "Cca Alta Totoral",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.74245,
+      "lon": -64.282505,
+      "department": "ISCHILÍN",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30776",
+      "name": "APRHI-Villa Colimba-Ischin",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.56769,
+      "lon": -64.404651,
+      "department": "ISCHILÍN",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Seco y Arroyo Ischilín",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30113",
+      "name": "San Carlos Minas",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.1704,
+      "lon": -65.1087,
+      "department": "MINAS",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Emb Pichanas"
+    },
+    {
+      "code": "30226",
+      "name": "Dique Pichanas",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -30.906194,
+      "lon": -65.184808,
+      "department": "MINAS",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Emb Pichanas"
+    },
+    {
+      "code": "30244",
+      "name": "Serrezuela",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.71158,
+      "lon": -65.420538,
+      "department": "MINAS",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Guasapampa",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30439",
+      "name": "EMA Ojo de Agua",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.216389,
+      "lon": -65.24635,
+      "department": "MINAS",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Emb Pichanas"
+    },
+    {
+      "code": "30499",
+      "name": "EMA Dique Pichanas",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOFREATIMÉTRICAS",
+      "estacion_nivel": "NivelFreatico",
+      "lat": -30.907997,
+      "lon": -65.186465,
+      "department": "MINAS",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Emb Pichanas"
+    },
+    {
+      "code": "1900",
+      "name": "Carnerillo",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.209991,
+      "lon": -64.553778,
+      "department": "POCHO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Emb Pichanas"
+    },
+    {
+      "code": "30136",
+      "name": "Salsacate",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.3355,
+      "lon": -65.0819,
+      "department": "POCHO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Emb Pichanas"
+    },
+    {
+      "code": "30240",
+      "name": "Chancaní (Reserva)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.37665,
+      "lon": -65.47995,
+      "department": "POCHO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Pocho",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30722",
+      "name": "Las Palmas",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.374917,
+      "lon": -65.374333,
+      "department": "POCHO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Pocho",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "3100",
+      "name": "Conf. San Guillermo",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.283972,
+      "lon": -64.881245,
+      "department": "POCHO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Pocho",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "1010",
+      "name": "Confluencia Malambo",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.498333,
+      "lon": -64.679146,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "1400",
+      "name": "La Hoyada",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.359387,
+      "lon": -64.694003,
+      "department": "PUNILLA",
+      "basin": "Rio Cosquin",
+      "subbasin": "Rio yuspe",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "1401",
+      "name": "La Hoyada",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.357222,
+      "lon": -64.694149,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "1700",
+      "name": "La Quebrada",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.488333,
+      "lon": -64.599695,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "1800",
+      "name": "El Cajón",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.442778,
+      "lon": -64.69193,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "1801",
+      "name": "El Cajón",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.448744,
+      "lon": -64.69308,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "1804",
+      "name": "Rio El Cajon PT NO",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.442801,
+      "lon": -64.691902,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "2100",
+      "name": "San José de los Ríos",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.251467,
+      "lon": -64.604588,
+      "department": "PUNILLA",
+      "basin": "Rio Cosquin",
+      "subbasin": "Rio Yuspe",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "2103",
+      "name": "San José de los Rios",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.248816,
+      "lon": -64.604084,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "2200",
+      "name": "San Bernardo",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.563463,
+      "lon": -64.606912,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "22229",
+      "name": "RMA01_BAL - Bosque Alegre",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.5975,
+      "lon": -64.550556,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "2300",
+      "name": "Observatorio Bosque Alegre",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.598333,
+      "lon": -64.549695,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "2400",
+      "name": "Pampa de Olaen",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.190833,
+      "lon": -64.60721,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "2450",
+      "name": "Rio Pinto",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.02415,
+      "lon": -64.639555,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "2451",
+      "name": "Rio Pinto",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.024919,
+      "lon": -64.638157,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "2700",
+      "name": "Villa Giardino",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.051667,
+      "lon": -64.501664,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "2751",
+      "name": "Los Cardos - El Perchel",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.087133,
+      "lon": -64.587301,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "2800",
+      "name": "La Suela",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.643076,
+      "lon": -64.590062,
+      "department": "PUNILLA",
+      "basin": "Rio Anisacate",
+      "subbasin": "Rio La Suela",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "2803",
+      "name": "La Suela",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.642126,
+      "lon": -64.590716,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "2804",
+      "name": "Rio de la Suela PT.",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.5917,
+      "lon": -64.650002,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "2900",
+      "name": "Villa Caeiro",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.291389,
+      "lon": -64.460261,
+      "department": "PUNILLA",
+      "basin": "Rio Cosquin",
+      "subbasin": "Rio Cosquin",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "300",
+      "name": "La Casita",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.483333,
+      "lon": -64.741653,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30133",
+      "name": "Cosquín",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.206,
+      "lon": -64.4597,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30169",
+      "name": "Dique El Cajon EMA",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.854,
+      "lon": -64.5497,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb El Cajon"
+    },
+    {
+      "code": "30223",
+      "name": "Dique El Cajon",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -30.853375,
+      "lon": -64.550332,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb El Cajon"
+    },
+    {
+      "code": "30247",
+      "name": "La Cumbre (Planta agua)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.962402,
+      "lon": -64.478703,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb El Cajon"
+    },
+    {
+      "code": "30250",
+      "name": "Copina",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.500196,
+      "lon": -64.702759,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30267",
+      "name": "Huerta Grande",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.0715,
+      "lon": -64.4874,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30334",
+      "name": "Dique San Roque",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -31.373086,
+      "lon": -64.432237,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30341",
+      "name": "Río Los Chorrillos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.402826,
+      "lon": -64.509319,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30348",
+      "name": "Río Cosquín Villa Caeiro",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.297573,
+      "lon": -64.460003,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30373",
+      "name": "Río Las Mojarras",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.341314,
+      "lon": -64.487296,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30391",
+      "name": "Rio San Antonio - Puente Juncal",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.448034,
+      "lon": -64.515717,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30437",
+      "name": "Cueva de los Pajaritos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.2938,
+      "lon": -64.5692,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30443",
+      "name": "Cuenca los Chorillos (sur Cabalango)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.426697,
+      "lon": -64.59634,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30447",
+      "name": "El Durazno- Tanti",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.3489,
+      "lon": -64.657,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30487",
+      "name": "San Antonio de Arredondo",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.476917,
+      "lon": -64.519317,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30489",
+      "name": "Bialet Massé - EDAR Cuenca Media",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.303083,
+      "lon": -64.456907,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30493",
+      "name": "San Marcos Sierras",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.786288,
+      "lon": -64.627653,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "30496",
+      "name": "Reserva Los Chorrillos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.3914,
+      "lon": -64.6352,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30501",
+      "name": "EDAR Tanti",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.344302,
+      "lon": -64.540633,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30502",
+      "name": "Casa Grande - Reserva Tatú Carreta",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.161502,
+      "lon": -64.475165,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30652",
+      "name": "EMA-Carlos Paz",
+      "owner": "EPEC",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.412335,
+      "lon": -64.482895,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "3301",
+      "name": "Santa Ana",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.649722,
+      "lon": -64.539989,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "3900",
+      "name": "Las Junturas Cosquín",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.209247,
+      "lon": -64.486743,
+      "department": "PUNILLA",
+      "basin": "Rio Cosquin",
+      "subbasin": "Rio Cosquin",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "3903",
+      "name": "Las Junturas Cosquín",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.208284,
+      "lon": -64.484994,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "400",
+      "name": "Cañada Larga (Copina)",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.575,
+      "lon": -64.711647,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "60002",
+      "name": "Cerro Obero (Cerro Uritorco Sur)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.8655,
+      "lon": -64.4568,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "60007",
+      "name": "APRHi - Rio Quilpo",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -30.811941,
+      "lon": -64.652773,
+      "department": "PUNILLA",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Cruz del Eje",
+      "subbasin_embalse": "Emb Cruz del Eje"
+    },
+    {
+      "code": "60012",
+      "name": "APRHi - INA Las Junturas",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "PLUVIOLIMNIMÉTRICA",
+      "estacion_nivel": "NivelLaguna",
+      "lat": -31.208624,
+      "lon": -64.48666,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "700",
+      "name": "Confluencia El Cajón",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.489722,
+      "lon": -64.63888,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "703",
+      "name": "Confluencia El Cajón",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.485796,
+      "lon": -64.636678,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "900",
+      "name": "Puesto Garay",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.415278,
+      "lon": -64.735275,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "14202",
+      "name": "Alpa Corral",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "PLUVIOLIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.689444,
+      "lon": -64.720278,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14206",
+      "name": "Tincunaco",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA Y LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.903386,
+      "lon": -64.716114,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14210",
+      "name": "La Tapa",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA Y LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.855167,
+      "lon": -64.767306,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14212",
+      "name": "Las Tapias",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "PLUVIOLIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.803583,
+      "lon": -64.776444,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "284381",
+      "name": "General Cabrera",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.776583,
+      "lon": -64.087278,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30262",
+      "name": "FAV - UNRC",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.968273,
+      "lon": -64.652778,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Tigre Muerto"
+    },
+    {
+      "code": "30292",
+      "name": "Las Peñas Sud AgriculturaCba",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.52307,
+      "lon": -64.22517,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30497",
+      "name": "Piedra Blanca",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.89173,
+      "lon": -64.79438,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30500",
+      "name": "Elena",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.583683,
+      "lon": -64.393452,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30560",
+      "name": "Villa El Chacay - Río La Tapa",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.752455,
+      "lon": -64.883646,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30561",
+      "name": "Villa El Chacay - Río Colecitas",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.79504,
+      "lon": -64.960858,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "5100",
+      "name": "Alpa Corral",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.617778,
+      "lon": -64.793317,
+      "department": "RIO CUARTO",
+      "basin": "Rio Las Barrancas",
+      "subbasin": "Rio Seco",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "6000",
+      "name": "Ea. La Paz - Ascochinga",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -30.965022,
+      "lon": -64.242233,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "6003",
+      "name": "Ea. La Paz - Ascochinga",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA-ALERT",
+      "estacion_nivel": "NivelRio",
+      "lat": -30.965141,
+      "lon": -64.238762,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "70007",
+      "name": "Piedras Blancas",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.904503,
+      "lon": -64.778496,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "70008",
+      "name": "Río de Las Barrancas - Puente RP 23",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.689452,
+      "lon": -64.720055,
+      "department": "RIO CUARTO",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "22232",
+      "name": "RMA01_PIL - Pilar",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.668306,
+      "lon": -63.881778,
+      "department": "RÍO SEGUNDO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30068",
+      "name": "Laguna Larga",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.7866,
+      "lon": -63.812,
+      "department": "RÍO SEGUNDO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "100",
+      "name": "Santo Tomás",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.565278,
+      "lon": -64.826373,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "1300",
+      "name": "Los Chorrillos",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.41056,
+      "lon": -64.615083,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "1301",
+      "name": "Los Chorrillos",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.410333,
+      "lon": -64.615045,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "14313",
+      "name": "PN Quebrada del Condorito",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.691156,
+      "lon": -64.851675,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "1901",
+      "name": "Carnerillo Nivel",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.209992,
+      "lon": -64.553774,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "200",
+      "name": "Puesto Pereyra (Los Gigantes)",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.448889,
+      "lon": -64.808874,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "2600",
+      "name": "Paso de las Piedras",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.650833,
+      "lon": -64.828869,
+      "department": "SAN ALBERTO",
+      "basin": "Rio Anisacate",
+      "subbasin": "Rio San Jose",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30072",
+      "name": "San Pedro",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.9253,
+      "lon": -65.2188,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30213",
+      "name": "Puente Carretero de Nono",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.80448,
+      "lon": -65.004448,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "30389",
+      "name": "Mina Clavero",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.719452,
+      "lon": -65.009117,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "30397",
+      "name": "Mina Clavero",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.745563,
+      "lon": -65.023267,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "30404",
+      "name": "Las Calles",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.828,
+      "lon": -64.9454,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "30442",
+      "name": "Chúa",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.69809,
+      "lon": -65.302,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Pocho",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30495",
+      "name": "Las Toscas-Cca Conlara",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.8554,
+      "lon": -65.4926,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Pocho",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30566",
+      "name": "Ema Móvil - OHMC 30566",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.609772,
+      "lon": -64.758865,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30708",
+      "name": "La Posta (Cno Altas Cumbres)",
+      "owner": "DPV",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.6169,
+      "lon": -64.875,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "3200",
+      "name": "Parque Nacional El Condorito",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.708056,
+      "lon": -64.758042,
+      "department": "SAN ALBERTO",
+      "basin": "Rio Anisacate",
+      "subbasin": "Rio San Jose",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "3350",
+      "name": "Villa Rafael Benegas",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.658056,
+      "lon": -64.948586,
+      "department": "SAN ALBERTO",
+      "basin": "Rio Mina Clavero",
+      "subbasin": "Rio Hondo",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "3501",
+      "name": "La Palmita",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.709501,
+      "lon": -64.955845,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "3600",
+      "name": "Puesto El Manzano",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.698611,
+      "lon": -64.893039,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "3700",
+      "name": "Puesto Las Calles Pampa de Achala",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.757222,
+      "lon": -64.85416,
+      "department": "SAN ALBERTO",
+      "basin": "Rio Los Sauces",
+      "subbasin": "Rio Nono",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "4000",
+      "name": "Puesto López",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.600556,
+      "lon": -65.035275,
+      "department": "SAN ALBERTO",
+      "basin": "Rio Los Sauces",
+      "subbasin": "Rio Panaholma",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "4003",
+      "name": "Pto.López",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.600556,
+      "lon": -65.035275,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "4330",
+      "name": "Colonia Hogar",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.853441,
+      "lon": -64.291515,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "4333",
+      "name": "Colonia Hogar",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -30.853524,
+      "lon": -64.291515,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "4350",
+      "name": "Carape",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.978103,
+      "lon": -64.38425,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "500",
+      "name": "El Galpón",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.508056,
+      "lon": -64.819994,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "5000",
+      "name": "Los Arroyitos",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.626111,
+      "lon": -65.222333,
+      "department": "SAN ALBERTO",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río Pichanas",
+      "subbasin_embalse": "Emb Pichanas"
+    },
+    {
+      "code": "701",
+      "name": "Conf. Icho Cruz-El Cajon PT",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA-ALERT",
+      "estacion_nivel": "No aplica",
+      "lat": -31.5653,
+      "lon": -64.8097,
+      "department": "SAN ALBERTO",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
+      "code": "30140",
+      "name": "EM La Viña",
+      "owner": "EPEC",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.8727,
+      "lon": -65.0363,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb Los Sauces"
+    },
+    {
+      "code": "30231",
+      "name": "Villa Dolores (Delegación)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.954,
+      "lon": -65.1941,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "San Javier",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30338",
+      "name": "Dique La Viña",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -31.871266,
+      "lon": -65.03487,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb  M. Allende"
+    },
+    {
+      "code": "30347",
+      "name": "Embalse Boca de Río",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -31.913973,
+      "lon": -65.112881,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb Los Sauces"
+    },
+    {
+      "code": "30394",
+      "name": "La Paz",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.2136,
+      "lon": -65.0706,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "San Javier",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30534",
+      "name": "Sanchez Amezcua S.A",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.943597,
+      "lon": -65.320503,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30535",
+      "name": "Estancia Noble",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.099383,
+      "lon": -65.054332,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "San Javier",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30536",
+      "name": "Viarago",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.950317,
+      "lon": -65.012723,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30551",
+      "name": "Bodega Piedra Mora",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.998173,
+      "lon": -65.007596,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "San Javier",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30563",
+      "name": "Bodega La Matilde",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.000981,
+      "lon": -65.071167,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "San Javier",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "60005",
+      "name": "APRHi - Dique La Viña - Salida",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.871604,
+      "lon": -65.036823,
+      "department": "SAN JAVIER",
+      "basin": "Salinas Grandes",
+      "subbasin": "Río de los Sauces",
+      "subbasin_embalse": "Emb Los Sauces"
+    },
+    {
+      "code": "1100",
+      "name": "CIRSA - Villa Carlos Paz",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.399167,
+      "lon": -64.4737,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14201",
+      "name": "Santa Ana",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA Y LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.690833,
+      "lon": -64.537528,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14315",
+      "name": "Río Segundo - Despeñaderos",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA Y LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.803278,
+      "lon": -64.308889,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "1600",
+      "name": "Anisacate",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.723611,
+      "lon": -64.404714,
+      "department": "SANTA MARÍA",
+      "basin": "Rio Anisacate",
+      "subbasin": "Rio Anisacate",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "22230",
+      "name": "RMA01_FDC - Falda del Carmen",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.521389,
+      "lon": -64.465556,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "2500",
+      "name": "Escuela Ceferino Namuncurá",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.865833,
+      "lon": -64.884165,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "3000",
+      "name": "San Clemente",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.698903,
+      "lon": -64.636217,
+      "department": "SANTA MARÍA",
+      "basin": "Rio Anisacate",
+      "subbasin": "Rio San Jose",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "3003",
+      "name": "San Clemente",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.694394,
+      "lon": -64.633374,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30057",
+      "name": "Cno 60 Cuadras",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.5414,
+      "lon": -64.1266,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30198",
+      "name": "Canal Los Molinos-Cordoba (Ingreso Planta)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -31.55238,
+      "lon": -64.164855,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30207",
+      "name": "Canal Los Molinos-Córdoba (Estación Elevadora)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelCanal",
+      "lat": -31.747938,
+      "lon": -64.26865,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30228",
+      "name": "RPE56 - Los Molinos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.835431,
+      "lon": -64.38062,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30232",
+      "name": "Los Espinillos (Cuenca Media Río los Espinillos)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.8134,
+      "lon": -64.6626,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30243",
+      "name": "Río San Pedro (Ea. La Ernestina)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.761,
+      "lon": -64.659,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30248",
+      "name": "Alta Gracia",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.654306,
+      "lon": -64.426523,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30269",
+      "name": "Bouwer",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.5503,
+      "lon": -64.1979,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30293",
+      "name": "Despeñaderos AgriculturaCba",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.822272,
+      "lon": -64.288433,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30294",
+      "name": "FCA - Capilla de los Remedios",
+      "owner": "FCA",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.475875,
+      "lon": -64.007049,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30297",
+      "name": "Colonia Cocha",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.947407,
+      "lon": -63.930891,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30336",
+      "name": "Dique Los Molinos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -31.816284,
+      "lon": -64.501671,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30381",
+      "name": "Río San Pedro",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.766212,
+      "lon": -64.536758,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30390",
+      "name": "Río Anisacate - RP5",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.723453,
+      "lon": -64.404171,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30400",
+      "name": "Lozada",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.636268,
+      "lon": -64.088623,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30485",
+      "name": "La Lagunilla - Cca. La Cañada",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.538892,
+      "lon": -64.405785,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "3051",
+      "name": "Rep. Cerro Minero San Roque",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.329722,
+      "lon": -64.424986,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30554",
+      "name": "IPEM 107 TOLEDO",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.557378,
+      "lon": -64.002995,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30723",
+      "name": "Potrero de Garay",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.77203,
+      "lon": -64.539503,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30725",
+      "name": "Escuela C. Namuncurá - Cca alta Los Espinillos",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.834032,
+      "lon": -64.846516,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "30726",
+      "name": "Punta de Agua-Cca. alta la Cañada",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.488419,
+      "lon": -64.463255,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30730",
+      "name": "Cca Media Río del Medio",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.881852,
+      "lon": -64.723035,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "3800",
+      "name": "COSAG",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.697753,
+      "lon": -64.538349,
+      "department": "SANTA MARÍA",
+      "basin": "Rio Anisacate",
+      "subbasin": "San Jose - La Suela",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "3801",
+      "name": "COSAG",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.694444,
+      "lon": -64.53472,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "3803",
+      "name": "COSAG",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.694039,
+      "lon": -64.534764,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "4700",
+      "name": "Camino de Las Sierras",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.446944,
+      "lon": -64.347199,
+      "department": "SANTA MARÍA",
+      "basin": "Rio Suquia",
+      "subbasin": "Arroyo La Canada",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "4800",
+      "name": "Camino El Cuadrado",
+      "owner": "INA-CIRSA",
+      "source": "APRHI_REST",
+      "type": "PLUVIOMÉTRICA",
+      "estacion_nivel": "No aplica",
+      "lat": -31.097778,
+      "lon": -64.446922,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "70009",
+      "name": "Río Los Espinillos - Golpe de Agua",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.839365,
+      "lon": -64.603264,
+      "department": "SANTA MARÍA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Emb Los Molinos"
+    },
+    {
+      "code": "14301",
+      "name": "Piedras Moras",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA Y LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -32.15,
+      "lon": -64.216667,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30042",
+      "name": "Munic. de Corralito",
+      "owner": "Munic. de Corralito",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.0277,
+      "lon": -64.188,
+      "department": "TERCERO ARRIBA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30054",
+      "name": "Colonia Almada",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.0366,
+      "lon": -63.8668,
+      "department": "TERCERO ARRIBA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Segundo (Xanaes)",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30067",
+      "name": "Punta del Agua",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.5767,
+      "lon": -63.8094,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30229",
+      "name": "Río Tercero - Puente RP S253",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -32.149273,
+      "lon": -64.12746,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30270",
+      "name": "Río Tercero",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.170078,
+      "lon": -64.087732,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30289",
+      "name": "Las Isletillas",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.510862,
+      "lon": -63.933249,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30337",
+      "name": "Dique Piedras Moras",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelEmbalse",
+      "lat": -32.16701,
+      "lon": -64.245372,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Emb Piedras Moras"
+    },
+    {
+      "code": "30398",
+      "name": "Almafuerte",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.21087,
+      "lon": -64.239939,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30401",
+      "name": "Tancacha",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.2531,
+      "lon": -63.9823,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30446",
+      "name": "Piedras Moras",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.165871,
+      "lon": -64.243568,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30565",
+      "name": "Rio III Cno tres pozos",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -32.25162,
+      "lon": -64.099294,
+      "department": "TERCERO ARRIBA",
+      "basin": "Río Carcarañá",
+      "subbasin": "Río Carcarañá",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14311",
+      "name": "San Jorge",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.879722,
+      "lon": -64.348333,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14316",
+      "name": "Colonia Hogar",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "HIDROMÉTRICA Y LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -30.849167,
+      "lon": -64.273889,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "14317",
+      "name": "Santa Sabina",
+      "owner": "SNIH",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.855833,
+      "lon": -64.308611,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30081",
+      "name": "Pampa del Gato (R. Sta. Catalina)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.9401,
+      "lon": -64.1798,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30084",
+      "name": "Colonia Hogar (Oeste)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.8514,
+      "lon": -64.3423,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30134",
+      "name": "Villa del Totoral",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.7074,
+      "lon": -64.0819,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30484",
+      "name": "A. de las Piedras (Cuenca Alta-Rº J. María)",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.818577,
+      "lon": -64.210573,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30515",
+      "name": "LH - Ninte",
+      "owner": "APRHI",
+      "source": "APRHI_REST",
+      "type": "FREATIMÉTRICAS",
+      "estacion_nivel": "NivelFreatico",
+      "lat": -30.916159,
+      "lon": -63.879907,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    },
+    {
+      "code": "30531",
+      "name": "Las Pampillas",
+      "owner": "BioagroindustriaCba",
+      "source": "APRHI_REST",
+      "type": "METEOROLÓGICA",
+      "estacion_nivel": "No aplica",
+      "lat": -30.877607,
+      "lon": -64.43228,
+      "department": "TOTORAL",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Oeste Mar Chiquita",
+      "subbasin_embalse": "Sin subcuenca asociada"
+    }
+  ],
+  "fire_stations_bbvv": [
+    {
+      "code": "116 FB",
+      "name": "Achiras",
+      "department": "Rio Cuarto",
+      "phone": "03582-495531",
+      "lat": -33.180254,
+      "lon": -64.995602
+    },
+    {
+      "code": "059 FB",
+      "name": "Adelia Maria",
+      "department": "Rio Cuarto",
+      "phone": "03585-420500",
+      "lat": -33.631308,
+      "lon": -64.016759
+    },
+    {
+      "code": "119 FB",
+      "name": "Alcira Gigena",
+      "department": "Rio Cuarto",
+      "phone": "0358-4961010",
+      "lat": -32.751731,
+      "lon": -64.340334
+    },
+    {
+      "code": "099 FB",
+      "name": "Alejandro Roca",
+      "department": "Juarez Celman",
+      "phone": "3584245954",
+      "lat": -33.347131,
+      "lon": -63.720551
+    },
+    {
+      "code": "093 FB",
+      "name": "Alejo Ledesma",
+      "department": "Marcos Juarez",
+      "phone": "03468-641067",
+      "lat": -33.60745,
+      "lon": -62.626472
+    },
+    {
+      "code": "149 FB",
+      "name": "Alicia",
+      "department": "San Justo",
+      "phone": "03533-496600 3533432173",
+      "lat": -31.943534,
+      "lon": -62.464268
+    },
+    {
+      "code": "043 FB",
+      "name": "Almafuerte",
+      "department": "Tercero Arriba",
+      "phone": "03571-471391",
+      "lat": -32.192113,
+      "lon": -64.257987
+    },
+    {
+      "code": "176 FB",
+      "name": "Alpa Corral",
+      "department": "Rio Cuarto",
+      "phone": "0358-4888115",
+      "lat": -32.695722,
+      "lon": -64.720892
+    },
+    {
+      "code": "008 FB",
+      "name": "Alta Gracia",
+      "department": "Santa Maria",
+      "phone": "03547-421222 03547-422222",
+      "lat": -31.652542,
+      "lon": -64.427299
+    },
+    {
+      "code": "180 FB",
+      "name": "Alto Alegre",
+      "department": "Union",
+      "phone": "3534122988",
+      "lat": -32.346656,
+      "lon": -62.885307
+    },
+    {
+      "code": "156 FB",
+      "name": "Altos De Chipion",
+      "department": "San Justo",
+      "phone": "3562456146",
+      "lat": -30.953409,
+      "lon": -62.341264
+    },
+    {
+      "code": "063 FB",
+      "name": "Arias",
+      "department": "Marcos Juarez",
+      "phone": "03468-441111 03468-441130",
+      "lat": -33.640471,
+      "lon": -62.403586
+    },
+    {
+      "code": "021 FB",
+      "name": "Arroyito",
+      "department": "San Justo",
+      "phone": "03576-451260",
+      "lat": -31.410097,
+      "lon": -63.053589
+    },
+    {
+      "code": "085 FB",
+      "name": "Arroyo Algodon",
+      "department": "San Martin",
+      "phone": "0353-4878002",
+      "lat": -32.20316,
+      "lon": -63.164429
+    },
+    {
+      "code": "098 FB",
+      "name": "Arroyo Cabral",
+      "department": "General San Martin",
+      "phone": "0353-4877318",
+      "lat": -32.492708,
+      "lon": -63.4026
+    },
+    {
+      "code": "131 FB",
+      "name": "Ausonia",
+      "department": "San Martin",
+      "phone": "0353-4888080",
+      "lat": -32.660508,
+      "lon": -63.245453
+    },
+    {
+      "code": "049 FB",
+      "name": "Ballesteros",
+      "department": "Union",
+      "phone": "0353-4930112",
+      "lat": -32.543486,
+      "lon": -62.983703
+    },
+    {
+      "code": "041 FB",
+      "name": "Balnearia",
+      "department": "San Justo",
+      "phone": "03563-420509",
+      "lat": -31.00803,
+      "lon": -62.665388
+    },
+    {
+      "code": "003 FB",
+      "name": "Bell Ville",
+      "department": "Union",
+      "phone": "03534-416696 03534-413260",
+      "lat": -32.622294,
+      "lon": -62.693709
+    },
+    {
+      "code": "089 FB",
+      "name": "Berrotaran",
+      "department": "Rio Cuarto",
+      "phone": "0358-4940604",
+      "lat": -32.445707,
+      "lon": -64.383096
+    },
+    {
+      "code": "096 FB",
+      "name": "Bialet Masse",
+      "department": "Punilla",
+      "phone": "03541-440124",
+      "lat": -31.312485,
+      "lon": -64.466093
+    },
+    {
+      "code": "052 FB",
+      "name": "Brinkmann",
+      "department": "San Justo",
+      "phone": "03562-400000 03562-401000",
+      "lat": -30.867534,
+      "lon": -62.028889
+    },
+    {
+      "code": "106 FB",
+      "name": "Buchardo",
+      "department": "Gral Roca",
+      "phone": "03387-427012 3385598671",
+      "lat": -34.727364,
+      "lon": -63.506477
+    },
+    {
+      "code": "054 FB",
+      "name": "Camilo Aldao",
+      "department": "Marcos Juarez",
+      "phone": "03468-401300 3468545730",
+      "lat": -33.131176,
+      "lon": -62.093113
+    },
+    {
+      "code": "019 FB",
+      "name": "Canals",
+      "department": "Rio Cuarto",
+      "phone": "03463-421122",
+      "lat": -33.563608,
+      "lon": -62.876855
+    },
+    {
+      "code": "055 AS",
+      "name": "Capilla Del Monte",
+      "department": "Punilla",
+      "phone": "03548-481448",
+      "lat": -30.86086,
+      "lon": -64.526543
+    },
+    {
+      "code": "179 FB",
+      "name": "Carnerillo",
+      "department": "Juarez Celman",
+      "phone": "0358-4883100",
+      "lat": -32.910935,
+      "lon": -64.024226
+    },
+    {
+      "code": "161 FB",
+      "name": "Carrilobo",
+      "department": "Rio Segundo",
+      "phone": "3534171810",
+      "lat": -31.86831,
+      "lon": -63.11643
+    },
+    {
+      "code": "183 FB",
+      "name": "Charras",
+      "department": "Juarez Celman",
+      "phone": "0358-4329601",
+      "lat": -33.022866,
+      "lon": -64.04519
+    },
+    {
+      "code": "170 FB",
+      "name": "Chazon",
+      "department": "General San Martin",
+      "phone": "3534289000",
+      "lat": -33.077127,
+      "lon": -63.280003
+    },
+    {
+      "code": "133 FB",
+      "name": "Cintra",
+      "department": "Union",
+      "phone": "03537-495260 03537-395260",
+      "lat": -32.307232,
+      "lon": -62.652211
+    },
+    {
+      "code": "155 FB",
+      "name": "Colazo",
+      "department": "Rio Segundo",
+      "phone": "3532678578",
+      "lat": -31.96806,
+      "lon": -63.381422
+    },
+    {
+      "code": "173 FB",
+      "name": "Colonia Marina",
+      "department": "San Justo",
+      "phone": "3564641629",
+      "lat": -31.250037,
+      "lon": -62.363367
+    },
+    {
+      "code": "171 FB",
+      "name": "Colonia San Bartolome",
+      "department": "San Justo",
+      "phone": "03564-496313 3564419521",
+      "lat": -31.524115,
+      "lon": -62.723153
+    },
+    {
+      "code": "158 FB",
+      "name": "Colonia Valtelina",
+      "department": "San Justo",
+      "phone": "03562-495928",
+      "lat": -31.051846,
+      "lon": -62.235416
+    },
+    {
+      "code": "048 FB",
+      "name": "Coronel Moldes",
+      "department": "Rio Cuarto",
+      "phone": "03582-465816",
+      "lat": -33.619765,
+      "lon": -64.596641
+    },
+    {
+      "code": "026 FB",
+      "name": "Corral De Bustos",
+      "department": "Marcos Juarez",
+      "phone": "03468-423723 03468-409000",
+      "lat": -33.288439,
+      "lon": -62.187566
+    },
+    {
+      "code": "044 AS",
+      "name": "Cosquin",
+      "department": "Punilla",
+      "phone": "03541-453030",
+      "lat": -31.243032,
+      "lon": -64.461179
+    },
+    {
+      "code": "032 FB",
+      "name": "Cruz Alta",
+      "department": "Marcos Juarez",
+      "phone": "03467-400400",
+      "lat": -33.006592,
+      "lon": -61.812229
+    },
+    {
+      "code": "039 AS",
+      "name": "Cruz Del Eje",
+      "department": "Cruz Del Eje",
+      "phone": "03549-422297",
+      "lat": -30.718146,
+      "lon": -64.808804
+    },
+    {
+      "code": "142 FB",
+      "name": "Dalmacio Velez",
+      "department": "Tercero Arriba",
+      "phone": "3536570504",
+      "lat": -32.61079,
+      "lon": -63.576452
+    },
+    {
+      "code": "056 FB",
+      "name": "Dean Funes",
+      "department": "Ischilin",
+      "phone": "03521-420118 03521-422363",
+      "lat": -30.420416,
+      "lon": -64.345359
+    },
+    {
+      "code": "145 FB",
+      "name": "Del Campillo",
+      "department": "General Roca",
+      "phone": "3583416838",
+      "lat": -34.379575,
+      "lon": -64.499408
+    },
+    {
+      "code": "090 FB",
+      "name": "Despeñaderos",
+      "department": "Santa Maria",
+      "phone": "03547-492920",
+      "lat": -31.816932,
+      "lon": -64.292662
+    },
+    {
+      "code": "157 FB",
+      "name": "Devoto",
+      "department": "San Justo",
+      "phone": "03564-481988 3564509371",
+      "lat": -31.406196,
+      "lon": -62.301421
+    },
+    {
+      "code": "150 FB",
+      "name": "El Fortin",
+      "department": "San Justo",
+      "phone": "3533447481",
+      "lat": -31.970541,
+      "lon": -62.301405
+    },
+    {
+      "code": "146 FB",
+      "name": "El Tio",
+      "department": "San Justo",
+      "phone": "03576-491704 3576527779",
+      "lat": -31.385115,
+      "lon": -62.823997
+    },
+    {
+      "code": "060 FB",
+      "name": "Embalse",
+      "department": "Calamuchita",
+      "phone": "03571-485229",
+      "lat": -32.195671,
+      "lon": -64.404065
+    },
+    {
+      "code": "065 FB",
+      "name": "Etruria",
+      "department": "San Martin",
+      "phone": "3535631860",
+      "lat": -32.939217,
+      "lon": -63.246758
+    },
+    {
+      "code": "070 FB",
+      "name": "Freyre",
+      "department": "San Justo",
+      "phone": "03564-461027 03564-462702",
+      "lat": -31.163048,
+      "lon": -62.102321
+    },
+    {
+      "code": "066 FB",
+      "name": "General Baldissera",
+      "department": "Marcos Juarez",
+      "phone": "03468-434300",
+      "lat": -33.122147,
+      "lon": -62.299132
+    },
+    {
+      "code": "006 FB",
+      "name": "General Cabrera",
+      "department": "Rio Cuarto",
+      "phone": "0358-4930444",
+      "lat": -32.813257,
+      "lon": -63.873792
+    },
+    {
+      "code": "050 FB",
+      "name": "General Deheza",
+      "department": "Rio Cuarto",
+      "phone": "0358-4050197",
+      "lat": -32.755662,
+      "lon": -63.783702
+    },
+    {
+      "code": "051 FB",
+      "name": "General Levalle",
+      "department": "Pres. Roque Saenz Peña",
+      "phone": "03385-480262",
+      "lat": -34.006652,
+      "lon": -63.9268
+    },
+    {
+      "code": "042 FB",
+      "name": "General Roca",
+      "department": "Marcos Juarez",
+      "phone": "03472-492936 3472435238",
+      "lat": -32.730995,
+      "lon": -61.918462
+    },
+    {
+      "code": "137 FB",
+      "name": "General Viamonte",
+      "department": "Union",
+      "phone": "03463-408296 3463586431",
+      "lat": -33.745833,
+      "lon": -63.100224
+    },
+    {
+      "code": "128 FB",
+      "name": "Guatimozin",
+      "department": "Marcos Juarez",
+      "phone": "03468-495730",
+      "lat": -33.463054,
+      "lon": -62.434201
+    },
+    {
+      "code": "036 FB",
+      "name": "Hernando",
+      "department": "Tercero Arriba",
+      "phone": "0353-4960623",
+      "lat": -32.425863,
+      "lon": -63.733068
+    },
+    {
+      "code": "088 FB",
+      "name": "Huanchilla",
+      "department": "Juarez Celman",
+      "phone": "03584-492110",
+      "lat": -33.667782,
+      "lon": -63.637463
+    },
+    {
+      "code": "028 FB",
+      "name": "Huinca Renanco",
+      "department": "Gral Roca",
+      "phone": "02336-442414 02336-494414",
+      "lat": -34.840219,
+      "lon": -64.379158
+    },
+    {
+      "code": "112 AS",
+      "name": "Icho Cruz",
+      "department": "Punilla",
+      "phone": "03541-495777",
+      "lat": -31.483576,
+      "lon": -64.570608
+    },
+    {
+      "code": "075 FB",
+      "name": "Inriville",
+      "department": "Marcos Juarez",
+      "phone": "03467-411800 3467448373",
+      "lat": -32.944437,
+      "lon": -62.228825
+    },
+    {
+      "code": "068 FB",
+      "name": "Isla Verde",
+      "department": "Marcos Juarez",
+      "phone": "03468-496333",
+      "lat": -33.238514,
+      "lon": -62.397167
+    },
+    {
+      "code": "025 FB",
+      "name": "James Craik",
+      "department": "Tercero Arriba",
+      "phone": "0353-4970211",
+      "lat": -32.161644,
+      "lon": -63.469222
+    },
+    {
+      "code": "018 FB",
+      "name": "Jesus Maria",
+      "department": "Colon",
+      "phone": "03525-422100 03525-605999",
+      "lat": -30.981328,
+      "lon": -64.110125
+    },
+    {
+      "code": "074 FB",
+      "name": "Jovita",
+      "department": "Gral Roca",
+      "phone": "03385-498238 3385685839",
+      "lat": -34.522321,
+      "lon": -63.944053
+    },
+    {
+      "code": "072 FB",
+      "name": "Justiniano Posse",
+      "department": "Union",
+      "phone": "03537-431691",
+      "lat": -32.883785,
+      "lon": -62.674977
+    },
+    {
+      "code": "087 FB",
+      "name": "La Calera",
+      "department": "Colon",
+      "phone": "03543-460832/467787",
+      "lat": -31.346839,
+      "lon": -64.336882
+    },
+    {
+      "code": "009 FB",
+      "name": "La Carlota",
+      "department": "Juarez Celman",
+      "phone": "03584-420083 3584498197",
+      "lat": -33.417841,
+      "lon": -63.302707
+    },
+    {
+      "code": "011 FB",
+      "name": "La Cumbre",
+      "department": "Punilla",
+      "phone": "03548-452413",
+      "lat": -30.980012,
+      "lon": -64.48616
+    },
+    {
+      "code": "023 FB",
+      "name": "La Cumbrecita",
+      "department": "Calamuchita",
+      "phone": "03546-481141",
+      "lat": -31.90142,
+      "lon": -64.769396
+    },
+    {
+      "code": "016 AS",
+      "name": "La Falda",
+      "department": "Punilla",
+      "phone": "03548-422631",
+      "lat": -31.091918,
+      "lon": -64.476596
+    },
+    {
+      "code": "079 FB",
+      "name": "La Francia",
+      "department": "San Justo",
+      "phone": "03564-471600 03564-471244",
+      "lat": -31.403326,
+      "lon": -62.629575
+    },
+    {
+      "code": "113 FB",
+      "name": "La Granja",
+      "department": "Colon",
+      "phone": "03525-491389 03525-491395",
+      "lat": -31.044637,
+      "lon": -64.276411
+    },
+    {
+      "code": "167 FB",
+      "name": "La Laguna",
+      "department": "General San Martin",
+      "phone": "0353-4880505",
+      "lat": -32.798089,
+      "lon": -63.244593
+    },
+    {
+      "code": "185 FB",
+      "name": "La Paquita",
+      "department": "San Justo",
+      "phone": "03575-15410759",
+      "lat": -30.908036,
+      "lon": -62.218464
+    },
+    {
+      "code": "159 FB",
+      "name": "La Para",
+      "department": "San Justo",
+      "phone": "03575-491510",
+      "lat": -30.892882,
+      "lon": -63.002613
+    },
+    {
+      "code": "097 AS",
+      "name": "La Paz",
+      "department": "San Javier",
+      "phone": "03544-496811 03544-496219",
+      "lat": -32.214727,
+      "lon": -65.0473
+    },
+    {
+      "code": "115 FB",
+      "name": "La Playosa",
+      "department": "General San Martin",
+      "phone": "0353-4899360 3536559352",
+      "lat": -32.099604,
+      "lon": -63.033309
+    },
+    {
+      "code": "177 FB",
+      "name": "La Puerta",
+      "department": "Rio Primero",
+      "phone": "3575410759",
+      "lat": -30.894039,
+      "lon": -63.253988
+    },
+    {
+      "code": "172 FB",
+      "name": "La Tordilla",
+      "department": "San Justo",
+      "phone": "03576-496207",
+      "lat": -31.248184,
+      "lon": -63.061864
+    },
+    {
+      "code": "080 FB",
+      "name": "Laborde",
+      "department": "Rio Cuarto",
+      "phone": "03537-461670",
+      "lat": -33.152707,
+      "lon": -62.862773
+    },
+    {
+      "code": "005 FB",
+      "name": "Laboulaye",
+      "department": "Pres. Roque Saenz Peña",
+      "phone": "03385-427000 03385-427100",
+      "lat": -34.12514,
+      "lon": -63.390089
+    },
+    {
+      "code": "046 FB",
+      "name": "Laguna Larga",
+      "department": "Rio Segundo",
+      "phone": "03572-489201",
+      "lat": -31.775719,
+      "lon": -63.798378
+    },
+    {
+      "code": "184 AS",
+      "name": "Las Arrias",
+      "department": "Tulumba",
+      "phone": "3522-453333",
+      "lat": -30.374111,
+      "lon": -63.597283
+    },
+    {
+      "code": "165 FB",
+      "name": "Las Higueras",
+      "department": "Rio Cuarto",
+      "phone": "3584020274 3585604256",
+      "lat": -33.091427,
+      "lon": -64.292516
+    },
+    {
+      "code": "081 FB",
+      "name": "Las Junturas",
+      "department": "Rio Segundo",
+      "phone": "03532-492155 3532677263",
+      "lat": -31.830797,
+      "lon": -63.446746
+    },
+    {
+      "code": "125 FB",
+      "name": "Las Perdices",
+      "department": "Tercero Arriba",
+      "phone": "3534126261",
+      "lat": -32.701731,
+      "lon": -63.710007
+    },
+    {
+      "code": "153 FB",
+      "name": "Las Tapias",
+      "department": "San Javier",
+      "phone": "03544-483038",
+      "lat": -31.957618,
+      "lon": -65.116234
+    },
+    {
+      "code": "007 FB",
+      "name": "Las Varillas",
+      "department": "San Justo",
+      "phone": "03533-420000",
+      "lat": -31.878095,
+      "lon": -62.724319
+    },
+    {
+      "code": "013 FB",
+      "name": "Leones",
+      "department": "Marcos Juarez",
+      "phone": "03472-481033",
+      "lat": -32.660658,
+      "lon": -62.303783
+    },
+    {
+      "code": "136 FB",
+      "name": "Los Chañaritos",
+      "department": "Rio Segundo",
+      "phone": "3576651424 3574411243",
+      "lat": -31.403775,
+      "lon": -63.325555
+    },
+    {
+      "code": "095 AS",
+      "name": "Los Cocos",
+      "department": "Punilla",
+      "phone": "03548-492160",
+      "lat": -30.925775,
+      "lon": -64.501082
+    },
+    {
+      "code": "132 FB",
+      "name": "Los Condores",
+      "department": "Calamuchita",
+      "phone": "03571-493653 03571-4939997",
+      "lat": -32.323759,
+      "lon": -64.286581
+    },
+    {
+      "code": "114 FB",
+      "name": "Los Hornillos",
+      "department": "San Javier",
+      "phone": "03544-499882 03544-499117",
+      "lat": -31.900181,
+      "lon": -64.987262
+    },
+    {
+      "code": "083 FB",
+      "name": "Los Surgentes",
+      "department": "Marcos Juarez",
+      "phone": "03467-495000",
+      "lat": -32.985041,
+      "lon": -62.023306
+    },
+    {
+      "code": "103 FB",
+      "name": "Luque",
+      "department": "Rio Segundo",
+      "phone": "03573-480880",
+      "lat": -31.645686,
+      "lon": -63.351685
+    },
+    {
+      "code": "124 FB",
+      "name": "Malagueño",
+      "department": "Santa Maria",
+      "phone": "0351-4981100",
+      "lat": -31.459049,
+      "lon": -64.353193
+    },
+    {
+      "code": "143 FB",
+      "name": "Malvinas Argentinas",
+      "department": "Rio Primero",
+      "phone": "3516618231",
+      "lat": -31.371603,
+      "lon": -64.046907
+    },
+    {
+      "code": "175 FB",
+      "name": "Manfredi",
+      "department": "Rio Segundo",
+      "phone": "03572-493011",
+      "lat": -31.849252,
+      "lon": -63.746216
+    },
+    {
+      "code": "010 FB",
+      "name": "Marcos Juarez",
+      "department": "Marcos Juarez",
+      "phone": "03472-425333 03472-457333",
+      "lat": -32.694912,
+      "lon": -62.107437
+    },
+    {
+      "code": "182 FB",
+      "name": "Marull",
+      "department": "San Justo",
+      "phone": "3563405404 3563402391",
+      "lat": -30.992972,
+      "lon": -62.822557
+    },
+    {
+      "code": "148 FB",
+      "name": "Matorrales",
+      "department": "Rio Segundo",
+      "phone": "03573-493032 3573403728",
+      "lat": -31.715209,
+      "lon": -63.509907
+    },
+    {
+      "code": "092 FB",
+      "name": "Mattaldi",
+      "department": "Gral Roca",
+      "phone": "03583-481440",
+      "lat": -34.481051,
+      "lon": -64.17454
+    },
+    {
+      "code": "147 FB",
+      "name": "Melo",
+      "department": "Pres. Roque Saenz Peña",
+      "phone": "03385-492313",
+      "lat": -34.349329,
+      "lon": -63.448641
+    },
+    {
+      "code": "117 AS",
+      "name": "Mendiolaza",
+      "department": "Colon",
+      "phone": "03543-436328",
+      "lat": -31.264721,
+      "lon": -64.303387
+    },
+    {
+      "code": "047 FB",
+      "name": "Mina Clavero",
+      "department": "San Alberto",
+      "phone": "03544-472365 03544-472535",
+      "lat": -31.730712,
+      "lon": -65.002057
+    },
+    {
+      "code": "181 FB",
+      "name": "Miramar",
+      "department": "San Justo",
+      "phone": "03563-401588",
+      "lat": -30.916949,
+      "lon": -62.679668
+    },
+    {
+      "code": "067 FB",
+      "name": "Monte Buey",
+      "department": "Union",
+      "phone": "03467-470998 03467-470550",
+      "lat": -32.922572,
+      "lon": -62.456393
+    },
+    {
+      "code": "104 FB",
+      "name": "Monte Cristo",
+      "department": "Colon",
+      "phone": "0351-4919976",
+      "lat": -31.342963,
+      "lon": -63.938444
+    },
+    {
+      "code": "029 FB",
+      "name": "Monte Maiz",
+      "department": "Marcos Juarez",
+      "phone": "03468-471500",
+      "lat": -33.20315,
+      "lon": -62.597089
+    },
+    {
+      "code": "015 FB",
+      "name": "Morrison",
+      "department": "Union",
+      "phone": "03537-480051 3537596900",
+      "lat": -32.591305,
+      "lon": -62.834335
+    },
+    {
+      "code": "034 FB",
+      "name": "Morteros",
+      "department": "San Justo",
+      "phone": "03562-404404 3562516748",
+      "lat": -30.713233,
+      "lon": -62.013122
+    },
+    {
+      "code": "038 FB",
+      "name": "Noetinger",
+      "department": "Marcos Juarez",
+      "phone": "03472-470346",
+      "lat": -32.367168,
+      "lon": -62.313294
+    },
+    {
+      "code": "166 AS",
+      "name": "Obispo Trejo",
+      "department": "Rio Primero",
+      "phone": "03575-497295",
+      "lat": -30.782794,
+      "lon": -63.41985
+    },
+    {
+      "code": "178 FB",
+      "name": "Olaeta",
+      "department": "Juares Celman",
+      "phone": "358 5-618137 - 5603701",
+      "lat": -33.045568,
+      "lon": -63.913255
+    },
+    {
+      "code": "027 FB",
+      "name": "Oliva",
+      "department": "Tercero Arriba",
+      "phone": "03532-420019",
+      "lat": -32.04195,
+      "lon": -63.567473
+    },
+    {
+      "code": "017 FB",
+      "name": "Oncativo",
+      "department": "Rio Segundo",
+      "phone": "03572-466499 03572-457999",
+      "lat": -31.922507,
+      "lon": -63.675073
+    },
+    {
+      "code": "123 FB",
+      "name": "Ordoñez",
+      "department": "Union",
+      "phone": "03537-483600",
+      "lat": -32.843048,
+      "lon": -62.865019
+    },
+    {
+      "code": "120 FB",
+      "name": "Pascanas",
+      "department": "Union",
+      "phone": "3535620114",
+      "lat": -33.125951,
+      "lon": -63.042221
+    },
+    {
+      "code": "118 FB",
+      "name": "Pasco",
+      "department": "General San Martin",
+      "phone": "3534225842",
+      "lat": -32.74917,
+      "lon": -63.342889
+    },
+    {
+      "code": "078 FB",
+      "name": "Pilar",
+      "department": "Rio Segundo",
+      "phone": "03572-470710",
+      "lat": -31.681095,
+      "lon": -63.874591
+    },
+    {
+      "code": "073 FB",
+      "name": "Porteña",
+      "department": "San Justo",
+      "phone": "03564-450700",
+      "lat": -31.017513,
+      "lon": -62.060615
+    },
+    {
+      "code": "164 FB",
+      "name": "Potrero De Garay",
+      "department": "Santa Maria",
+      "phone": "3547524221",
+      "lat": -31.77182,
+      "lon": -64.539901
+    },
+    {
+      "code": "037 FB",
+      "name": "Pozo Del Molle",
+      "department": "Rio Segundo",
+      "phone": "0353-4830160",
+      "lat": -32.014691,
+      "lon": -62.915476
+    },
+    {
+      "code": "186 FB",
+      "name": "Pueblo Italiano",
+      "department": "Union",
+      "phone": "3463-413708",
+      "lat": -33.878339,
+      "lon": -62.83588
+    },
+    {
+      "code": "110 AS",
+      "name": "Quilino",
+      "department": "Ischilin",
+      "phone": "3513913854",
+      "lat": -30.214212,
+      "lon": -64.49761
+    },
+    {
+      "code": "024 FB",
+      "name": "Rio Ceballos",
+      "department": "Colon",
+      "phone": "03543-451769",
+      "lat": -31.159049,
+      "lon": -64.319075
+    },
+    {
+      "code": "004 FB",
+      "name": "Rio Cuarto",
+      "department": "Rio Cuarto",
+      "phone": "0358-4645823",
+      "lat": -33.126978,
+      "lon": -64.345107
+    },
+    {
+      "code": "061 FB",
+      "name": "Rio Primero",
+      "department": "Rio Primero",
+      "phone": "03574-420647 3574412069",
+      "lat": -31.327793,
+      "lon": -63.619788
+    },
+    {
+      "code": "033 FB",
+      "name": "Rio Segundo",
+      "department": "Rio Segundo",
+      "phone": "03572-421300",
+      "lat": -31.646754,
+      "lon": -63.917472
+    },
+    {
+      "code": "012 FB",
+      "name": "Rio Tercero",
+      "department": "Tercero Arriba",
+      "phone": "03571-421234 03571-412234",
+      "lat": -32.176605,
+      "lon": -64.117616
+    },
+    {
+      "code": "187 FB",
+      "name": "Sacanta",
+      "department": "San Justo",
+      "phone": "0353-3400064",
+      "lat": -31.665312,
+      "lon": -63.046802
+    },
+    {
+      "code": "169 FB",
+      "name": "Saira",
+      "department": "Marcos Juarez",
+      "phone": "3472503355 03472-493475",
+      "lat": -32.407206,
+      "lon": -62.099991
+    },
+    {
+      "code": "107 AS",
+      "name": "Saldan",
+      "department": "Colon",
+      "phone": "03543-494340",
+      "lat": -31.31298,
+      "lon": -64.306215
+    },
+    {
+      "code": "144 AS",
+      "name": "Salsacate",
+      "department": "Pocho",
+      "phone": "3513073831",
+      "lat": -31.335183,
+      "lon": -65.081275
+    },
+    {
+      "code": "129 FB",
+      "name": "Salsipuedes",
+      "department": "Colon",
+      "phone": "03543-492666 03543-493003",
+      "lat": -31.130868,
+      "lon": -64.296336
+    },
+    {
+      "code": "062 FB",
+      "name": "Sampacho",
+      "department": "Rio Cuarto",
+      "phone": "03582-420901",
+      "lat": -33.384183,
+      "lon": -64.724294
+    },
+    {
+      "code": "162 FB",
+      "name": "San Agustin",
+      "department": "Calamuchita",
+      "phone": "03547-491500",
+      "lat": -31.976262,
+      "lon": -64.370231
+    },
+    {
+      "code": "130 FB",
+      "name": "San Antonio De Litin",
+      "department": "Union",
+      "phone": "3537682230",
+      "lat": -32.21285,
+      "lon": -62.633276
+    },
+    {
+      "code": "057 FB",
+      "name": "San Basilio",
+      "department": "Rio Cuarto",
+      "phone": "03585-491000 03585-496000",
+      "lat": -33.497905,
+      "lon": -64.32046
+    },
+    {
+      "code": "100 FB",
+      "name": "San Carlos Minas",
+      "department": "Minas",
+      "phone": "03542-491182",
+      "lat": -31.173838,
+      "lon": -65.103304
+    },
+    {
+      "code": "001 FB",
+      "name": "San Francisco",
+      "department": "San Justo",
+      "phone": "03564-420000",
+      "lat": -31.427507,
+      "lon": -62.077358
+    },
+    {
+      "code": "111 AS",
+      "name": "San Javier Y Yacanto",
+      "department": "San Javier",
+      "phone": "03544-482857 03544-482136",
+      "lat": -32.029425,
+      "lon": -65.032377
+    },
+    {
+      "code": "086 AS",
+      "name": "San Jose De La Dormida",
+      "department": "Tulumba",
+      "phone": "03521-497268",
+      "lat": -30.360881,
+      "lon": -63.94515
+    },
+    {
+      "code": "134 AS",
+      "name": "San Marcos Sierra",
+      "department": "Cruz Del Eje",
+      "phone": "03549-496432",
+      "lat": -30.783989,
+      "lon": -64.640585
+    },
+    {
+      "code": "094 FB",
+      "name": "San Marcos Sud",
+      "department": "Union",
+      "phone": "03537-498400",
+      "lat": -32.625854,
+      "lon": -62.481425
+    },
+    {
+      "code": "082 FB",
+      "name": "Santa Catalina",
+      "department": "Rio Cuarto",
+      "phone": "0358-4990600",
+      "lat": -33.204854,
+      "lon": -64.436464
+    },
+    {
+      "code": "045 FB",
+      "name": "Santa Eufemia",
+      "department": "Union",
+      "phone": "03584-491900 3584602120",
+      "lat": -33.180513,
+      "lon": -63.282867
+    },
+    {
+      "code": "121 FB",
+      "name": "Santa Maria De Punilla",
+      "department": "Punilla",
+      "phone": "03541-481056",
+      "lat": -31.273376,
+      "lon": -64.464827
+    },
+    {
+      "code": "064 FB",
+      "name": "Santa Rosa De Calamuchita",
+      "department": "Calamuchita",
+      "phone": "03546-421750",
+      "lat": -32.07828,
+      "lon": -64.524343
+    },
+    {
+      "code": "160 FB",
+      "name": "Saturnino Maria Laspiur",
+      "department": "San Justo",
+      "phone": "03533-491600 3533440971",
+      "lat": -31.704702,
+      "lon": -62.486868
+    },
+    {
+      "code": "174 AS",
+      "name": "Sebastian Elcano",
+      "department": "Rio Seco",
+      "phone": "03522-649306",
+      "lat": -30.160314,
+      "lon": -63.594985
+    },
+    {
+      "code": "127 FB",
+      "name": "Serrano",
+      "department": "Pres. Roque Saenz Peña",
+      "phone": "03385-495753",
+      "lat": -34.465735,
+      "lon": -63.538834
+    },
+    {
+      "code": "053 FB",
+      "name": "Tancacha",
+      "department": "General San Martin",
+      "phone": "03571-460210",
+      "lat": -32.238821,
+      "lon": -63.98314
+    },
+    {
+      "code": "071 AS",
+      "name": "Tanti",
+      "department": "Punilla",
+      "phone": "03541-498650",
+      "lat": -31.361313,
+      "lon": -64.587709
+    },
+    {
+      "code": "151 FB",
+      "name": "Ticino",
+      "department": "General San Martin",
+      "phone": "3534180451 0353-4886576",
+      "lat": -32.696035,
+      "lon": -63.432265
+    },
+    {
+      "code": "091 FB",
+      "name": "Tio Pujio",
+      "department": "General San Martin",
+      "phone": "0353-4881368 0353-4860101",
+      "lat": -32.290212,
+      "lon": -63.348353
+    },
+    {
+      "code": "140 AS",
+      "name": "Toledo",
+      "department": "Santa Maria",
+      "phone": "0351-4905400 3513049049",
+      "lat": -31.558618,
+      "lon": -64.002784
+    },
+    {
+      "code": "152 FB",
+      "name": "Transito",
+      "department": "San Justo",
+      "phone": "03576-492700 3576525377",
+      "lat": -31.420078,
+      "lon": -63.198942
+    },
+    {
+      "code": "022 FB",
+      "name": "Ucacha",
+      "department": "Juarez Celman",
+      "phone": "0353-4893800",
+      "lat": -33.02843,
+      "lon": -63.507673
+    },
+    {
+      "code": "109 FB",
+      "name": "Unquillo",
+      "department": "Colon",
+      "phone": "03543-480120 03543-487245",
+      "lat": -31.236248,
+      "lon": -64.320225
+    },
+    {
+      "code": "135 AS",
+      "name": "Valle Hermoso",
+      "department": "Punilla",
+      "phone": "03548-470947",
+      "lat": -31.1134,
+      "lon": -64.48446
+    },
+    {
+      "code": "035 FB",
+      "name": "Vicuña Mackenna",
+      "department": "Rio Cuarto",
+      "phone": "03583-420111 03583-480111",
+      "lat": -33.927951,
+      "lon": -64.396186
+    },
+    {
+      "code": "040 AS",
+      "name": "Villa Allende",
+      "department": "Colon",
+      "phone": "03543-438145",
+      "lat": -31.29514,
+      "lon": -64.291637
+    },
+    {
+      "code": "154 FB",
+      "name": "Villa Amancay",
+      "department": "Calamuchita",
+      "phone": "3513073810",
+      "lat": -32.185374,
+      "lon": -64.57663
+    },
+    {
+      "code": "126 FB",
+      "name": "Villa Ascasubi",
+      "department": "Tercero Arriba",
+      "phone": "3571547429",
+      "lat": -32.15816,
+      "lon": -63.892961
+    },
+    {
+      "code": "168 FB",
+      "name": "Villa Berna",
+      "department": "Calamuchita",
+      "phone": "3546431913",
+      "lat": -31.911374,
+      "lon": -64.724839
+    },
+    {
+      "code": "014 AS",
+      "name": "Villa Carlos Paz",
+      "department": "Punilla",
+      "phone": "03541-422222",
+      "lat": -31.411302,
+      "lon": -64.48158
+    },
+    {
+      "code": "102 AS",
+      "name": "Villa Ciudad De America",
+      "department": "Santa Maria",
+      "phone": "3547458628",
+      "lat": -31.794125,
+      "lon": -64.50828
+    },
+    {
+      "code": "108 AS",
+      "name": "Villa De Las Rosas",
+      "department": "San Javier",
+      "phone": "03544-494401",
+      "lat": -31.95372,
+      "lon": -65.055415
+    },
+    {
+      "code": "084 AS",
+      "name": "Villa De Soto",
+      "department": "Cruz Del Eje",
+      "phone": "03549-480054",
+      "lat": -30.856524,
+      "lon": -64.994646
+    },
+    {
+      "code": "069 FB",
+      "name": "Villa Del Dique",
+      "department": "Calamuchita",
+      "phone": "03546-497497",
+      "lat": -32.177946,
+      "lon": -64.45675
+    },
+    {
+      "code": "030 FB",
+      "name": "Villa Del Rosario",
+      "department": "Rio Segundo",
+      "phone": "03573-422300",
+      "lat": -31.553593,
+      "lon": -63.539289
+    },
+    {
+      "code": "105 AS",
+      "name": "Villa Del Totoral",
+      "department": "Totoral",
+      "phone": "03524-472100",
+      "lat": -30.706799,
+      "lon": -64.063359
+    },
+    {
+      "code": "020 AS",
+      "name": "Villa Dolores",
+      "department": "San Javier",
+      "phone": "03544-420709 03544-423313",
+      "lat": -31.949227,
+      "lon": -65.174822
+    },
+    {
+      "code": "031 FB",
+      "name": "Villa General Belgrano",
+      "department": "Calamuchita",
+      "phone": "03546-462222",
+      "lat": -31.979161,
+      "lon": -64.566416
+    },
+    {
+      "code": "077 AS",
+      "name": "Villa Giardino",
+      "department": "Punilla",
+      "phone": "03548-491134",
+      "lat": -31.051224,
+      "lon": -64.498722
+    },
+    {
+      "code": "076 FB",
+      "name": "Villa Huidobro",
+      "department": "Gral Roca",
+      "phone": "02336-481044",
+      "lat": -34.845098,
+      "lon": -64.583277
+    },
+    {
+      "code": "002 FB",
+      "name": "Villa Maria",
+      "department": "San Martin",
+      "phone": "0353-4533400 0353-4533300",
+      "lat": -32.407683,
+      "lon": -63.246451
+    },
+    {
+      "code": "139 FB",
+      "name": "Villa Nueva",
+      "department": "San Martin",
+      "phone": "0353-4911716 0353-49133388",
+      "lat": -32.439992,
+      "lon": -63.244224
+    },
+    {
+      "code": "163 FB",
+      "name": "Villa Rumipal",
+      "department": "Calamuchita",
+      "phone": "03546-498311",
+      "lat": -32.181227,
+      "lon": -64.489323
+    },
+    {
+      "code": "058 AS",
+      "name": "Villa Santa Rosa",
+      "department": "Rio Primero",
+      "phone": "03574-480444 3574652326",
+      "lat": -31.157637,
+      "lon": -63.403933
+    },
+    {
+      "code": "101 AS",
+      "name": "Villa Tulumba",
+      "department": "Tulumba",
+      "phone": "03521-496108",
+      "lat": -30.400729,
+      "lon": -64.122009
+    },
+    {
+      "code": "141 FB",
+      "name": "Villa Valeria",
+      "department": "General Roca",
+      "phone": "03583-497282",
+      "lat": -34.348335,
+      "lon": -64.915945
+    },
+    {
+      "code": "122 FB",
+      "name": "Villa Yacanto",
+      "department": "Calamuchita",
+      "phone": "03546-485025 0356-485050",
+      "lat": -32.101543,
+      "lon": -64.751128
+    }
+  ]
+}

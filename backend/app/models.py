@@ -4,6 +4,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.services.moderation import sanitize_note_text
+
 ReportType = Literal[
     "agua_turbia",
     "vado_cortado",
@@ -12,6 +14,8 @@ ReportType = Literal[
     "tranquilo",
 ]
 RiskLevel = Literal["bajo", "precaucion", "peligro", "sin_datos"]
+SpotAlertLevel = Literal["none", "precaucion", "peligro"]
+RainLevel = Literal["sin_lluvia", "suave", "fuerte"]
 InaStatus = Literal["live", "stale", "unavailable"]
 
 
@@ -32,10 +36,8 @@ class ReportCreate(BaseModel):
     @field_validator("note")
     @classmethod
     def _clean_note(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        cleaned = v.strip()
-        if not cleaned:
+        cleaned = sanitize_note_text(v)
+        if cleaned is None:
             return None
         if len(cleaned) > 120:
             raise ValueError("La nota no puede superar los 120 caracteres")
@@ -51,6 +53,10 @@ class ReportOut(BaseModel):
     confirmations: int
     created_at: str
     expires_at: str
+    last_confirmed_at: str | None = None
+    note_moderated: bool = False
+    merged_into_existing: bool = False
+    moderation_notice: str | None = None
 
 
 class InaSensorOut(BaseModel):
@@ -60,13 +66,20 @@ class InaSensorOut(BaseModel):
     delta_3h: float | None = None
     updated_at: str | None = None
     status: InaStatus
+    rain_3h_mm: float | None = None
+    rain_station: str | None = None
+    rain_status: InaStatus = "unavailable"
+    rain_updated_at: str | None = None
 
 
-class FloodEtaOut(BaseModel):
-    active: bool
-    min_hours: float | None = None
-    max_hours: float | None = None
-    message: str | None = None
+class WeatherAlertOut(BaseModel):
+    level: Literal["amarillo", "naranja", "rojo"]
+    title: str
+    message: str
+    urgency: str | None = None
+    expires: str | None = None
+    source: str = "SMN"
+    smn_url: str = "https://www.smn.gob.ar/alertas"
 
 
 class SourceStatusItem(BaseModel):
@@ -76,13 +89,7 @@ class SourceStatusItem(BaseModel):
 
 
 class RiskBreakdownOut(BaseModel):
-    rain_score: int
-    sensor_score: int
-    glofas_score: int
-    reports_score: int
-    soil_multiplier: float
-    slope_multiplier: float
-    weights_used: dict[str, float]
+    triggers: list[str] = Field(default_factory=list)
     explanation_bullets: list[str] = Field(default_factory=list)
 
 
@@ -101,6 +108,76 @@ class ElevationPointOut(BaseModel):
     slope_m_per_km: float
 
 
+class EmergencyContactOut(BaseModel):
+    name: str
+    phone: str | None = None
+    distance_km: float | None = None
+
+
+class RiverGaugeOut(BaseModel):
+    code: str
+    name: str
+    source: str
+    role: str = "primary"
+    value_m: float | None = None
+    unit: str = "m"
+    delta_1h: float | None = None
+    delta_3h: float | None = None
+    excess_24h: float | None = None
+    discharge_ls: float | None = None
+    official_level: str | None = None
+    is_flat_12h: bool = False
+    status: InaStatus = "unavailable"
+    updated_at: str | None = None
+
+
+class RainGaugeOut(BaseModel):
+    code: str
+    name: str
+    source: str
+    rain_1h_mm: float | None = None
+    rain_3h_mm: float | None = None
+    rain_12h_mm: float | None = None
+    rain_24h_mm: float | None = None
+    status: InaStatus = "unavailable"
+    updated_at: str | None = None
+
+
+class BasinContextOut(BaseModel):
+    burned_ha_3y: float = 0.0
+    burned_pct_upper: float = 0.0
+    last_fire_date: str | None = None
+    soil_saturated: bool = False
+    convective_environment: bool = False
+    cape_max_6h: float | None = None
+    ensemble_p90_3h_mm: float | None = None
+    ensemble_extreme_prob_pct: float | None = None
+    wrf_next_3h_mm: float | None = None
+    glm_flashes_15m: int | None = None
+    lightning_jump: bool = False
+    sat_rain_3h_mm: float | None = None
+    ina_cirsa_basin_level: str | None = None
+    downstream_reservoir: dict[str, Any] | None = None
+
+
+class MatteoSummaryOut(BaseModel):
+    reports_48h_count: int = 0
+    max_rain_mm: float | None = None
+    max_rain_station: str | None = None
+    hail_reported: bool = False
+    hail_stations: list[str] = Field(default_factory=list)
+    latest_at: str | None = None
+
+
+class RouteAlertOut(BaseModel):
+    route: str
+    stretch: str = ""
+    status: str
+    notes: str | None = None
+    updated_at: str | None = None
+    source: str = "Vialidad Nacional"
+
+
 class CheckpointOut(BaseModel):
     id: str
     name: str
@@ -112,6 +189,10 @@ class CheckpointOut(BaseModel):
     safety_note: str | None = None
     km_downstream: float | None = None
     elevation_m: float | None = None
+    temp_c: float | None = None
+    weather_code: int | None = None
+    alert_level: SpotAlertLevel = "none"
+    nearest_bomberos: EmergencyContactOut | None = None
     active_reports: list[ReportOut] = Field(default_factory=list)
 
 
@@ -134,20 +215,21 @@ class RiverSummaryOut(BaseModel):
     length_km: float | None = None
     elevation_drop_m: float | None = None
     avg_slope_m_per_km: float | None = None
-    irc_score: int
     risk_level: RiskLevel
     headline: str
+    rain_level: RainLevel | None = None
+    has_level_sensor: bool = False
     rain_upper_3h_mm: float | None = None
     rain_upper_12h_mm: float | None = None
     rain_upper_24h_mm: float | None = None
     forecast_next_3h_mm: float | None = None
+    forecast_next_24h_mm: float | None = None
+    weather_alert: WeatherAlertOut | None = None
     balneario_temp_c: float | None = None
     balneario_weather_code: int | None = None
     ina_sensor: InaSensorOut
-    glofas_discharge_m3s: float | None = None
-    glofas_mean_m3s: float | None = None
-    glofas_ratio: float | None = None
-    flood_eta: FloodEtaOut
+    primary_gauge: RiverGaugeOut | None = None
+    basin_context: BasinContextOut | None = None
     active_reports_count: int = 0
     checkpoints_count: int = 0
     checkpoint_names: list[str] = Field(default_factory=list)
@@ -167,6 +249,10 @@ class RiverDetailOut(RiverSummaryOut):
     elevation_profile: list[ElevationPointOut] = Field(default_factory=list)
     checkpoints: list[CheckpointOut] = Field(default_factory=list)
     hazards: list[HazardOut] = Field(default_factory=list)
+    gauges: list[RiverGaugeOut] = Field(default_factory=list)
+    rain_gauges: list[RainGaugeOut] = Field(default_factory=list)
+    matteo_community: MatteoSummaryOut | None = None
+    route_alerts: list[RouteAlertOut] = Field(default_factory=list)
     rain_prev_72h_mm: float | None = None
     soil_moisture: float | None = None
     hourly_rain_upper: list[dict[str, Any]] = Field(default_factory=list)

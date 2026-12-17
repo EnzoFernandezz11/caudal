@@ -4,7 +4,6 @@ import { Check, ThumbsUp } from "lucide-react";
 import {
   formatExpiresIn,
   formatRelativeTime,
-  isWarningReportType,
   REPORT_TYPE_META,
   type Report,
 } from "@/lib/api";
@@ -13,6 +12,7 @@ interface ReportItemProps {
   report: Report;
   isConfirmed: boolean;
   isConfirming: boolean;
+  isOwnReport?: boolean;
   onConfirm: (reportId: number) => void;
   compactLabel?: boolean;
   locationLabel?: string;
@@ -22,6 +22,7 @@ export default function ReportItem({
   report,
   isConfirmed,
   isConfirming,
+  isOwnReport = false,
   onConfirm,
   compactLabel = false,
   locationLabel,
@@ -32,9 +33,7 @@ export default function ReportItem({
     dotHex: "#52504D",
   };
 
-  const expiresIn = isWarningReportType(report.report_type)
-    ? formatExpiresIn(report.expires_at)
-    : null;
+  const expiresIn = formatExpiresIn(report.expires_at);
   const timestampParts = [
     locationLabel,
     formatRelativeTime(report.created_at),
@@ -70,34 +69,40 @@ export default function ReportItem({
         )}
       </div>
 
-      <button
-        type="button"
-        disabled={isConfirming || isConfirmed}
-        onClick={() => onConfirm(report.id)}
-        aria-label={compactLabel ? confirmAriaLabel : undefined}
-        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-sans text-[11px] font-semibold tabular-nums transition-colors ${
-          isConfirmed
-            ? "border-[#BFD4C7] bg-[#E6F0EA] text-[#255C42] cursor-default"
-            : "border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] hover:border-[#1F1C1A] cursor-pointer disabled:opacity-60"
-        }`}
-      >
-        {isConfirming ? (
-          <Check className="h-3 w-3 opacity-0" aria-hidden="true" />
-        ) : isConfirmed ? (
-          <Check className="h-3 w-3" aria-hidden="true" />
-        ) : (
-          <ThumbsUp className="h-3 w-3" aria-hidden="true" />
-        )}
-        <span>
-          {isConfirming
-            ? "…"
-            : isConfirmed
-            ? `Confirmado (${report.confirmations})`
-            : compactLabel
-            ? `+1 (${report.confirmations})`
-            : `+1 Confirmar (${report.confirmations})`}
+      {isOwnReport ? (
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DED7C9] bg-[#F6F2EA] px-3 py-1 font-sans text-[11px] font-semibold tabular-nums text-[#5C554E]">
+          Tu aviso ({report.confirmations})
         </span>
-      </button>
+      ) : (
+        <button
+          type="button"
+          disabled={isConfirming || isConfirmed}
+          onClick={() => onConfirm(report.id)}
+          aria-label={compactLabel ? confirmAriaLabel : undefined}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-sans text-[11px] font-semibold tabular-nums transition-colors ${
+            isConfirmed
+              ? "border-[#BFD4C7] bg-[#E6F0EA] text-[#255C42] cursor-default"
+              : "border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A] hover:border-[#1F1C1A] cursor-pointer disabled:opacity-60"
+          }`}
+        >
+          {isConfirming ? (
+            <Check className="h-3 w-3 opacity-0" aria-hidden="true" />
+          ) : isConfirmed ? (
+            <Check className="h-3 w-3" aria-hidden="true" />
+          ) : (
+            <ThumbsUp className="h-3 w-3" aria-hidden="true" />
+          )}
+          <span>
+            {isConfirming
+              ? "…"
+              : isConfirmed
+              ? `Confirmado (${report.confirmations})`
+              : compactLabel
+              ? `+1 (${report.confirmations})`
+              : `+1 Confirmar (${report.confirmations})`}
+          </span>
+        </button>
+      )}
     </div>
   );
 }

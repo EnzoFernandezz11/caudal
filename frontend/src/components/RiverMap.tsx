@@ -17,17 +17,24 @@ import {
   fmtNum,
   formatExpiresIn,
   formatRelativeTime,
-  isSevereReportType,
+  isReportActive,
   isWarningReportType,
+  REPORT_TTL_LABEL,
   REPORT_TYPE_META,
+  sortReportsByPriority,
   WAZE_RISK_HEX,
   type Checkpoint,
   type Hazard,
   type HazardType,
   type Report,
   type RiverDetail,
+  type SpotAlertLevel,
 } from "@/lib/api";
-import { extractLocalRiverSegment, type GeoCoords } from "@/lib/geo";
+import {
+  buildColoredRiverSegments,
+  type GeoCoords,
+  type RiverSegmentOverlay,
+} from "@/lib/geo";
 
 export type BasemapKind = "topo" | "satellite";
 
@@ -181,18 +188,25 @@ function buildHazardPopupHtml(hz: Hazard): string {
   </div>`;
 }
 
+function effectiveSpotAlertLevel(
+  cp: Checkpoint,
+  warningReps: Report[]
+): SpotAlertLevel {
+  if (warningReps.length === 0) return "none";
+  if (cp.alert_level === "peligro" || cp.alert_level === "precaucion") {
+    return cp.alert_level;
+  }
+  return "precaucion";
+}
+
 function buildTemporalReportPopupHtml(
   cp: Checkpoint,
-  warningReports: Report[]
+  warningReports: Report[],
+  alertLevel: SpotAlertLevel
 ): string {
-  const sorted = [...warningReports].sort(
-    (a, b) =>
-      Number(isSevereReportType(b.report_type)) -
-        Number(isSevereReportType(a.report_type)) ||
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+  const sorted = sortReportsByPriority(warningReports);
   const latest = sorted[0];
-  const isSevere = isSevereReportType(latest.report_type);
+  const isSevere = alertLevel === "peligro";
   const pillClass = isSevere
     ? "bg-[#FCECE8] text-[#B33A22]"
     : "bg-[#FBF2E1] text-[#9A5B0A]";
@@ -200,12 +214,13 @@ function buildTemporalReportPopupHtml(
     REPORT_TYPE_META[latest.report_type]?.label ?? latest.report_type;
   const relTime = formatRelativeTime(latest.created_at);
   const expiresIn = formatExpiresIn(latest.expires_at);
-  const metaParts = [
-    relTime,
-    expiresIn,
-    latest.confirmations > 0 ? `${latest.confirmations} confirm.` : null,
-  ].filter(Boolean);
+  const statusLabel =
+    latest.confirmations >= 2
+      ? `Confirmado (${latest.confirmations} personas)`
+      : "Sin confirmar (1 persona)";
+  const metaParts = [relTime, expiresIn, statusLabel].filter(Boolean);
   const extraCount = sorted.length > 1 ? sorted.length - 1 : 0;
+  const ttlLabel = REPORT_TTL_LABEL[latest.report_type] ?? "dura 2 h";
 
   return `<div class="max-w-[245px] text-xs leading-snug">
     <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${pillClass}">Alerta temporal · ahora</span>
@@ -221,7 +236,9 @@ function buildTemporalReportPopupHtml(
     <p class="mt-1 text-[11px] text-[#5C554E]">${escapeHtml(metaParts.join(" · "))}${
     extraCount > 0 ? ` · +${extraCount} más` : ""
   }</p>
-    <p class="mt-1.5 border-t border-[#DED7C9] pt-1.5 text-[11px] text-[#5C554E]">Aviso temporal de gente en el río (dura 4 h).</p>
+    <p class="mt-1.5 border-t border-[#DED7C9] pt-1.5 text-[11px] text-[#5C554E]">Aviso temporal de gente en el río (${escapeHtml(
+      ttlLabel
+    )}).</p>
   </div>`;
 }
 
@@ -354,13 +371,14 @@ export default function RiverMap({
     (map: MapLibreMap, cp: Checkpoint, warningReports: Report[]) => {
       if (warningReports.length === 0) return;
       closeActivePopup();
+      const alertLevel = effectiveSpotAlertLevel(cp, warningReports);
       const popup = new Popup({
         offset: 20,
         closeButton: true,
         maxWidth: "275px",
       })
         .setLngLat([cp.lon, cp.lat])
-        .setHTML(buildTemporalReportPopupHtml(cp, warningReports))
+        .setHTML(buildTemporalReportPopupHtml(cp, warningReports, alertLevel))
         .addTo(map);
       popupRef.current = popup;
       popupKindRef.current = "report";
@@ -374,81 +392,78 @@ export default function RiverMap({
     [closeActivePopup]
   );
 
+  // Single partitioned GeoJSON so base river + Waze local temporal alerts share exact vertices & simplification
   const riverGeoJson = useMemo(() => {
-    const coords = river.geometry?.coordinates ?? [];
-    return {
-      type: "FeatureCollection" as const,
-      features:
-        coords.length >= 2
-          ? [
-              {
-                type: "Feature" as const,
-                properties: {
-                  slug: river.slug,
-                  color: WAZE_RISK_HEX[river.risk_level] ?? "#10B981",
-                },
-                geometry: {
-                  type: "LineString" as const,
-                  coordinates: coords,
-                },
-              },
-            ]
-          : [],
-    };
-  }, [river]);
-
-  // Waze-style local sub-segment alerts (~1.2 km around active temporal warning reports ONLY)
-  const alertsGeoJson = useMemo(() => {
     const coords = river.geometry?.coordinates ?? [];
     if (coords.length < 2) {
       return { type: "FeatureCollection" as const, features: [] };
     }
 
-    const features: Array<{
-      type: "Feature";
-      properties: { kind: "report"; color: string };
-      geometry: { type: "LineString"; coordinates: [number, number][] };
-    }> = [];
+    const baseColor = WAZE_RISK_HEX[river.risk_level] ?? "#5B7065";
+    const basePriority =
+      river.risk_level === "peligro"
+        ? 2
+        : river.risk_level === "precaucion"
+        ? 1
+        : 0;
 
+    const overlays: RiverSegmentOverlay[] = [];
     for (const cp of river.checkpoints ?? []) {
-      const warningReps = (cp.active_reports ?? []).filter((r) =>
-        isWarningReportType(r.report_type)
+      const warningReps = (cp.active_reports ?? []).filter(
+        (r) => isReportActive(r) && isWarningReportType(r.report_type)
       );
-      if (warningReps.length === 0) continue;
+      const level = effectiveSpotAlertLevel(cp, warningReps);
+      if (level === "none") continue;
 
-      const hasSevere = warningReps.some((r) =>
-        isSevereReportType(r.report_type)
-      );
-
-      const segment = extractLocalRiverSegment(
-        coords,
-        { lat: cp.lat, lon: cp.lon },
-        0.6
-      );
-      if (segment.length >= 2) {
-        features.push({
-          type: "Feature",
-          properties: {
-            kind: "report",
-            color: hasSevere ? "#EF4444" : "#F59E0B",
-          },
-          geometry: { type: "LineString", coordinates: segment },
-        });
-      }
+      const isDanger = level === "peligro";
+      overlays.push({
+        lat: cp.lat,
+        lon: cp.lon,
+        halfRadiusKm: 0.6,
+        color: isDanger ? "#EF4444" : "#F59E0B",
+        priority: isDanger ? 2 : 1,
+      });
     }
 
-    return { type: "FeatureCollection" as const, features };
-  }, [river.geometry, river.checkpoints]);
+    const segments = buildColoredRiverSegments(
+      coords,
+      baseColor,
+      basePriority,
+      overlays
+    );
 
-  const hasActiveWarningReports = useMemo(
-    () =>
-      (river.checkpoints ?? []).some((cp) =>
-        (cp.active_reports ?? []).some((r) =>
-          isWarningReportType(r.report_type)
-        )
-      ),
-    [river.checkpoints]
-  );
+    return {
+      type: "FeatureCollection" as const,
+      features: segments.map((seg) => ({
+        type: "Feature" as const,
+        properties: {
+          slug: river.slug,
+          color: seg.color,
+          priority: seg.priority,
+        },
+        geometry: {
+          type: "LineString" as const,
+          coordinates: seg.coordinates,
+        },
+      })),
+    };
+  }, [river.geometry, river.slug, river.risk_level, river.checkpoints]);
+
+  const warningAlertStats = useMemo(() => {
+    let hasActive = false;
+    let hasDanger = false;
+    for (const cp of river.checkpoints ?? []) {
+      const warningReps = (cp.active_reports ?? []).filter(
+        (r) => isReportActive(r) && isWarningReportType(r.report_type)
+      );
+      const level = effectiveSpotAlertLevel(cp, warningReps);
+      if (level !== "none") {
+        hasActive = true;
+        if (level === "peligro") hasDanger = true;
+      }
+    }
+    return { hasActive, hasDanger };
+  }, [river.checkpoints]);
 
   // Initialize MapLibre once per mount
   useEffect(() => {
@@ -553,21 +568,18 @@ export default function RiverMap({
       map.addSource("river-source", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
+        tolerance: 0.1,
       });
 
-      map.addSource("river-alerts-source", {
-        type: "geojson",
-        data: { type: "FeatureCollection", features: [] },
-      });
-
-      // Layer 1: soft outer halo
+      // Layer 1: soft outer halo (butt caps prevent double-alpha blobs at junctions)
       map.addLayer({
         id: "river-halo",
         type: "line",
         source: "river-source",
         layout: {
-          "line-cap": "round",
+          "line-cap": "butt",
           "line-join": "round",
+          "line-sort-key": ["get", "priority"],
         },
         paint: {
           "line-color": ["get", "color"],
@@ -592,7 +604,7 @@ export default function RiverMap({
         },
       });
 
-      // Layer 3: vivid Waze-style main river stroke
+      // Layer 3: vivid Waze-style main river stroke (higher-severity caps win at junctions)
       map.addLayer({
         id: "river-line",
         type: "line",
@@ -600,26 +612,11 @@ export default function RiverMap({
         layout: {
           "line-cap": "round",
           "line-join": "round",
+          "line-sort-key": ["get", "priority"],
         },
         paint: {
           "line-color": ["get", "color"],
           "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5.5, 14, 8.5, 16, 11.5],
-        },
-      });
-
-      map.addLayer({
-        id: "river-report-alerts-layer",
-        type: "line",
-        source: "river-alerts-source",
-        filter: ["==", ["get", "kind"], "report"],
-        layout: {
-          "line-cap": "round",
-          "line-join": "round",
-        },
-        paint: {
-          "line-color": ["get", "color"],
-          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 6.5, 14, 9.5, 16, 12.5],
-          "line-opacity": 0.96,
         },
       });
 
@@ -667,17 +664,13 @@ export default function RiverMap({
     };
   }, [closeActivePopup]);
 
-  // Update GeoJSON data for river & Waze local alerts
+  // Update GeoJSON data for partitioned river & local alerts
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
     const riverSrc = map.getSource("river-source") as GeoJSONSource | undefined;
     if (riverSrc) riverSrc.setData(riverGeoJson);
-    const alertsSrc = map.getSource("river-alerts-source") as
-      | GeoJSONSource
-      | undefined;
-    if (alertsSrc) alertsSrc.setData(alertsGeoJson);
-  }, [riverGeoJson, alertsGeoJson, mapReady]);
+  }, [riverGeoJson, mapReady]);
 
   // Sync maxBounds whenever maxBounds changes
   useEffect(() => {
@@ -751,13 +744,11 @@ export default function RiverMap({
     orderedCheckpoints.forEach((cp, index) => {
       const orderNum = index + 1;
       const isSelected = selectedCheckpointIdRef.current === cp.id;
-      const reps = cp.active_reports ?? [];
+      const reps = (cp.active_reports ?? []).filter((r) => isReportActive(r));
       const warningReps = reps.filter((r) =>
         isWarningReportType(r.report_type)
       );
-      const hasSevere = warningReps.some((r) =>
-        isSevereReportType(r.report_type)
-      );
+      const alertLevel = effectiveSpotAlertLevel(cp, warningReps);
 
       const wrapper = document.createElement("button");
       wrapper.type = "button";
@@ -782,15 +773,18 @@ export default function RiverMap({
 
       pill.append(badge, nameSpan);
 
-      if (warningReps.length > 0) {
+      if (alertLevel !== "none") {
         const alertBadge = document.createElement("span");
         alertBadge.className = `inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none text-white shrink-0 ${
-          hasSevere ? "bg-[#EF4444]" : "bg-[#F59E0B]"
+          alertLevel === "peligro" ? "bg-[#EF4444]" : "bg-[#F59E0B]"
         }`;
         alertBadge.textContent = "!";
-        alertBadge.title = "Aviso temporal activo";
+        alertBadge.title =
+          alertLevel === "peligro"
+            ? "Aviso temporal confirmado"
+            : "Aviso temporal en precaución";
         pill.append(alertBadge);
-      } else if (reps.length > 0) {
+      } else if (reps.length > 0 && river.risk_level !== "peligro") {
         const calmDot = document.createElement("span");
         calmDot.className = "h-2 w-2 rounded-full bg-[#10B981] shrink-0";
         calmDot.title = "Reporte reciente tranquilo";
@@ -819,7 +813,7 @@ export default function RiverMap({
         el: wrapper,
       });
     });
-  }, [mapReady, orderedCheckpoints]);
+  }, [mapReady, orderedCheckpoints, river.risk_level]);
 
   // Update selected checkpoint marker data-selected attribute in-place to preserve keyboard focus
   useEffect(() => {
@@ -930,8 +924,8 @@ export default function RiverMap({
       0
     );
 
-    const warningReps = (cp.active_reports ?? []).filter((r) =>
-      isWarningReportType(r.report_type)
+    const warningReps = (cp.active_reports ?? []).filter(
+      (r) => isReportActive(r) && isWarningReportType(r.report_type)
     );
     const targetZoom = 15.2;
     const currentCenter = map.getCenter();
@@ -1144,10 +1138,10 @@ export default function RiverMap({
       >
         <span className="inline-flex items-center gap-1">
           <span
-            className="h-2 w-2 rounded-full bg-[#10B981]"
+            className="h-2 w-2 rounded-full bg-[#5B7065]"
             aria-hidden="true"
           />
-          Tranquilo
+          Sin alertas
         </span>
         <span className="inline-flex items-center gap-1">
           <span
@@ -1190,10 +1184,16 @@ export default function RiverMap({
           </span>
           Cuidado fijo
         </span>
-        {hasActiveWarningReports && (
-          <span className="hidden items-center gap-1 text-[#B33A22] sm:inline-flex">
+        {warningAlertStats.hasActive && (
+          <span
+            className={`hidden items-center gap-1 sm:inline-flex ${
+              warningAlertStats.hasDanger ? "text-[#B33A22]" : "text-[#9A5B0A]"
+            }`}
+          >
             <span
-              className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#EF4444] text-[9px] font-bold leading-none text-white"
+              className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[9px] font-bold leading-none text-white ${
+                warningAlertStats.hasDanger ? "bg-[#EF4444]" : "bg-[#F59E0B]"
+              }`}
               aria-hidden="true"
             >
               !

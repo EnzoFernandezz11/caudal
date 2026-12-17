@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -8,7 +9,12 @@ import httpx
 
 from app.sources._utils import safe_float
 
-INA_OBS_URL = "https://alerta.ina.gob.ar/a5/obs/puntual/series/{series_id}/observaciones"
+DEFAULT_INA_OBS_URL = "https://alerta.ina.gob.ar/a5/obs/puntual/series/{series_id}/observaciones"
+
+
+def _ina_obs_url(series_id: Any) -> str:
+    template = (os.getenv("RIOS_INA_OBS_URL") or DEFAULT_INA_OBS_URL).strip()
+    return template.format(series_id=series_id)
 
 
 def _parse_ts(raw: str | None) -> datetime | None:
@@ -59,8 +65,13 @@ def _compute_delta_3h(obs: list[tuple[datetime, float]]) -> float | None:
     return round(latest_val - best_val, 3) if best_val is not None else None
 
 
-def _status_from_age(age_hours: float) -> str:
-    if age_hours < 6.0:
+LEVEL_LIVE_HOURS = 1.5
+# Rain gauges in the sierra (e.g. PN Condorito) report every 4 h, so their "recent" window is wider.
+RAIN_LIVE_HOURS = 4.5
+
+
+def _status_from_age(age_hours: float, live_hours: float) -> str:
+    if age_hours < live_hours:
         return "live"
     if age_hours <= 24.0:
         return "stale"
@@ -80,7 +91,7 @@ async def _fetch_one_series(
     series_id = series.get("series_id") or series.get("id")
     if series_id is None:
         return {"series": series, "obs": []}
-    url = INA_OBS_URL.format(series_id=series_id)
+    url = _ina_obs_url(series_id)
     try:
         resp = await client.get(
             url,
@@ -134,17 +145,24 @@ async def fetch_ina_series(
     rain_3h_mm: float | None = None
     rain_status = "unavailable"
     rain_updated_at: str | None = None
-    if rain_candidates:
-        best_rain = max(rain_candidates, key=lambda r: r["obs"][-1][0])
-        r_obs: list[tuple[datetime, float]] = best_rain["obs"]
+    rain_station = ""
+    # Worst live gauge wins: rain over any headwater gauge counts.
+    for cand in sorted(rain_candidates, key=lambda r: r["obs"][-1][0], reverse=True):
+        r_obs: list[tuple[datetime, float]] = cand["obs"]
         r_age = max(0.0, (now - r_obs[-1][0]).total_seconds() / 3600.0)
-        rain_status = _status_from_age(r_age)
-        if rain_status != "unavailable":
+        status = _status_from_age(r_age, RAIN_LIVE_HOURS)
+        if rain_status == "unavailable" and status != "unavailable":
+            rain_status = status
             rain_updated_at = r_obs[-1][0].isoformat()
-        if rain_status == "live":
-            cutoff = now - timedelta(hours=3)
-            recent_rain = [v for ts, v in r_obs if ts >= cutoff and v >= 0]
-            rain_3h_mm = round(sum(recent_rain), 2) if recent_rain else 0.0
+            rain_station = _station_label(cand["series"])
+        if status == "live":
+            cutoff = now - timedelta(hours=RAIN_LIVE_HOURS)
+            total = round(sum(v for ts, v in r_obs if ts >= cutoff and v >= 0), 2)
+            if rain_3h_mm is None or total > rain_3h_mm:
+                rain_3h_mm = total
+                rain_station = _station_label(cand["series"])
+            rain_status = "live"
+            rain_updated_at = r_obs[-1][0].isoformat()
 
     # Never fall back to rain series for level in meters
     level_candidates = [r for r in valid_results if (r["series"].get("kind") or "").lower() == "level"]
@@ -154,13 +172,15 @@ async def fetch_ina_series(
             "rain_3h_mm": rain_3h_mm,
             "rain_status": rain_status,
             "rain_updated_at": rain_updated_at,
+            "rain_station": rain_station,
         }
 
     primary = max(level_candidates, key=lambda r: r["obs"][-1][0])
     obs: list[tuple[datetime, float]] = primary["obs"]
     latest_ts, latest_val = obs[-1]
     age_hours = max(0.0, (now - latest_ts).total_seconds() / 3600.0)
-    status = _status_from_age(age_hours)
+    live_hours = float(primary["series"].get("live_hours") or LEVEL_LIVE_HOURS)
+    status = _status_from_age(age_hours, live_hours)
 
     return {
         "status": status,
@@ -169,7 +189,10 @@ async def fetch_ina_series(
         "unit": str(primary["series"].get("unit") or "m"),
         "delta_3h": _compute_delta_3h(obs) if status != "unavailable" else None,
         "updated_at": latest_ts.isoformat() if status != "unavailable" else None,
+        "alert_level_m": primary["series"].get("alert_level_m"),
+        "danger_level_m": primary["series"].get("danger_level_m"),
         "rain_3h_mm": rain_3h_mm,
         "rain_status": rain_status,
         "rain_updated_at": rain_updated_at,
+        "rain_station": rain_station,
     }

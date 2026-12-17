@@ -5,4 +5,6 @@ aiosqlite
 pydantic
 shapely
 numpy
+h5netcdf
+h5py
 pytest
