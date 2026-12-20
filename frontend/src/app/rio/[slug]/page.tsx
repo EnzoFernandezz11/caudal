@@ -1354,6 +1354,21 @@ function RiverDetailContent() {
                   <p className="mt-3 font-editorial italic text-xl leading-snug text-[#1F1C1A]">
                     {buildHumanSummary(river)}
                   </p>
+
+                  {(() => {
+                    const summaryText = buildHumanSummary(river);
+                    const detailTriggers = (
+                      river.breakdown?.triggers ?? []
+                    ).filter((t) => t.trim() && t.trim() !== summaryText);
+                    if (detailTriggers.length === 0) return null;
+                    return (
+                      <ul className="mt-2 space-y-1 text-xs leading-snug text-[#5C554E]">
+                        {detailTriggers.map((trigger, i) => (
+                          <li key={i}>{trigger}</li>
+                        ))}
+                      </ul>
+                    );
+                  })()}
                 </section>
 
                 {/* 2. Unified upper-basin rain (past vs forecast + 6h micro-strip) & local balneario */}

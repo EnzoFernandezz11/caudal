@@ -1,0 +1,41 @@
+services:
+  backend:
+    build:
+      context: ../backend
+    env_file:
+      - ./.env
+    environment:
+      - RIOS_DB_PATH=/app/state/rios.db
+      - RIOS_TRUST_PROXY=1
+    expose:
+      - "8000"
+    volumes:
+      - rios_data:/app/state
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - API_DOMAIN=${API_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  rios_data:
+  caddy_data:
+  caddy_config:

@@ -631,6 +631,22 @@ function ElegirRioContent() {
                   </p>
                 )}
 
+                {activeRiver.headline_detail &&
+                  activeRiver.headline_detail.trim() !==
+                    buildHumanSummary(activeRiver) && (
+                    <details
+                      key={activeRiver.slug}
+                      className="mt-2 max-w-md text-xs text-[#5C554E]"
+                    >
+                      <summary className="cursor-pointer select-none underline decoration-[#C7BFA9] underline-offset-2 hover:text-[#1F1C1A]">
+                        Ver detalle técnico del aviso
+                      </summary>
+                      <p className="mt-1.5 leading-relaxed text-[#5C554E]">
+                        {activeRiver.headline_detail}
+                      </p>
+                    </details>
+                  )}
+
                 {activeRiver.weather_alert && (
                   <p
                     className={`mt-2 text-xs font-medium ${

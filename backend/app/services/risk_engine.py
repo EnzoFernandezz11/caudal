@@ -29,10 +29,9 @@ HAZARD_CAUTION_THRESHOLD = 0.75
 HAZARD_DANGER_THRESHOLD = 2.0
 PHYSICAL_CORROBORATION_BONUS = 1.0
 
-NO_DATA_HEADLINE = "Sin datos en vivo de lluvia ni sensores: no asumir cauce seguro."
-NO_ALERT_HEADLINE = (
-    "Sin alertas detectadas. Esto no garantiza que el río esté seguro: mirá el agua antes de entrar."
-)
+NO_DATA_HEADLINE = "Sin datos en vivo ahora: revisá el cielo y el agua antes de bajar al río."
+NO_ALERT_HEADLINE = "Sin alertas activas en las sierras: mirá igual el agua antes de entrar."
+LIGHT_RAIN_NO_ALERT_HEADLINE = "Lluvia leve en las sierras sin alertas activas: mirá el agua antes de entrar."
 
 # shortcut: provisional thresholds from Oct–Dec 2026 INA records (Condorito 25 mm/4 h preceded
 # Anisacate +0.6 m peaks); backtest against INA-CIRSA flood history before calling them calibrated.
@@ -143,6 +142,7 @@ def evaluate_hazard_reports(
             "distinct_ips": 0,
             "has_fresh": False,
             "reason": None,
+            "headline": None,
         }
 
     ip_contributions = {
@@ -164,14 +164,18 @@ def evaluate_hazard_reports(
         level = "peligro"
         if bonus > 0 and distinct_reporters == 1:
             reason = "1 persona avisó peligro en el río con lluvia o alerta activa en la cuenca."
+            headline = "Avisaron peligro en el río con lluvia o alerta en las sierras: alejate de la orilla."
         else:
             reason = f"{distinct_reporters} personas avisaron peligro en el río en las últimas horas."
+            headline = "Varias personas avisaron peligro en el río: alejate de la orilla y evitá los vados."
     else:
         level = "precaucion"
         if distinct_reporters == 1:
             reason = "1 persona avisó peligro en el río (sin confirmar)."
+            headline = "Una persona avisó atención en el río: revisá el agua antes de entrar."
         else:
             reason = f"{distinct_reporters} personas avisaron atención en el río (en observación)."
+            headline = "Varias personas avisaron atención en el río: mirá el agua antes de entrar."
 
     return {
         "level": level,
@@ -181,6 +185,7 @@ def evaluate_hazard_reports(
         "distinct_ips": distinct_ips,
         "has_fresh": has_fresh,
         "reason": reason,
+        "headline": headline,
     }
 
 
@@ -270,8 +275,11 @@ def compute_risk(
     now: datetime | None = None,
 ) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
-    triggers: list[tuple[str, str]] = []
+    triggers: list[tuple[str, str, str, int]] = []
     extra_notes: list[str] = []
+
+    def _add_trigger(level: str, headline: str, detail: str, *, low_priority: bool = False) -> None:
+        triggers.append((level, headline, detail, 1 if low_priority else 0))
 
     # 1. Official SMN CAP alerts (deduplicated by level + headline)
     seen_smn: set[tuple[str, str]] = set()
@@ -282,7 +290,12 @@ def compute_risk(
         if key in seen_smn:
             continue
         seen_smn.add(key)
-        triggers.append((level, f"Alerta oficial SMN sobre la cuenca: {title}."))
+        smn_headline = (
+            "Aviso a corto plazo por tormentas en las sierras: evitá el cauce y los vados."
+            if level == "peligro"
+            else "Alerta oficial por tormentas en las sierras: puede cambiar rápido el nivel del río."
+        )
+        _add_trigger(level, smn_headline, f"Alerta oficial SMN sobre la cuenca: {title}.")
 
     # 2. Basin antecedent sensitivity (burned area + saturated soil + fast slope)
     soil_saturated = (
@@ -334,18 +347,38 @@ def compute_risk(
     r12_danger = round(RAIN_12H_DANGER * rain_scale, 1)
 
     if observed_3h >= r3_danger:
-        triggers.append(("peligro", f"Lluvia intensa en la cuenca alta: {observed_3h:.1f} mm en ~3 h."))
+        _add_trigger(
+            "peligro",
+            "Lluvia intensa en las sierras altas: puede bajar una crecida, salí de la orilla.",
+            f"Lluvia intensa en la cuenca alta: {observed_3h:.1f} mm en ~3 h.",
+        )
     elif observed_3h >= r3_caution:
-        triggers.append(("precaucion", f"Lluvia fuerte en la cuenca alta: {observed_3h:.1f} mm en ~3 h."))
+        _add_trigger(
+            "precaucion",
+            "Está lloviendo fuerte en las sierras altas: mantenete atento al nivel del agua.",
+            f"Lluvia fuerte en la cuenca alta: {observed_3h:.1f} mm en ~3 h.",
+        )
 
     if observed_12h is not None:
         if observed_12h >= r12_danger:
-            triggers.append(("peligro", f"Mucha lluvia acumulada arriba: {observed_12h:.1f} mm en 12 h."))
+            _add_trigger(
+                "peligro",
+                "Mucha lluvia acumulada en las sierras: alto riesgo de crecida, no bajes al cauce.",
+                f"Mucha lluvia acumulada arriba: {observed_12h:.1f} mm en 12 h.",
+            )
         elif observed_12h >= r12_caution:
-            triggers.append(("precaucion", f"Lluvia acumulada arriba: {observed_12h:.1f} mm en 12 h."))
+            _add_trigger(
+                "precaucion",
+                "Lluvia acumulada en las sierras en las últimas horas: prestá atención a la corriente.",
+                f"Lluvia acumulada arriba: {observed_12h:.1f} mm en 12 h.",
+            )
 
     if weather_live and (forecast_next_3h_mm or 0.0) >= FORECAST_3H_CAUTION:
-        triggers.append(("precaucion", f"Se pronostican {forecast_next_3h_mm:.1f} mm en las próximas 3 h en la cuenca alta."))
+        _add_trigger(
+            "precaucion",
+            "Se esperan lluvias fuertes en las sierras en las próximas horas: atentos al río.",
+            f"Se pronostican {forecast_next_3h_mm:.1f} mm en las próximas 3 h en la cuenca alta.",
+        )
 
     # 4. Multi-gauge river levels (APRHI 10-min, INA-CIRSA 5-min, and legacy INA Alerta5)
     any_usable_gauge = False
@@ -379,35 +412,68 @@ def compute_risk(
             g_d3 is not None and g_d3 >= INA_RISE_DANGER_M
         ):
             delta_lbl = f"+{g_d3:.2f} m en 3 h" if g_d3 is not None and g_d3 >= INA_RISE_DANGER_M else f"+{g_d1:.2f} m en 1 h"
-            triggers.append(("peligro", f"Sensor {g_src} {g_name}: el río subió {delta_lbl}."))
+            _add_trigger(
+                "peligro",
+                "El río está creciendo rápido: alejate de la orilla y no cruces vados.",
+                f"Sensor {g_src} {g_name}: el río subió {delta_lbl}.",
+            )
             alerted_gauges_count += 1
         elif g_d3 is not None and g_d3 >= INA_RISE_CAUTION_M:
-            triggers.append(("precaucion", f"Sensor {g_src} {g_name}: el río empezó a subir (+{g_d3:.2f} m en 3 h)."))
+            _add_trigger(
+                "precaucion",
+                "El nivel del río empezó a subir: mantenete lejos de la orilla.",
+                f"Sensor {g_src} {g_name}: el río empezó a subir (+{g_d3:.2f} m en 3 h).",
+            )
             alerted_gauges_count += 1
 
         if g_exc is not None:
             if g_exc >= APRHI_EXCESS_24H_DANGER_M:
                 val_txt = f" ({g_val:.2f} m)" if g_val is not None else ""
-                triggers.append(("peligro", f"Sensor {g_src} {g_name}: cauce crecido +{g_exc:.2f} m sobre su base de 24 h{val_txt}."))
+                _add_trigger(
+                    "peligro",
+                    "El río sigue crecido y con caudal peligroso: no entres al agua ni cruces vados.",
+                    f"Sensor {g_src} {g_name}: cauce crecido +{g_exc:.2f} m sobre su base de 24 h{val_txt}.",
+                )
                 alerted_gauges_count += 1
             elif g_exc >= APRHI_EXCESS_24H_CAUTION_M:
-                triggers.append(("precaucion", f"Sensor {g_src} {g_name}: nivel elevado (+{g_exc:.2f} m sobre base de 24 h)."))
+                _add_trigger(
+                    "precaucion",
+                    "El río trae más agua de lo habitual: extremá cuidados en la orilla.",
+                    f"Sensor {g_src} {g_name}: nivel elevado (+{g_exc:.2f} m sobre base de 24 h).",
+                )
                 alerted_gauges_count += 1
 
         if g_off in ("PELIGRO", "ROJO"):
-            triggers.append(("peligro", f"INA-CIRSA {g_name}: umbral oficial en PELIGRO."))
+            _add_trigger(
+                "peligro",
+                "Nivel de crecida peligroso en el río: salí del cauce y no cruces vados.",
+                f"INA-CIRSA {g_name}: umbral oficial en PELIGRO.",
+            )
             alerted_gauges_count += 1
         elif g_off in ("MODERADO", "NARANJA"):
             # Edge case #7: isolated MODERADO gauge with 0mm rain & no rise must be corroborated before escalating to peligro
             corroborated = observed_3h >= 2.0 or has_rise or any_gauge_rise
             if corroborated:
-                triggers.append(("peligro", f"INA-CIRSA {g_name}: nivel oficial MODERADO en crecida."))
+                _add_trigger(
+                    "peligro",
+                    "Crecida en curso en el río: alejate de la orilla y evitá los vados.",
+                    f"INA-CIRSA {g_name}: nivel oficial MODERADO en crecida.",
+                )
             else:
                 reason_suffix = "sin variación en 12 h" if g_flat else "sin lluvia ni subida en la cuenca"
-                triggers.append(("precaucion", f"Sensor {g_name} marca nivel moderado {reason_suffix} (posible descalibración)."))
+                _add_trigger(
+                    "precaucion",
+                    "Un medidor marca nivel moderado sin lluvia en las sierras: mirá el agua antes de entrar.",
+                    f"Sensor {g_name} marca nivel moderado {reason_suffix} (posible descalibración).",
+                    low_priority=True,
+                )
             alerted_gauges_count += 1
         elif g_off in ("PRECAUCION", "ATENCION", "AMARILLO"):
-            triggers.append(("precaucion", f"INA-CIRSA {g_name}: nivel oficial en {g_off.title()}."))
+            _add_trigger(
+                "precaucion",
+                "Nivel de precaución en el río: mantenete atento a cambios en la corriente.",
+                f"INA-CIRSA {g_name}: nivel oficial en {g_off.title()}.",
+            )
             alerted_gauges_count += 1
 
     # Legacy single INA Alerta5 sensor support (when not superseded or when caller passes ina_* directly)
@@ -415,14 +481,30 @@ def compute_risk(
     ina_usable = ina_status != "unavailable" and ina_age is not None and ina_age <= INA_MAX_AGE_H
     if ina_usable and ina_level_m is not None:
         if ina_danger_level_m is not None and ina_level_m >= ina_danger_level_m:
-            triggers.append(("peligro", f"Sensor INA {ina_station}: río crecido ({ina_level_m:.2f} m, umbral {ina_danger_level_m:.2f} m)."))
+            _add_trigger(
+                "peligro",
+                "El río sigue crecido y con caudal peligroso: no entres al agua ni cruces vados.",
+                f"Sensor INA {ina_station}: río crecido ({ina_level_m:.2f} m, umbral {ina_danger_level_m:.2f} m).",
+            )
         elif ina_alert_level_m is not None and ina_level_m >= ina_alert_level_m:
-            triggers.append(("precaucion", f"Sensor INA {ina_station}: nivel alto ({ina_level_m:.2f} m)."))
+            _add_trigger(
+                "precaucion",
+                "El río trae más agua de lo habitual: extremá cuidados en la orilla.",
+                f"Sensor INA {ina_station}: nivel alto ({ina_level_m:.2f} m).",
+            )
     if ina_usable and ina_delta_3h is not None:
         if ina_delta_3h >= INA_RISE_DANGER_M:
-            triggers.append(("peligro", f"Sensor INA {ina_station}: el río subió +{ina_delta_3h:.2f} m desde la lectura anterior."))
+            _add_trigger(
+                "peligro",
+                "El río está creciendo rápido: alejate de la orilla y no cruces vados.",
+                f"Sensor INA {ina_station}: el río subió +{ina_delta_3h:.2f} m desde la lectura anterior.",
+            )
         elif ina_delta_3h >= INA_RISE_CAUTION_M:
-            triggers.append(("precaucion", f"Sensor INA {ina_station}: el río empezó a subir (+{ina_delta_3h:.2f} m)."))
+            _add_trigger(
+                "precaucion",
+                "El nivel del río empezó a subir: mantenete lejos de la orilla.",
+                f"Sensor INA {ina_station}: el río empezó a subir (+{ina_delta_3h:.2f} m).",
+            )
 
     # 5. Official INA-CIRSA basin threat level
     cirsa_age = _age_hours(cirsa_basin_updated_at, now)
@@ -430,55 +512,96 @@ def compute_risk(
         lvl_up = cirsa_basin_level.upper()
         b_label = cirsa_basin_name or "cuenca"
         if lvl_up in ("PELIGRO", "ROJO"):
-            triggers.append(("peligro", f"Alerta oficial INA-CIRSA en {b_label}: nivel PELIGRO."))
+            _add_trigger(
+                "peligro",
+                "Alerta oficial por crecida en el río: no te acerques al cauce ni cruces vados.",
+                f"Alerta oficial INA-CIRSA en {b_label}: nivel PELIGRO.",
+            )
         elif lvl_up in ("MODERADO", "NARANJA"):
             if observed_3h >= 2.0 or any_gauge_rise or alerted_gauges_count >= 1:
-                triggers.append(("peligro", f"Alerta oficial INA-CIRSA en {b_label}: nivel MODERADO."))
+                _add_trigger(
+                    "peligro",
+                    "Alerta oficial por caudal elevado en el río: evitá la orilla y los vados.",
+                    f"Alerta oficial INA-CIRSA en {b_label}: nivel MODERADO.",
+                )
             else:
-                triggers.append(("precaucion", f"INA-CIRSA reporta estado MODERADO en {b_label}."))
+                _add_trigger(
+                    "precaucion",
+                    "Aviso preventivo oficial sin lluvia en las sierras: revisá el río antes de bajar.",
+                    f"INA-CIRSA reporta estado MODERADO en {b_label}.",
+                    low_priority=True,
+                )
         elif lvl_up in ("PRECAUCION", "ATENCION", "AMARILLO"):
-            triggers.append(("precaucion", f"INA-CIRSA reporta {lvl_up.title()} en {b_label}."))
+            _add_trigger(
+                "precaucion",
+                "Aviso preventivo en el río: mantenete atento a posibles cambios de caudal.",
+                f"INA-CIRSA reporta {lvl_up.title()} en {b_label}.",
+            )
 
     # 6. Early convective & probabilistic caution signals (capped at precaucion alone)
     if wrf_next_3h_mm is not None and wrf_next_3h_mm >= WRF_3H_CAUTION:
-        triggers.append(("precaucion", f"WRF 4 km (SMN) pronostica {wrf_next_3h_mm:.1f} mm en las próximas 3 h en la cuenca alta."))
+        _add_trigger(
+            "precaucion",
+            "Se prevén lluvias fuertes en las sierras en las próximas horas: atentos al río.",
+            f"WRF 4 km (SMN) pronostica {wrf_next_3h_mm:.1f} mm en las próximas 3 h en la cuenca alta.",
+        )
     if (
         ensemble_p90_3h_mm is not None
         and ensemble_p90_3h_mm >= 20.0
         and (ensemble_extreme_prob_pct or 0.0) >= 20.0
     ):
-        triggers.append(
-            (
-                "precaucion",
-                f"Posible tormenta intensa en las sierras ({ensemble_extreme_prob_pct:.0f}% de modelos marcan ≥ 15 mm; P90 {ensemble_p90_3h_mm:.1f} mm).",
-            )
+        _add_trigger(
+            "precaucion",
+            "Posibles tormentas intensas en las sierras: puede crecer el río de golpe.",
+            f"Posible tormenta intensa en las sierras ({ensemble_extreme_prob_pct:.0f}% de modelos marcan ≥ 15 mm; P90 {ensemble_p90_3h_mm:.1f} mm).",
         )
     if lightning_jump or (glm_flashes_15m is not None and glm_flashes_15m >= GLM_FLASHES_15M_CAUTION):
         fl_txt = f" ({glm_flashes_15m} rayos/15 min)" if glm_flashes_15m else ""
-        triggers.append(("precaucion", f"Actividad eléctrica activa detectada por satélite sobre la cabecera{fl_txt}."))
+        _add_trigger(
+            "precaucion",
+            "Tormenta eléctrica activa en las sierras altas: puede bajar agua rápido.",
+            f"Actividad eléctrica activa detectada por satélite sobre la cabecera{fl_txt}.",
+        )
     if convective_environment and (precip_prob_next_6h_max or 0.0) >= 50.0:
-        triggers.append(("precaucion", "Inestabilidad atmosférica alta en las sierras: pueden formarse tormentas aisladas rápidas."))
+        _add_trigger(
+            "precaucion",
+            "Inestabilidad atmosférica alta en las sierras: pueden formarse tormentas aisladas rápidas.",
+            "Inestabilidad atmosférica alta en las sierras: pueden formarse tormentas aisladas rápidas.",
+        )
 
     # 7. Citizen hazard reports (with physical corroboration across all new signals)
-    has_physical_caution = any(lvl in ("precaucion", "peligro") for lvl, _ in triggers)
+    has_physical_caution = any(lvl in ("precaucion", "peligro") for lvl, _, _, _ in triggers)
     rep_eval = evaluate_hazard_reports(
         active_reports,
         now=now,
         has_physical_caution=has_physical_caution,
     )
     if rep_eval["level"] in ("precaucion", "peligro") and rep_eval["reason"]:
-        triggers.append((rep_eval["level"], rep_eval["reason"]))
+        _add_trigger(
+            rep_eval["level"],
+            rep_eval["headline"] or rep_eval["reason"],
+            rep_eval["reason"],
+        )
+
+    rl = rain_level(
+        observed_3h if has_live_rain else None,
+        observed_12h,
+    )
 
     if triggers:
-        risk_level = max((lvl for lvl, _ in triggers), key=risk_rank)
-        headline = next(reason for lvl, reason in triggers if lvl == risk_level)
+        triggers.sort(key=lambda t: (-risk_rank(t[0]), t[3]))
+        risk_level = triggers[0][0]
+        headline = triggers[0][1]
+        headline_detail = triggers[0][2] if triggers[0][2] != headline else None
     elif has_live_rain or any_live_level:
-        risk_level, headline = "bajo", NO_ALERT_HEADLINE
+        risk_level = "bajo"
+        headline = LIGHT_RAIN_NO_ALERT_HEADLINE if rl == "suave" else NO_ALERT_HEADLINE
+        headline_detail = None
     else:
         risk_level, headline = "sin_datos", NO_DATA_HEADLINE
+        headline_detail = None
 
-    triggers.sort(key=lambda t: -risk_rank(t[0]))
-    bullets = [reason for _, reason in triggers] + extra_notes
+    bullets = [detail for _, _, detail, _ in triggers] + extra_notes
     if not has_live_rain:
         bullets.append("Lluvia en cuenca alta sin dato en vivo: no se usa para declarar calma.")
     if not any_usable_gauge and ina_status != "unavailable" and not ina_usable:
@@ -491,14 +614,12 @@ def compute_risk(
     return {
         "risk_level": risk_level,
         "headline": headline,
+        "headline_detail": headline_detail,
         "has_physical_caution": has_physical_caution,
         "soil_saturated": soil_saturated,
-        "rain_level": rain_level(
-            observed_3h if has_live_rain else None,
-            observed_12h,
-        ),
+        "rain_level": rl,
         "breakdown": {
-            "triggers": [reason for _, reason in triggers],
+            "triggers": [detail for _, _, detail, _ in triggers],
             "explanation_bullets": bullets,
         },
     }

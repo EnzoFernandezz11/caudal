@@ -11,7 +11,9 @@ __pycache__/
 node_modules/
 .next/
 out/
+.env
 .env*.local
+deploy/.env
 npm-debug.log*
 
 # OS

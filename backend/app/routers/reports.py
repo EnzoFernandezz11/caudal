@@ -13,6 +13,7 @@ from app.models import ReportCreate, ReportOut
 from app.services.aggregator import validate_river_and_checkpoint
 from app.services.moderation import moderate_note
 from app.services.risk_engine import HAZARD_REPORT_TYPES
+from app.services.snapshot import mark_dirty
 
 router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
 
@@ -97,6 +98,7 @@ async def create_report(payload: ReportCreate, request: Request) -> ReportOut:
     init_ttl_min, _, _ = REPORT_TTL_POLICY.get(payload.report_type, (120, 45, 240))
     expires_at = (now + timedelta(minutes=init_ttl_min)).isoformat()
 
+    result: ReportOut | None = None
     async with connect_db() as conn:
         await conn.execute("BEGIN IMMEDIATE")
         try:
@@ -173,7 +175,7 @@ async def create_report(payload: ReportCreate, request: Request) -> ReportOut:
                         (created_at, new_expires_at, existing["id"]),
                     )
                     await conn.commit()
-                    return ReportOut(
+                    result = ReportOut(
                         id=existing["id"],
                         river_slug=existing["river_slug"],
                         checkpoint_id=existing["checkpoint_id"],
@@ -188,90 +190,92 @@ async def create_report(payload: ReportCreate, request: Request) -> ReportOut:
                         moderation_notice=moderation_notice,
                     )
 
-            if payload.report_type in HAZARD_REPORT_TYPES:
-                dedup_since = (now - timedelta(minutes=HAZARD_DEDUP_MIN)).isoformat()
-                placeholders = ",".join("?" for _ in HAZARD_REPORT_TYPES)
-                dup_cur = await conn.execute(
-                    f"""
-                    SELECT 1 FROM reports
-                    WHERE reporter_hash = ? AND river_slug = ? AND expires_at > ?
-                      AND created_at >= ? AND report_type IN ({placeholders})
-                    LIMIT 1
-                    """,
-                    (client_hash, payload.river_slug, created_at, dedup_since, *HAZARD_REPORT_TYPES),
-                )
-                if await dup_cur.fetchone():
-                    await conn.rollback()
-                    raise HTTPException(
-                        status_code=409,
-                        detail="Ya publicaste un aviso reciente en este río; podés confirmar avisos existentes.",
+            if result is None:
+                if payload.report_type in HAZARD_REPORT_TYPES:
+                    dedup_since = (now - timedelta(minutes=HAZARD_DEDUP_MIN)).isoformat()
+                    placeholders = ",".join("?" for _ in HAZARD_REPORT_TYPES)
+                    dup_cur = await conn.execute(
+                        f"""
+                        SELECT 1 FROM reports
+                        WHERE reporter_hash = ? AND river_slug = ? AND expires_at > ?
+                          AND created_at >= ? AND report_type IN ({placeholders})
+                        LIMIT 1
+                        """,
+                        (client_hash, payload.river_slug, created_at, dedup_since, *HAZARD_REPORT_TYPES),
                     )
-            else:
-                dedup_since = (now - timedelta(minutes=NON_HAZARD_DEDUP_MIN)).isoformat()
-                dup_cur = await conn.execute(
+                    if await dup_cur.fetchone():
+                        await conn.rollback()
+                        raise HTTPException(
+                            status_code=409,
+                            detail="Ya publicaste un aviso reciente en este río; podés confirmar avisos existentes.",
+                        )
+                else:
+                    dedup_since = (now - timedelta(minutes=NON_HAZARD_DEDUP_MIN)).isoformat()
+                    dup_cur = await conn.execute(
+                        """
+                        SELECT 1 FROM reports
+                        WHERE reporter_hash = ? AND river_slug = ? AND checkpoint_id = ?
+                          AND report_type = ? AND expires_at > ? AND created_at >= ?
+                        LIMIT 1
+                        """,
+                        (
+                            client_hash,
+                            payload.river_slug,
+                            payload.checkpoint_id,
+                            payload.report_type,
+                            created_at,
+                            dedup_since,
+                        ),
+                    )
+                    if await dup_cur.fetchone():
+                        await conn.rollback()
+                        raise HTTPException(
+                            status_code=409,
+                            detail="Ya publicaste este reporte recientemente en este balneario.",
+                        )
+
+                insert_cur = await conn.execute(
                     """
-                    SELECT 1 FROM reports
-                    WHERE reporter_hash = ? AND river_slug = ? AND checkpoint_id = ?
-                      AND report_type = ? AND expires_at > ? AND created_at >= ?
-                    LIMIT 1
+                    INSERT INTO reports (
+                        river_slug, checkpoint_id, report_type, note,
+                        confirmations, created_at, expires_at, last_confirmed_at, reporter_hash, ip_hash
+                    ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
                     """,
                     (
-                        client_hash,
                         payload.river_slug,
                         payload.checkpoint_id,
                         payload.report_type,
+                        final_note,
                         created_at,
-                        dedup_since,
+                        expires_at,
+                        created_at,
+                        client_hash,
+                        ip_hash,
                     ),
                 )
-                if await dup_cur.fetchone():
-                    await conn.rollback()
-                    raise HTTPException(
-                        status_code=409,
-                        detail="Ya publicaste este reporte recientemente en este balneario.",
-                    )
-
-            insert_cur = await conn.execute(
-                """
-                INSERT INTO reports (
-                    river_slug, checkpoint_id, report_type, note,
-                    confirmations, created_at, expires_at, last_confirmed_at, reporter_hash, ip_hash
-                ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
-                """,
-                (
-                    payload.river_slug,
-                    payload.checkpoint_id,
-                    payload.report_type,
-                    final_note,
-                    created_at,
-                    expires_at,
-                    created_at,
-                    client_hash,
-                    ip_hash,
-                ),
-            )
-            await conn.commit()
-            report_id = insert_cur.lastrowid
+                await conn.commit()
+                result = ReportOut(
+                    id=insert_cur.lastrowid,
+                    river_slug=payload.river_slug,
+                    checkpoint_id=payload.checkpoint_id,
+                    report_type=payload.report_type,
+                    note=final_note,
+                    confirmations=1,
+                    created_at=created_at,
+                    expires_at=expires_at,
+                    last_confirmed_at=created_at,
+                    note_moderated=note_moderated,
+                    merged_into_existing=False,
+                    moderation_notice=moderation_notice,
+                )
         except HTTPException:
             raise
         except Exception:
             await conn.rollback()
             raise
 
-    return ReportOut(
-        id=report_id,
-        river_slug=payload.river_slug,
-        checkpoint_id=payload.checkpoint_id,
-        report_type=payload.report_type,
-        note=final_note,
-        confirmations=1,
-        created_at=created_at,
-        expires_at=expires_at,
-        last_confirmed_at=created_at,
-        note_moderated=note_moderated,
-        merged_into_existing=False,
-        moderation_notice=moderation_notice,
-    )
+    await mark_dirty()
+    return result
 
 
 @router.post("/{report_id}/confirm", response_model=ReportOut)
@@ -365,4 +369,5 @@ async def confirm_report(report_id: int, request: Request) -> ReportOut:
             await conn.rollback()
             raise
 
+    await mark_dirty()
     return ReportOut.model_validate(dict(updated))

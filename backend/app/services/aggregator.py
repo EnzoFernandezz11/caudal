@@ -36,6 +36,7 @@ SNAPSHOT_RETENTION_DAYS = 7
 # shortcut: process-local in-memory cache (5-min TTL) backed by SQLite snapshots, upgrade to Redis for multi-worker
 _source_cache: dict[str, dict[str, Any]] = {}
 _smn_cache: dict[str, Any] | None = None
+_smn_matches_by_slug: dict[str, list[dict[str, Any]]] = {}
 _global_feeds_cache: dict[str, Any] = {}
 _last_sim_key: tuple[str, str] | None = None
 _wrf_bg_task: asyncio.Task[None] | None = None
@@ -69,9 +70,13 @@ def clear_cache() -> None:
     global _config_cache, _smn_cache, _last_sim_key
     _source_cache.clear()
     _global_feeds_cache.clear()
+    _smn_matches_by_slug.clear()
     _smn_cache = None
     _last_sim_key = None
     _config_cache = None
+    from app.services import snapshot
+
+    snapshot.reset_state()
 
 
 def _file_mtime(path: Path) -> float:
@@ -694,6 +699,33 @@ def _build_river_gauges_and_rain(
     )
 
 
+def _compute_smn_matches(
+    rivers: list[dict[str, Any]],
+    smn_feed: dict[str, Any],
+) -> dict[str, list[dict[str, Any]]]:
+    if smn_feed.get("status") != "live":
+        return {}
+    alerts = smn_feed.get("alerts") or []
+    return {
+        river["slug"]: alerts_for_basin(
+            alerts,
+            _basin_lonlat_points(river),
+            basin_polygon=river.get("basin_polygon"),
+        )
+        for river in rivers
+    }
+
+
+def _unavailable_cache_entry(now_iso: str) -> dict[str, Any]:
+    return {
+        "fetched_mono": 0.0,
+        "fetched_at": now_iso,
+        "ensemble": {"status": "unavailable"},
+        "weather": {"status": "unavailable", "updated_at": None},
+        "ina": _empty_ina(),
+    }
+
+
 def _assemble_river_detail(
     river: dict[str, Any],
     fetched_at: str,
@@ -702,6 +734,7 @@ def _assemble_river_detail(
     smn_feed: dict[str, Any],
     active_reports: list[dict[str, Any]],
     *,
+    matched_smn: list[dict[str, Any]] | None = None,
     ensemble: dict[str, Any] | None = None,
     aprhi_batch: dict[str, Any] | None = None,
     cirsa_batch: dict[str, Any] | None = None,
@@ -721,15 +754,18 @@ def _assemble_river_detail(
     has_level_sensor = has_ina_level or bool(river.get("aprhi_level_stations") or river.get("ina_cirsa_level_codes"))
 
     smn_live = smn_feed.get("status") == "live"
-    matched_smn = (
-        alerts_for_basin(
-            smn_feed.get("alerts") or [],
-            _basin_lonlat_points(river),
-            basin_polygon=river.get("basin_polygon"),
+    if matched_smn is None:
+        matched_smn = (
+            alerts_for_basin(
+                smn_feed.get("alerts") or [],
+                _basin_lonlat_points(river),
+                basin_polygon=river.get("basin_polygon"),
+            )
+            if smn_live
+            else []
         )
-        if smn_live
-        else []
-    )
+    elif not smn_live:
+        matched_smn = []
     smn_alerts_arg = matched_smn if smn_live else None
 
     aprhi_data = aprhi_batch or {"status": "unavailable", "levels": {}, "rains": {}, "reservoirs": {}}
@@ -985,6 +1021,7 @@ def _assemble_river_detail(
         "avg_slope_m_per_km": river.get("avg_slope_m_per_km"),
         "risk_level": risk["risk_level"],
         "headline": risk["headline"],
+        "headline_detail": risk.get("headline_detail"),
         "rain_level": risk["rain_level"],
         "has_level_sensor": has_level_sensor,
         "rain_upper_3h_mm": eff_rain_3h,
@@ -1122,6 +1159,7 @@ async def refresh_all_rivers(
                     if _last_sim_key is not None and _last_sim_key != sim_key:
                         _source_cache.clear()
                         _global_feeds_cache.clear()
+                        _smn_matches_by_slug.clear()
                         clear_smn_cache()
                     _last_sim_key = sim_key
             finally:
@@ -1216,6 +1254,8 @@ async def refresh_all_rivers(
 
         smn_feed = smn_res if isinstance(smn_res, dict) else {"status": "unavailable", "updated_at": None, "alerts": []}
         _smn_cache = smn_feed
+        _smn_matches_by_slug.clear()
+        _smn_matches_by_slug.update(_compute_smn_matches(rivers, smn_feed))
 
         aprhi_feed = aprhi_res if isinstance(aprhi_res, dict) else {"status": "unavailable"}
         cirsa_feed = cirsa_res if isinstance(cirsa_res, dict) else {"status": "unavailable"}
@@ -1305,6 +1345,7 @@ async def refresh_all_rivers(
                 merged_sources["ina"],
                 smn_feed,
                 reports_by_river.get(slug, []),
+                matched_smn=_smn_matches_by_slug.get(slug, []),
                 ensemble=ensemble_data,
                 aprhi_batch=aprhi_feed,
                 cirsa_batch=cirsa_feed,
@@ -1358,26 +1399,55 @@ async def refresh_all_rivers(
         return {"updated_at": updated_at, "rivers": assembled}
 
 
-async def get_all_rivers(
+def has_cached_sources(
+    catalog_path: Path | str | None = None,
+    geo_path: Path | str | None = None,
+) -> bool:
+    rivers = load_rivers_config(catalog_path=catalog_path, geo_path=geo_path)
+    return bool(rivers) and any(r["slug"] in _source_cache for r in rivers)
+
+
+async def seed_cache_from_sqlite(
+    db_path: Path | str | None = None,
+    catalog_path: Path | str | None = None,
+    geo_path: Path | str | None = None,
+) -> bool:
+    """Seed missing _source_cache entries from latest SQLite river_snapshots (marked stale)."""
+    rivers = load_rivers_config(catalog_path=catalog_path, geo_path=geo_path)
+    if not rivers:
+        return False
+    seeded_any = False
+    for river in rivers:
+        slug = river["slug"]
+        if slug in _source_cache:
+            seeded_any = True
+            continue
+        snap = await _load_latest_snapshot(slug, db_path)
+        if snap:
+            weather = snap.get("weather") or {"status": "unavailable"}
+            ina = _sanitize_ina_for_river(snap.get("ina") or _empty_ina(), river)
+            _source_cache[slug] = {
+                "fetched_mono": 0.0,
+                "fetched_at": snap["fetched_at"],
+                "ensemble": {"status": "unavailable"},
+                "weather": _with_cached_status(weather),
+                "ina": _with_cached_status(ina),
+            }
+            seeded_any = True
+    return seeded_any
+
+
+async def build_report(
     db_path: Path | str | None = None,
     catalog_path: Path | str | None = None,
     geo_path: Path | str | None = None,
 ) -> dict[str, Any]:
+    """Assemble all rivers from cached sources + precomputed SMN matches + active SQLite reports."""
     rivers = load_rivers_config(catalog_path=catalog_path, geo_path=geo_path)
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_utc = _now_utc()
+    now_iso = now_utc.isoformat()
     if not rivers:
         return {"updated_at": now_iso, "rivers": []}
-
-    now_mono = time.monotonic()
-    all_fresh = all(
-        r["slug"] in _source_cache
-        and (now_mono - _source_cache[r["slug"]]["fetched_mono"]) < CACHE_TTL_SECONDS
-        for r in rivers
-    )
-    if not all_fresh:
-        return await refresh_all_rivers(
-            db_path=db_path, catalog_path=catalog_path, geo_path=geo_path
-        )
 
     reports_by_river = await _fetch_active_reports_by_river(db_path)
     smn_feed = _smn_cache or {"status": "unavailable", "updated_at": None, "alerts": []}
@@ -1387,10 +1457,11 @@ async def get_all_rivers(
     vialidad_feed = (_global_feeds_cache.get("vialidad_cba") or {}).get("data")
     goes_feed = (_global_feeds_cache.get("goes19") or {}).get("data")
     wrf_feed = (_global_feeds_cache.get("wrf_smn") or {}).get("data")
-    now_utc = _now_utc()
+
     out: list[dict[str, Any]] = []
     for river in rivers:
-        cached = _source_cache[river["slug"]]
+        slug = river["slug"]
+        cached = _source_cache.get(slug) or _unavailable_cache_entry(now_iso)
         out.append(
             _assemble_river_detail(
                 river,
@@ -1398,7 +1469,8 @@ async def get_all_rivers(
                 cached["weather"],
                 cached["ina"],
                 smn_feed,
-                reports_by_river.get(river["slug"], []),
+                reports_by_river.get(slug, []),
+                matched_smn=_smn_matches_by_slug.get(slug, []),
                 ensemble=cached.get("ensemble"),
                 aprhi_batch=aprhi_feed,
                 cirsa_batch=cirsa_feed,
@@ -1411,6 +1483,20 @@ async def get_all_rivers(
         )
     updated_at = max((r["fetched_at"] for r in out), default=now_iso)
     return {"updated_at": updated_at, "rivers": out}
+
+
+async def get_all_rivers(
+    db_path: Path | str | None = None,
+    catalog_path: Path | str | None = None,
+    geo_path: Path | str | None = None,
+) -> dict[str, Any]:
+    if not has_cached_sources(catalog_path=catalog_path, geo_path=geo_path):
+        await seed_cache_from_sqlite(
+            db_path=db_path, catalog_path=catalog_path, geo_path=geo_path
+        )
+    return await build_report(
+        db_path=db_path, catalog_path=catalog_path, geo_path=geo_path
+    )
 
 
 async def get_river_detail(

@@ -217,6 +217,7 @@ class RiverSummaryOut(BaseModel):
     avg_slope_m_per_km: float | None = None
     risk_level: RiskLevel
     headline: str
+    headline_detail: str | None = None
     rain_level: RainLevel | None = None
     has_level_sensor: bool = False
     rain_upper_3h_mm: float | None = None

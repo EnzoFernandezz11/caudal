@@ -94,7 +94,10 @@ def test_veto_ina_rise_without_rain() -> None:
         now=now,
     )
     assert res["risk_level"] == "peligro"
-    assert "subió +0.20 m" in res["headline"]
+    assert "creciendo rápido" in res["headline"]
+    assert "Sensor" not in res["headline"]
+    assert "subió +0.20 m" in (res["headline_detail"] or "")
+    assert "subió +0.20 m" in res["breakdown"]["triggers"][0]
 
 
 def test_veto_ina_absolute_high_level_even_falling_and_ignores_over_24h() -> None:
@@ -117,7 +120,9 @@ def test_veto_ina_absolute_high_level_even_falling_and_ignores_over_24h() -> Non
         now=now,
     )
     assert res["risk_level"] == "peligro"
-    assert "río crecido (0.51 m" in res["headline"]
+    assert "sigue crecido" in res["headline"]
+    assert "río crecido (0.51 m" in (res["headline_detail"] or "")
+    assert "río crecido (0.51 m" in res["breakdown"]["triggers"][0]
 
     # Over 24h old must not trigger and must fall to sin_datos if weather is down
     expired = compute_risk(
@@ -900,3 +905,13 @@ def test_confirm_rate_limit_and_legacy_db_migration(
         headers={"X-Forwarded-For": "198.51.100.99", "X-Client-Id": "spam-confirmer-1"},
     )
     assert blocked.status_code == 429
+
+
+def test_parse_cors_origins() -> None:
+    from app.main import DEFAULT_CORS_ORIGINS, parse_cors_origins
+
+    assert parse_cors_origins(None) == DEFAULT_CORS_ORIGINS
+    assert parse_cors_origins("   ,  ") == DEFAULT_CORS_ORIGINS
+    assert parse_cors_origins(
+        " https://caudal.vercel.app/ , http://localhost:3000/ , "
+    ) == ["https://caudal.vercel.app", "http://localhost:3000"]

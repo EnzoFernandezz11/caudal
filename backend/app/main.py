@@ -1,33 +1,35 @@
 from __future__ import annotations
 
-import asyncio
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.db import init_db
 from app.routers.reports import router as reports_router
 from app.routers.rivers import router as rivers_router
-from app.services.aggregator import refresh_all_rivers
+from app.services.snapshot import start_background_loops, stop_background_loops
+
+DEFAULT_CORS_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 
-async def _warmup() -> None:
-    try:
-        await refresh_all_rivers()
-    except Exception:
-        pass
+def parse_cors_origins(raw: str | None) -> list[str]:
+    if not raw:
+        return list(DEFAULT_CORS_ORIGINS)
+    origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+    return origins or list(DEFAULT_CORS_ORIGINS)
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await init_db()
-    warmup_task = asyncio.create_task(_warmup())
+    await start_background_loops()
     try:
         yield
     finally:
-        if not warmup_task.done():
-            warmup_task.cancel()
+        await stop_background_loops()
 
 
 app = FastAPI(
@@ -36,10 +38,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+cors_origins = parse_cors_origins(os.getenv("RIOS_CORS_ORIGINS"))
+cors_origin_regex = (os.getenv("RIOS_CORS_ORIGIN_REGEX") or "").strip() or None
+
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_credentials=True,
+    allow_origins=cors_origins,
+    allow_origin_regex=cors_origin_regex,
+    allow_credentials="*" not in cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

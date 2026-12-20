@@ -318,7 +318,45 @@ def test_stuck_flat_moderado_gauge_and_goes_aggregation_and_smn_polygon() -> Non
         now=now,
     )
     assert res["risk_level"] == "precaucion"
-    assert "posible descalibración" in res["headline"]
+    assert "nivel moderado sin lluvia" in res["headline"]
+    assert "posible descalibración" not in res["headline"]
+    assert "posible descalibración" in (res["headline_detail"] or "")
+    assert "posible descalibración" in res["breakdown"]["triggers"][0]
+
+    # When convective instability coexists with an uncorroborated stuck MODERADO gauge,
+    # the human headline prioritizes convective instability while preserving both technical triggers.
+    conv_res = compute_risk(
+        weather_live=True,
+        rain_upper_3h_mm=0.0,
+        rain_upper_12h_mm=0.0,
+        forecast_next_3h_mm=0.0,
+        active_reports=[],
+        smn_alerts=[],
+        convective_environment=True,
+        precip_prob_next_6h_max=60.0,
+        gauges=[
+            {
+                "code": "1013",
+                "name": "Confluencia Malambo",
+                "source": "INA-CIRSA",
+                "value_m": 0.85,
+                "delta_1h": 0.0,
+                "delta_3h": 0.0,
+                "excess_24h": 0.0,
+                "is_flat_12h": True,
+                "official_level": "MODERADO",
+                "status": "live",
+                "updated_at": (now - timedelta(minutes=10)).isoformat(),
+            }
+        ],
+        now=now,
+    )
+    assert conv_res["risk_level"] == "precaucion"
+    assert conv_res["headline"].startswith("Inestabilidad atmosférica alta")
+    assert conv_res["headline_detail"] is None
+    assert len(conv_res["breakdown"]["triggers"]) == 2
+    assert any("Inestabilidad atmosférica alta" in t for t in conv_res["breakdown"]["triggers"])
+    assert any("posible descalibración" in t for t in conv_res["breakdown"]["triggers"])
 
     # GOES frame integration
     frames = [

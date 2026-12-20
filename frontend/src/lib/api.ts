@@ -120,6 +120,7 @@ export interface RiverSummary {
   valley: string;
   risk_level: RiskLevel;
   headline: string;
+  headline_detail?: string | null;
   rain_level: RainLevel | null;
   has_level_sensor: boolean;
   rain_upper_3h_mm: number | null;
@@ -395,23 +396,20 @@ export const RISK_META: Record<
 };
 
 export function buildHumanSummary(river: RiverSummary): string {
+  const headline = river.headline?.trim();
+  if (headline) {
+    return headline;
+  }
   if (river.risk_level === "peligro") {
-    return river.headline || "alerta activa en la cuenca, no bajar al cauce ni cruzar vados";
+    return "Alerta activa en las sierras: evitá el cauce y no cruces vados.";
   }
   if (river.risk_level === "precaucion") {
-    return river.headline || "atención en la cuenca, mantenerse lejos de la orilla";
+    return "Atención en las sierras: mantenete atento al nivel y color del agua.";
   }
   if (river.risk_level === "sin_datos") {
-    return "sin datos en vivo confiables ahora, no asumir cauce seguro";
+    return "Sin datos en vivo ahora: revisá el cielo y el agua antes de bajar al río.";
   }
-
-  if (
-    river.primary_gauge?.status === "live" ||
-    (river.has_level_sensor && river.ina_sensor?.status === "live")
-  ) {
-    return "sin alertas activas; nivel medido en vivo, mirá igual el agua antes de entrar";
-  }
-  return "sin alertas del SMN ni lluvia modelada; revisá el agua y el cielo antes de entrar";
+  return "Sin alertas activas en las sierras: mirá igual el agua antes de entrar.";
 }
 
 export function isWarningReportType(type: ReportType): boolean {
