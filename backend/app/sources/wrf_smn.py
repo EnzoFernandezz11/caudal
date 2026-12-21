@@ -118,9 +118,9 @@ async def fetch_wrf_smn(
     f_12h = min(72, lead_now + 12)
 
     by_fhr = {fhr: k for k, ymd, cyc, fhr in found_keys if ymd == latest_ymd and cyc == latest_cyc}
-    needed_fhrs = sorted({f for f in (f_start, f_3h, f_12h) if f in by_fhr})
-    if f_3h not in by_fhr:
+    if f_3h not in by_fhr or (f_start > 0 and f_start not in by_fhr):
         return {"status": "unavailable", "updated_at": None, "by_river": {}}
+    needed_fhrs = sorted({f for f in (f_start, f_3h, f_12h) if f in by_fhr})
 
     async def _dl_parse(fhr: int) -> tuple[int, dict[str, float]]:
         key = by_fhr[fhr]
@@ -134,18 +134,18 @@ async def fetch_wrf_smn(
 
     parsed_pairs = await asyncio.gather(*(_dl_parse(f) for f in needed_fhrs))
     pp_by_fhr = dict(parsed_pairs)
-    if not pp_by_fhr.get(f_3h):
+    if not pp_by_fhr.get(f_3h) or (f_start > 0 and not pp_by_fhr.get(f_start)):
         return {"status": "unavailable", "updated_at": None, "by_river": {}}
 
     by_river: dict[str, dict[str, Any]] = {}
     for river in rivers:
         slug = river["slug"]
-        pp0 = pp_by_fhr.get(f_start, {}).get(slug, 0.0)
+        pp0 = 0.0 if f_start == 0 else pp_by_fhr.get(f_start, {}).get(slug)
         pp3 = pp_by_fhr.get(f_3h, {}).get(slug)
         pp12 = pp_by_fhr.get(f_12h, {}).get(slug)
         by_river[slug] = {
-            "wrf_next_3h_mm": round(max(0.0, pp3 - pp0), 2) if pp3 is not None else None,
-            "wrf_next_12h_mm": round(max(0.0, pp12 - pp0), 2) if pp12 is not None else None,
+            "wrf_next_3h_mm": round(max(0.0, pp3 - pp0), 2) if (pp0 is not None and pp3 is not None) else None,
+            "wrf_next_12h_mm": round(max(0.0, pp12 - pp0), 2) if (pp0 is not None and pp12 is not None) else None,
             "cycle": f"{latest_ymd}_{latest_cyc}Z",
         }
 

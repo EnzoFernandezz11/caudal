@@ -123,6 +123,8 @@ async def fetch_ina_series(
         "delta_3h": None,
         "updated_at": None,
         "rain_3h_mm": None,
+        "rain_6h_mm": None,
+        "rain_12h_mm": None,
         "rain_status": "unavailable",
         "rain_updated_at": None,
     }
@@ -143,6 +145,8 @@ async def fetch_ina_series(
 
     rain_candidates = [r for r in valid_results if (r["series"].get("kind") or "").lower() == "rain"]
     rain_3h_mm: float | None = None
+    rain_6h_mm: float | None = None
+    rain_12h_mm: float | None = None
     rain_status = "unavailable"
     rain_updated_at: str | None = None
     rain_station = ""
@@ -156,11 +160,19 @@ async def fetch_ina_series(
             rain_updated_at = r_obs[-1][0].isoformat()
             rain_station = _station_label(cand["series"])
         if status == "live":
-            cutoff = now - timedelta(hours=RAIN_LIVE_HOURS)
-            total = round(sum(v for ts, v in r_obs if ts >= cutoff and v >= 0), 2)
-            if rain_3h_mm is None or total > rain_3h_mm:
-                rain_3h_mm = total
+            cutoff_3h = now - timedelta(hours=RAIN_LIVE_HOURS)
+            cutoff_6h = now - timedelta(hours=6.0)
+            cutoff_12h = now - timedelta(hours=12.0)
+            total_3h = round(sum(v for ts, v in r_obs if ts >= cutoff_3h and 0.0 <= v <= 500.0), 2)
+            total_6h = round(sum(v for ts, v in r_obs if ts >= cutoff_6h and 0.0 <= v <= 500.0), 2)
+            total_12h = round(sum(v for ts, v in r_obs if ts >= cutoff_12h and 0.0 <= v <= 500.0), 2)
+            if rain_3h_mm is None or total_3h > rain_3h_mm:
+                rain_3h_mm = total_3h
                 rain_station = _station_label(cand["series"])
+            if rain_6h_mm is None or total_6h > rain_6h_mm:
+                rain_6h_mm = total_6h
+            if rain_12h_mm is None or total_12h > rain_12h_mm:
+                rain_12h_mm = total_12h
             rain_status = "live"
             rain_updated_at = r_obs[-1][0].isoformat()
 
@@ -170,6 +182,8 @@ async def fetch_ina_series(
         return {
             **empty,
             "rain_3h_mm": rain_3h_mm,
+            "rain_6h_mm": rain_6h_mm,
+            "rain_12h_mm": rain_12h_mm,
             "rain_status": rain_status,
             "rain_updated_at": rain_updated_at,
             "rain_station": rain_station,
@@ -192,6 +206,8 @@ async def fetch_ina_series(
         "alert_level_m": primary["series"].get("alert_level_m"),
         "danger_level_m": primary["series"].get("danger_level_m"),
         "rain_3h_mm": rain_3h_mm,
+        "rain_6h_mm": rain_6h_mm,
+        "rain_12h_mm": rain_12h_mm,
         "rain_status": rain_status,
         "rain_updated_at": rain_updated_at,
         "rain_station": rain_station,

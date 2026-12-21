@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Any
@@ -18,7 +19,8 @@ CAP_NS = "{urn:oasis:names:tc:emergency:cap:1.2}"
 _LINK_RE = re.compile(r"<link>\s*(https?://[^<\s]+\.xml)\s*</link>")
 _HYDRO_KEYWORDS = ("tormenta", "lluvia", "precipit", "granizo", "crecida", "inundaci")
 _CAP_CACHE_LIMIT = 300
-_cap_url_cache: dict[str, list[dict[str, Any]]] = {}
+_CAP_CACHE_TTL_SECONDS = 900.0
+_cap_url_cache: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 
 
 def clear_smn_cache() -> None:
@@ -91,7 +93,7 @@ def _not_expired(alert: dict[str, Any], now: datetime) -> bool:
 
 
 def _cache_put(url: str, parsed: list[dict[str, Any]]) -> None:
-    _cap_url_cache[url] = parsed
+    _cap_url_cache[url] = (time.monotonic(), parsed)
     while len(_cap_url_cache) > _CAP_CACHE_LIMIT:
         oldest_key = next(iter(_cap_url_cache))
         _cap_url_cache.pop(oldest_key, None)
@@ -111,8 +113,9 @@ async def fetch_smn_alerts(client: httpx.AsyncClient, now: datetime | None = Non
     sem = asyncio.Semaphore(10)
 
     async def one(url: str) -> list[dict[str, Any]]:
-        if url in _cap_url_cache:
-            return _cap_url_cache[url]
+        cached = _cap_url_cache.get(url)
+        if cached is not None and (time.monotonic() - cached[0]) < _CAP_CACHE_TTL_SECONDS:
+            return cached[1]
         async with sem:
             try:
                 resp = await client.get(url)

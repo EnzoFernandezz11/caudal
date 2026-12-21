@@ -143,11 +143,12 @@ def parse_rrqpe_nc(nc_bytes: bytes, rivers: list[dict[str, Any]]) -> dict[str, f
             patch = sub_raw[yi.min() : yi.max() + 1, xi.min() : xi.max() + 1]
             valid = patch[patch != fill_val]
             if valid.size == 0:
-                out[river["slug"]] = 0.0
-            else:
-                mm_h = valid * scale + offset
-                mm_h = mm_h[(mm_h >= 0.0) & (mm_h <= 250.0)]
-                out[river["slug"]] = round(float(mm_h.max()), 2) if mm_h.size else 0.0
+                continue
+            mm_h = valid * scale + offset
+            mm_h = mm_h[(mm_h >= 0.0) & (mm_h <= 250.0)]
+            if mm_h.size == 0:
+                continue
+            out[river["slug"]] = round(float(mm_h.max()), 2)
     return out
 
 
@@ -172,32 +173,39 @@ def aggregate_rrqpe_frames(
     rivers: list[dict[str, Any]],
     now_utc: datetime,
 ) -> dict[str, dict[str, float | None]]:
-    """Integrate 10-min RRQPE frames (mm/h * 1/6 h) into 1h and 3h satellite rain totals."""
+    """Integrate 10-min RRQPE frames (mm/h * 1/6 h) into 1h, 3h and 6h satellite rain totals."""
+    cutoff_6h = now_utc - timedelta(hours=6)
     cutoff_3h = now_utc - timedelta(hours=3)
     cutoff_1h = now_utc - timedelta(hours=1)
     valid_frames = [
-        f for f in frames if cutoff_3h <= datetime.fromisoformat(f["ts"]) <= now_utc + timedelta(minutes=10)
+        f for f in frames if cutoff_6h <= datetime.fromisoformat(f["ts"]) <= now_utc + timedelta(minutes=10)
     ]
     out: dict[str, dict[str, float | None]] = {}
     for river in rivers:
         slug = river["slug"]
-        rates_3h = [
+        rates_6h = [
             float(f["rates"][slug])
             for f in valid_frames
             if slug in (f.get("rates") or {})
+        ]
+        if not rates_6h:
+            continue
+        rates_3h = [
+            float(f["rates"][slug])
+            for f in valid_frames
+            if datetime.fromisoformat(f["ts"]) >= cutoff_3h and slug in (f.get("rates") or {})
         ]
         rates_1h = [
             float(f["rates"][slug])
             for f in valid_frames
             if datetime.fromisoformat(f["ts"]) >= cutoff_1h and slug in (f.get("rates") or {})
         ]
-        if not rates_3h:
-            continue
-        # Each 10-min scan represents ~1/6 hour
+        # Each 10-min scan represents ~1/6 hour; keep 3h/1h None when no recent 3h scans exist (fail-closed)
         out[slug] = {
-            "sat_rate_mm_h": round(rates_3h[-1], 2),
-            "sat_rain_1h_mm": round(sum(r / 6.0 for r in rates_1h), 2) if rates_1h else 0.0,
-            "sat_rain_3h_mm": round(sum(r / 6.0 for r in rates_3h), 2),
+            "sat_rate_mm_h": round(rates_3h[-1], 2) if rates_3h else None,
+            "sat_rain_1h_mm": round(sum(r / 6.0 for r in rates_1h), 2) if rates_1h else (0.0 if rates_3h else None),
+            "sat_rain_3h_mm": round(sum(r / 6.0 for r in rates_3h), 2) if rates_3h else None,
+            "sat_rain_6h_mm": round(sum(r / 6.0 for r in rates_6h), 2),
         }
     return out
 
@@ -285,7 +293,7 @@ async def fetch_goes19_nowcast(
         except Exception:
             continue
 
-    cutoff = now - timedelta(hours=3, minutes=15)
+    cutoff = now - timedelta(hours=6, minutes=15)
     frames = [f for f in frames if datetime.fromisoformat(f["ts"]) >= cutoff]
     frames.sort(key=lambda f: f["ts"])
     rain_by_river = aggregate_rrqpe_frames(frames, rivers, now)
@@ -325,6 +333,7 @@ async def fetch_goes19_nowcast(
             "sat_rate_mm_h": r_info.get("sat_rate_mm_h"),
             "sat_rain_1h_mm": r_info.get("sat_rain_1h_mm"),
             "sat_rain_3h_mm": r_info.get("sat_rain_3h_mm"),
+            "sat_rain_6h_mm": r_info.get("sat_rain_6h_mm"),
             "glm_flashes_15m": est_15m if glm_ok else None,
             "lightning_jump": bool(glm_ok and est_15m >= 15),
         }

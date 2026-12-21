@@ -399,13 +399,31 @@ export default function RiverMap({
       return { type: "FeatureCollection" as const, features: [] };
     }
 
-    const baseColor = WAZE_RISK_HEX[river.risk_level] ?? "#5B7065";
-    const basePriority =
-      river.risk_level === "peligro"
-        ? 2
-        : river.risk_level === "precaucion"
-        ? 1
-        : 0;
+    const basinPhase =
+      river.basin_phase ??
+      (river.alert_phase === "preventivo"
+        ? "preventivo"
+        : river.risk_level === "precaucion" || river.risk_level === "peligro"
+        ? "activo"
+        : "none");
+
+    let baseColor = WAZE_RISK_HEX.bajo;
+    let basePriority = 0;
+    let isBasePreventive = false;
+    if (river.risk_level === "peligro") {
+      baseColor = WAZE_RISK_HEX.peligro;
+      basePriority = 2;
+    } else if (river.risk_level === "sin_datos") {
+      baseColor = WAZE_RISK_HEX.sin_datos;
+      basePriority = 0;
+    } else if (basinPhase === "activo") {
+      baseColor = WAZE_RISK_HEX.precaucion;
+      basePriority = 1;
+    } else if (basinPhase === "preventivo") {
+      baseColor = "#C47F17";
+      basePriority = 0;
+      isBasePreventive = true;
+    }
 
     const overlays: RiverSegmentOverlay[] = [];
     for (const cp of river.checkpoints ?? []) {
@@ -440,6 +458,7 @@ export default function RiverMap({
           slug: river.slug,
           color: seg.color,
           priority: seg.priority,
+          dashed: isBasePreventive && seg.priority === 0,
         },
         geometry: {
           type: "LineString" as const,
@@ -447,7 +466,14 @@ export default function RiverMap({
         },
       })),
     };
-  }, [river.geometry, river.slug, river.risk_level, river.checkpoints]);
+  }, [
+    river.geometry,
+    river.slug,
+    river.risk_level,
+    river.alert_phase,
+    river.basin_phase,
+    river.checkpoints,
+  ]);
 
   const warningAlertStats = useMemo(() => {
     let hasActive = false;
@@ -583,7 +609,12 @@ export default function RiverMap({
         },
         paint: {
           "line-color": ["get", "color"],
-          "line-opacity": 0.22,
+          "line-opacity": [
+            "case",
+            ["boolean", ["get", "dashed"], false],
+            0.12,
+            0.22,
+          ],
           "line-width": ["interpolate", ["linear"], ["zoom"], 11, 16, 14, 24, 16, 34],
         },
       });
@@ -604,11 +635,29 @@ export default function RiverMap({
         },
       });
 
-      // Layer 3: vivid Waze-style main river stroke (higher-severity caps win at junctions)
+      // Layer 3a: dashed stroke for preventive/forecast watch (MapLibre line-dasharray is not data-driven)
+      map.addLayer({
+        id: "river-line-preventive",
+        type: "line",
+        source: "river-source",
+        filter: ["boolean", ["get", "dashed"], false],
+        layout: {
+          "line-cap": "butt",
+          "line-join": "round",
+        },
+        paint: {
+          "line-color": ["get", "color"],
+          "line-dasharray": [2.2, 1.6],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 5.5, 14, 8.5, 16, 11.5],
+        },
+      });
+
+      // Layer 3b: vivid Waze-style solid river stroke (higher-severity caps win at junctions)
       map.addLayer({
         id: "river-line",
         type: "line",
         source: "river-source",
+        filter: ["!", ["boolean", ["get", "dashed"], false]],
         layout: {
           "line-cap": "round",
           "line-join": "round",
@@ -784,9 +833,14 @@ export default function RiverMap({
             ? "Aviso temporal confirmado"
             : "Aviso temporal en precaución";
         pill.append(alertBadge);
-      } else if (reps.length > 0 && river.risk_level !== "peligro") {
+      } else if (
+        reps.length > 0 &&
+        (river.risk_level === "bajo" ||
+          (river.risk_level === "precaucion" &&
+            river.alert_phase === "preventivo"))
+      ) {
         const calmDot = document.createElement("span");
-        calmDot.className = "h-2 w-2 rounded-full bg-[#10B981] shrink-0";
+        calmDot.className = "h-2 w-2 rounded-full bg-[#255C42] shrink-0";
         calmDot.title = "Reporte reciente tranquilo";
         pill.append(calmDot);
       }
@@ -813,7 +867,7 @@ export default function RiverMap({
         el: wrapper,
       });
     });
-  }, [mapReady, orderedCheckpoints, river.risk_level]);
+  }, [mapReady, orderedCheckpoints, river.risk_level, river.alert_phase]);
 
   // Update selected checkpoint marker data-selected attribute in-place to preserve keyboard focus
   useEffect(() => {
@@ -1134,23 +1188,30 @@ export default function RiverMap({
       {/* Clean 1-line Waze-style river color legend */}
       <div
         aria-label="Referencias de color del río"
-        className="pointer-events-none fixed top-[54px] left-2.5 z-10 inline-flex items-center gap-2.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1]/95 px-3 py-1 text-[11px] font-medium text-[#1F1C1A] shadow-[0_2px_10px_rgba(31,28,26,0.08)] lg:top-auto lg:left-auto lg:right-3 lg:bottom-9"
+        className="pointer-events-none fixed top-[54px] left-2.5 z-10 inline-flex items-center gap-2 rounded-full border border-[#DED7C9] bg-[#FAF7F1]/95 px-2.5 py-1 text-[10.5px] font-medium text-[#1F1C1A] shadow-[0_2px_10px_rgba(31,28,26,0.08)] sm:gap-2.5 sm:px-3 sm:text-[11px] lg:top-auto lg:left-auto lg:right-3 lg:bottom-9"
       >
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
           <span
             className="h-2 w-2 rounded-full bg-[#5B7065]"
             aria-hidden="true"
           />
           Sin alertas
         </span>
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          <span
+            className="w-3 border-t-2 border-dashed border-[#C47F17]"
+            aria-hidden="true"
+          />
+          Preventivo
+        </span>
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
           <span
             className="h-2 w-2 rounded-full bg-[#F59E0B]"
             aria-hidden="true"
           />
           Precaución
         </span>
-        <span className="inline-flex items-center gap-1">
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
           <span
             className="h-2 w-2 rounded-full bg-[#EF4444]"
             aria-hidden="true"

@@ -14,6 +14,7 @@ import httpx
 from app.db import connect_db, get_external_cache, set_external_cache
 from app.services.risk_engine import (
     REPORT_TYPE_PRIORITY,
+    _age_hours,
     compute_checkpoint_alert_levels,
     compute_risk,
 )
@@ -23,19 +24,28 @@ from app.sources.ina_alerta5 import fetch_ina_series
 from app.sources.ina_cirsa import fetch_ina_cirsa_batch
 from app.sources.matteo import fetch_matteo_community
 from app.sources.open_meteo import CBA_TZ, fetch_ensemble, fetch_weather
-from app.sources.smn_cap import SMN_ALERTS_PAGE, alerts_for_basin, alerts_for_points, clear_smn_cache, fetch_smn_alerts
+from app.sources.smn_cap import (
+    SMN_ALERTS_PAGE,
+    _not_expired,
+    alerts_for_basin,
+    alerts_for_points,
+    clear_smn_cache,
+    fetch_smn_alerts,
+)
 from app.sources.vialidad import fetch_vialidad_cordoba, match_route_alerts
 from app.sources.wrf_smn import fetch_wrf_smn
 
 DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
 CACHE_TTL_SECONDS = 300.0
 SLOW_CACHE_TTL_SECONDS = 1800.0
+STALE_FEED_MAX_AGE_SECONDS = 3600.0
 WRF_CACHE_TTL_SECONDS = 21600.0
 SNAPSHOT_RETENTION_DAYS = 7
 
 # shortcut: process-local in-memory cache (5-min TTL) backed by SQLite snapshots, upgrade to Redis for multi-worker
 _source_cache: dict[str, dict[str, Any]] = {}
 _smn_cache: dict[str, Any] | None = None
+_smn_cache_mono: float = 0.0
 _smn_matches_by_slug: dict[str, list[dict[str, Any]]] = {}
 _global_feeds_cache: dict[str, Any] = {}
 _last_sim_key: tuple[str, str] | None = None
@@ -67,11 +77,12 @@ def _get_refresh_lock() -> asyncio.Lock:
 
 
 def clear_cache() -> None:
-    global _config_cache, _smn_cache, _last_sim_key
+    global _config_cache, _smn_cache, _smn_cache_mono, _last_sim_key
     _source_cache.clear()
     _global_feeds_cache.clear()
     _smn_matches_by_slug.clear()
     _smn_cache = None
+    _smn_cache_mono = 0.0
     _last_sim_key = None
     _config_cache = None
     from app.services import snapshot
@@ -296,6 +307,13 @@ async def _fetch_river_sources(
     elif ensemble.get("status") == "live" and not use_ens_cache:
         _global_feeds_cache[ens_key] = {"mono": time.monotonic(), "data": ensemble}
 
+    if (
+        ensemble.get("status") == "unavailable"
+        and cached_ens is not None
+        and (time.monotonic() - cached_ens["mono"]) <= STALE_FEED_MAX_AGE_SECONDS
+    ):
+        ensemble = _downgrade_feed_to_stale(cached_ens["data"])
+
     return {
         "fetched_at": now.isoformat(),
         "weather": weather,
@@ -426,6 +444,26 @@ def _with_cached_status(source: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _stale_recent(updated_at: str | None, now: datetime) -> bool:
+    age_h = _age_hours(updated_at, now)
+    return age_h is not None and age_h <= (STALE_FEED_MAX_AGE_SECONDS / 3600.0)
+
+
+def _downgrade_feed_to_stale(feed: dict[str, Any]) -> dict[str, Any]:
+    """Downgrade a cached global feed to stale without mutating the cached copy."""
+    out = dict(feed)
+    if out.get("status") == "live":
+        out["status"] = "stale"
+    for nested_key in ("levels", "rains", "level_stations", "cuencas"):
+        nested = out.get(nested_key)
+        if isinstance(nested, dict):
+            out[nested_key] = {
+                k: ({**v, "status": "stale"} if isinstance(v, dict) and v.get("status") == "live" else v)
+                for k, v in nested.items()
+            }
+    return out
+
+
 def _source_available(source: dict[str, Any]) -> bool:
     return source.get("status", "unavailable") != "unavailable" or source.get("rain_status", "unavailable") != "unavailable"
 
@@ -441,6 +479,8 @@ def _empty_ina() -> dict[str, Any]:
         "alert_level_m": None,
         "danger_level_m": None,
         "rain_3h_mm": None,
+        "rain_6h_mm": None,
+        "rain_12h_mm": None,
         "rain_status": "unavailable",
         "rain_updated_at": None,
         "rain_station": "",
@@ -478,6 +518,8 @@ def _sanitize_ina_for_river(ina: dict[str, Any], river: dict[str, Any]) -> dict[
 
     if not has_rain:
         out["rain_3h_mm"] = None
+        out["rain_6h_mm"] = None
+        out["rain_12h_mm"] = None
         out["rain_status"] = "unavailable"
         out["rain_updated_at"] = None
         out["rain_station"] = ""
@@ -660,6 +702,7 @@ def _build_river_gauges_and_rain(
                     "source": ar.get("source") or "APRHI",
                     "rain_1h_mm": ar.get("rain_1h_mm"),
                     "rain_3h_mm": r3,
+                    "rain_6h_mm": ar.get("rain_6h_mm"),
                     "rain_12h_mm": r12,
                     "rain_24h_mm": ar.get("rain_24h_mm"),
                     "status": ar.get("status", "unavailable"),
@@ -674,6 +717,7 @@ def _build_river_gauges_and_rain(
                     "source": "INA-CIRSA",
                     "rain_1h_mm": None,
                     "rain_3h_mm": cr3.get("mm") if cr3 else None,
+                    "rain_6h_mm": None,
                     "rain_12h_mm": cr12.get("mm") if cr12 else None,
                     "rain_24h_mm": None,
                     "status": "live" if cirsa_batch.get("status") == "live" else "stale",
@@ -703,7 +747,7 @@ def _compute_smn_matches(
     rivers: list[dict[str, Any]],
     smn_feed: dict[str, Any],
 ) -> dict[str, list[dict[str, Any]]]:
-    if smn_feed.get("status") != "live":
+    if smn_feed.get("status") not in ("live", "stale"):
         return {}
     alerts = smn_feed.get("alerts") or []
     return {
@@ -753,7 +797,7 @@ def _assemble_river_detail(
     has_cirsa_cfg = bool(river.get("ina_cirsa_cuenca_nros") or river.get("ina_cirsa_level_codes"))
     has_level_sensor = has_ina_level or bool(river.get("aprhi_level_stations") or river.get("ina_cirsa_level_codes"))
 
-    smn_live = smn_feed.get("status") == "live"
+    smn_usable = smn_feed.get("status") in ("live", "stale")
     if matched_smn is None:
         matched_smn = (
             alerts_for_basin(
@@ -761,12 +805,12 @@ def _assemble_river_detail(
                 _basin_lonlat_points(river),
                 basin_polygon=river.get("basin_polygon"),
             )
-            if smn_live
+            if smn_usable
             else []
         )
-    elif not smn_live:
+    elif not smn_usable:
         matched_smn = []
-    smn_alerts_arg = matched_smn if smn_live else None
+    smn_alerts_arg = matched_smn if smn_usable else None
 
     aprhi_data = aprhi_batch or {"status": "unavailable", "levels": {}, "rains": {}, "reservoirs": {}}
     cirsa_data = cirsa_batch or {"status": "unavailable", "level_stations": {}, "rain_3h": {}, "rain_12h": {}, "cuencas": {}}
@@ -777,21 +821,58 @@ def _assemble_river_detail(
     # Worst live rain from APRHI / INA-CIRSA rain gauges
     live_rg = [rg for rg in rain_gauges if rg["status"] == "live"]
     aprhi_r3_vals = [rg["rain_3h_mm"] for rg in live_rg if rg["rain_3h_mm"] is not None]
+    aprhi_r6_vals = [rg["rain_6h_mm"] for rg in live_rg if rg.get("rain_6h_mm") is not None]
     aprhi_r12_vals = [rg["rain_12h_mm"] for rg in live_rg if rg["rain_12h_mm"] is not None]
     aprhi_rain_3h = max(aprhi_r3_vals) if aprhi_r3_vals else None
+    aprhi_rain_6h = max(aprhi_r6_vals) if aprhi_r6_vals else None
     aprhi_rain_12h = max(aprhi_r12_vals) if aprhi_r12_vals else None
 
     slug = river["slug"]
     goes_river = ((goes_feed or {}).get("by_river") or {}).get(slug) or {}
-    goes_live = (goes_feed or {}).get("status") == "live" and goes_river.get("sat_rain_3h_mm") is not None
+    goes_live = (goes_feed or {}).get("status") == "live" and (
+        goes_river.get("sat_rain_3h_mm") is not None or goes_river.get("sat_rain_6h_mm") is not None
+    )
     wrf_river = ((wrf_feed or {}).get("by_river") or {}).get(slug) or {}
     ens_data = ensemble or {}
     burned = river.get("burned_area_stats") or {}
 
     weather_live = weather.get("status") == "live"
+    # Recent stale rain (<= 1 h) can sustain caution/danger during a transient blip, never declare calm
+    stale_r3_cands: list[float] = []
+    stale_r6_cands: list[float] = []
+    stale_r12_cands: list[float] = []
+    if weather.get("status") == "stale" and _stale_recent(weather.get("updated_at"), now):
+        if weather.get("rain_upper_3h_mm") is not None:
+            stale_r3_cands.append(float(weather["rain_upper_3h_mm"]))
+        if weather.get("rain_upper_6h_mm") is not None:
+            stale_r6_cands.append(float(weather["rain_upper_6h_mm"]))
+        if weather.get("rain_upper_12h_mm") is not None:
+            stale_r12_cands.append(float(weather["rain_upper_12h_mm"]))
+    for rg in rain_gauges:
+        if rg["status"] == "stale" and _stale_recent(rg.get("updated_at"), now):
+            if rg.get("rain_3h_mm") is not None:
+                stale_r3_cands.append(float(rg["rain_3h_mm"]))
+            if rg.get("rain_6h_mm") is not None:
+                stale_r6_cands.append(float(rg["rain_6h_mm"]))
+            if rg.get("rain_12h_mm") is not None:
+                stale_r12_cands.append(float(rg["rain_12h_mm"]))
+    if ina.get("rain_status") == "stale" and _stale_recent(ina.get("rain_updated_at"), now):
+        if ina.get("rain_3h_mm") is not None:
+            stale_r3_cands.append(float(ina["rain_3h_mm"]))
+        if ina.get("rain_6h_mm") is not None:
+            stale_r6_cands.append(float(ina["rain_6h_mm"]))
+        if ina.get("rain_12h_mm") is not None:
+            stale_r12_cands.append(float(ina["rain_12h_mm"]))
+    if (goes_feed or {}).get("status") == "stale" and _stale_recent((goes_feed or {}).get("updated_at"), now):
+        if goes_river.get("sat_rain_3h_mm") is not None:
+            stale_r3_cands.append(float(goes_river["sat_rain_3h_mm"]))
+        if goes_river.get("sat_rain_6h_mm") is not None:
+            stale_r6_cands.append(float(goes_river["sat_rain_6h_mm"]))
+
     risk = compute_risk(
         weather_live=weather_live,
         rain_upper_3h_mm=weather.get("rain_upper_3h_mm"),
+        rain_upper_6h_mm=weather.get("rain_upper_6h_mm"),
         rain_upper_12h_mm=weather.get("rain_upper_12h_mm"),
         forecast_next_3h_mm=weather.get("forecast_next_3h_mm"),
         active_reports=active_reports,
@@ -804,19 +885,28 @@ def _assemble_river_detail(
         ina_alert_level_m=ina.get("alert_level_m"),
         ina_danger_level_m=ina.get("danger_level_m"),
         ina_rain_3h_mm=ina.get("rain_3h_mm"),
+        ina_rain_6h_mm=ina.get("rain_6h_mm"),
+        ina_rain_12h_mm=ina.get("rain_12h_mm"),
         ina_rain_status=ina.get("rain_status"),
         gauges=[g for g in gauges if g.get("role") != "fallback"],
+        has_level_sensor=has_level_sensor,
         aprhi_rain_3h_mm=aprhi_rain_3h,
+        aprhi_rain_6h_mm=aprhi_rain_6h,
         aprhi_rain_12h_mm=aprhi_rain_12h,
         aprhi_rain_live=bool(live_rg),
         cirsa_rain_3h_mm=None,
+        cirsa_rain_6h_mm=None,
         cirsa_rain_12h_mm=None,
         cirsa_rain_live=False,
         cirsa_basin_level=cirsa_basin_lvl,
         cirsa_basin_name=cirsa_basin_name,
         cirsa_basin_updated_at=cirsa_basin_upd,
         goes_rain_3h_mm=goes_river.get("sat_rain_3h_mm"),
+        goes_rain_6h_mm=goes_river.get("sat_rain_6h_mm"),
         goes_live=goes_live,
+        stale_rain_3h_mm=max(stale_r3_cands) if stale_r3_cands else None,
+        stale_rain_6h_mm=max(stale_r6_cands) if stale_r6_cands else None,
+        stale_rain_12h_mm=max(stale_r12_cands) if stale_r12_cands else None,
         glm_flashes_15m=goes_river.get("glm_flashes_15m"),
         lightning_jump=bool(goes_river.get("lightning_jump")),
         wrf_next_3h_mm=wrf_river.get("wrf_next_3h_mm"),
@@ -990,6 +1080,7 @@ def _assemble_river_detail(
             "glm_flashes_15m": goes_river.get("glm_flashes_15m"),
             "lightning_jump": bool(goes_river.get("lightning_jump")),
             "sat_rain_3h_mm": goes_river.get("sat_rain_3h_mm"),
+            "sat_rain_6h_mm": goes_river.get("sat_rain_6h_mm"),
             "ina_cirsa_basin_level": cirsa_basin_lvl,
             "downstream_reservoir": downstream_res,
         }
@@ -1003,14 +1094,28 @@ def _assemble_river_detail(
         river.get("access_routes") or [],
     )
 
-    # Best effective observed upper 3h/12h rain for UI summary (keep Open-Meteo when available, boost if real gauge/sat is higher)
+    # Best effective observed upper 3h/6h/12h rain for UI summary (keep Open-Meteo when available, boost if real gauge/sat is higher)
+    ina_rain_live = ina.get("rain_status") == "live"
     eff_rain_3h = weather.get("rain_upper_3h_mm")
-    for cand in (aprhi_rain_3h, goes_river.get("sat_rain_3h_mm") if goes_live else None):
+    for cand in (
+        ina.get("rain_3h_mm") if ina_rain_live else None,
+        aprhi_rain_3h,
+        goes_river.get("sat_rain_3h_mm") if goes_live else None,
+    ):
         if cand is not None and (eff_rain_3h is None or cand > eff_rain_3h):
             eff_rain_3h = cand
+    eff_rain_6h = weather.get("rain_upper_6h_mm")
+    for cand in (
+        ina.get("rain_6h_mm") if ina_rain_live else None,
+        aprhi_rain_6h,
+        goes_river.get("sat_rain_6h_mm") if goes_live else None,
+    ):
+        if cand is not None and (eff_rain_6h is None or cand > eff_rain_6h):
+            eff_rain_6h = cand
     eff_rain_12h = weather.get("rain_upper_12h_mm")
-    if aprhi_rain_12h is not None and (eff_rain_12h is None or aprhi_rain_12h > eff_rain_12h):
-        eff_rain_12h = aprhi_rain_12h
+    for cand in (ina.get("rain_12h_mm") if ina_rain_live else None, aprhi_rain_12h):
+        if cand is not None and (eff_rain_12h is None or cand > eff_rain_12h):
+            eff_rain_12h = cand
 
     return {
         "slug": river["slug"],
@@ -1020,11 +1125,14 @@ def _assemble_river_detail(
         "elevation_drop_m": river.get("elevation_drop_m"),
         "avg_slope_m_per_km": river.get("avg_slope_m_per_km"),
         "risk_level": risk["risk_level"],
+        "alert_phase": risk["alert_phase"],
+        "basin_phase": risk["basin_phase"],
         "headline": risk["headline"],
         "headline_detail": risk.get("headline_detail"),
         "rain_level": risk["rain_level"],
         "has_level_sensor": has_level_sensor,
         "rain_upper_3h_mm": eff_rain_3h,
+        "rain_upper_6h_mm": eff_rain_6h,
         "rain_upper_12h_mm": eff_rain_12h,
         "rain_upper_24h_mm": weather.get("rain_upper_24h_mm"),
         "rain_prev_72h_mm": weather.get("rain_prev_72h_mm"),
@@ -1139,7 +1247,7 @@ async def refresh_all_rivers(
     geo_path: Path | str | None = None,
     client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
-    global _smn_cache, _last_sim_key
+    global _smn_cache, _smn_cache_mono, _last_sim_key
     rivers = load_rivers_config(catalog_path=catalog_path, geo_path=geo_path)
     now_utc = _now_utc()
     sim_state_url = (os.getenv("RIOS_SIMULATION_STATE_URL") or "").strip()
@@ -1252,8 +1360,34 @@ async def refresh_all_rivers(
             if own_client:
                 await http_client.aclose()
 
-        smn_feed = smn_res if isinstance(smn_res, dict) else {"status": "unavailable", "updated_at": None, "alerts": []}
-        _smn_cache = smn_feed
+        now_mono_feeds = time.monotonic()
+        raw_smn = (
+            smn_res
+            if isinstance(smn_res, dict)
+            else {"status": "unavailable", "updated_at": None, "alerts": []}
+        )
+        if raw_smn.get("status") == "live":
+            smn_feed = raw_smn
+            _smn_cache = raw_smn
+            _smn_cache_mono = now_mono_feeds
+        elif (
+            _smn_cache is not None
+            and (now_mono_feeds - _smn_cache_mono) <= STALE_FEED_MAX_AGE_SECONDS
+        ):
+            unexpired = [a for a in (_smn_cache.get("alerts") or []) if _not_expired(a, now_utc)]
+            if unexpired:
+                smn_feed = {
+                    "status": "stale",
+                    "updated_at": _smn_cache.get("updated_at"),
+                    "alerts": unexpired,
+                }
+                _smn_cache = smn_feed
+            else:
+                smn_feed = {"status": "unavailable", "updated_at": None, "alerts": []}
+                _smn_cache = smn_feed
+        else:
+            smn_feed = {"status": "unavailable", "updated_at": None, "alerts": []}
+            _smn_cache = smn_feed
         _smn_matches_by_slug.clear()
         _smn_matches_by_slug.update(_compute_smn_matches(rivers, smn_feed))
 
@@ -1265,10 +1399,22 @@ async def refresh_all_rivers(
         wrf_feed = wrf_res if isinstance(wrf_res, dict) else {"status": "unavailable"}
 
         if has_extended:
-            _global_feeds_cache["aprhi"] = {"mono": time.monotonic(), "data": aprhi_feed}
-            _global_feeds_cache["cirsa"] = {"mono": time.monotonic(), "data": cirsa_feed}
-            if goes_feed.get("status") != "unavailable":
-                _global_feeds_cache["goes19"] = {"mono": time.monotonic(), "data": goes_feed}
+            for gkey, gfeed in (("aprhi", aprhi_feed), ("cirsa", cirsa_feed), ("goes19", goes_feed)):
+                if gfeed.get("status") != "unavailable":
+                    _global_feeds_cache[gkey] = {"mono": now_mono_feeds, "data": gfeed}
+                else:
+                    prev_g = _global_feeds_cache.get(gkey)
+                    if prev_g is not None and (now_mono_feeds - prev_g["mono"]) <= STALE_FEED_MAX_AGE_SECONDS:
+                        downgraded = _downgrade_feed_to_stale(prev_g["data"])
+                        prev_g["data"] = downgraded
+                        if gkey == "aprhi":
+                            aprhi_feed = downgraded
+                        elif gkey == "cirsa":
+                            cirsa_feed = downgraded
+                        else:
+                            goes_feed = downgraded
+                    elif prev_g is not None:
+                        _global_feeds_cache[gkey] = {"mono": 0.0, "data": gfeed}
 
         reports_by_river = await _fetch_active_reports_by_river(db_path)
         now_mono = time.monotonic()

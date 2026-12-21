@@ -1,4 +1,5 @@
 export type RiskLevel = "bajo" | "precaucion" | "peligro" | "sin_datos";
+export type AlertPhase = "none" | "preventivo" | "activo";
 export type SpotAlertLevel = "none" | "precaucion" | "peligro";
 export type RainLevel = "sin_lluvia" | "suave" | "fuerte";
 export type SensorStatus = "live" | "stale" | "unavailable";
@@ -67,6 +68,7 @@ export interface RainGauge {
   source: string;
   rain_1h_mm?: number | null;
   rain_3h_mm?: number | null;
+  rain_6h_mm?: number | null;
   rain_12h_mm?: number | null;
   rain_24h_mm?: number | null;
   status: SensorStatus;
@@ -86,6 +88,7 @@ export interface BasinContext {
   glm_flashes_15m?: number | null;
   lightning_jump: boolean;
   sat_rain_3h_mm?: number | null;
+  sat_rain_6h_mm?: number | null;
   ina_cirsa_basin_level?: string | null;
   downstream_reservoir?: {
     code?: string;
@@ -119,11 +122,14 @@ export interface RiverSummary {
   name: string;
   valley: string;
   risk_level: RiskLevel;
+  alert_phase?: AlertPhase;
+  basin_phase?: AlertPhase;
   headline: string;
   headline_detail?: string | null;
   rain_level: RainLevel | null;
   has_level_sensor: boolean;
   rain_upper_3h_mm: number | null;
+  rain_upper_6h_mm?: number | null;
   rain_upper_12h_mm: number | null;
   rain_upper_24h_mm: number | null;
   forecast_next_3h_mm?: number | null;
@@ -394,6 +400,28 @@ export const RISK_META: Record<
     pillClass: "bg-[#EAE7E1] text-[#52504D] border-[#D4CFC5]",
   },
 };
+
+export interface RiskDisplayMeta {
+  label: string;
+  hex: string;
+  pillClass: string;
+  isPreventive: boolean;
+}
+
+export function getRiskDisplayMeta(
+  river: Pick<RiverSummary, "risk_level" | "alert_phase">
+): RiskDisplayMeta {
+  if (river.risk_level === "precaucion" && river.alert_phase === "preventivo") {
+    return {
+      label: "Aviso preventivo",
+      hex: "#8A6220",
+      pillClass: "bg-[#FBF6EC] text-[#7A5416] border-[#D6BC8B] border-dashed",
+      isPreventive: true,
+    };
+  }
+  const base = RISK_META[river.risk_level] ?? RISK_META.sin_datos;
+  return { ...base, isPreventive: false };
+}
 
 export function buildHumanSummary(river: RiverSummary): string {
   const headline = river.headline?.trim();

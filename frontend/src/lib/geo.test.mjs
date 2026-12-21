@@ -86,3 +86,21 @@ test("ignores overlays farther than 2 km from the river line", () => {
   assert.equal(segs[0].color, GREEN);
   assert.deepEqual(segs[0].coordinates, SAMPLE_LINE);
 });
+
+test("preventive base (priority 0) allows local yellow hazard overlay (priority 1) to stand out", () => {
+  const PREVENTIVE = "#C47F17";
+  const segs = buildColoredRiverSegments(SAMPLE_LINE, PREVENTIVE, 0, [
+    { lat: -31.52, lon: -64.5, halfRadiusKm: 0.6, color: YELLOW, priority: 1 },
+  ]);
+
+  assert.deepEqual(
+    segs.map((s) => ({ color: s.color, priority: s.priority })),
+    [
+      { color: PREVENTIVE, priority: 0 },
+      { color: YELLOW, priority: 1 },
+      { color: PREVENTIVE, priority: 0 },
+    ]
+  );
+  assert.deepEqual(segs[0].coordinates.at(-1), segs[1].coordinates[0]);
+  assert.deepEqual(segs[1].coordinates.at(-1), segs[2].coordinates[0]);
+});

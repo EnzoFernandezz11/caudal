@@ -30,12 +30,12 @@ import {
   fmtNum,
   formatCellSignal,
   formatRelativeTime,
+  getRiskDisplayMeta,
   getRiverDetail,
   isReportActive,
   isWarningReportType,
   normalizeText,
   parseHourlyTimestampMs,
-  RISK_META,
   sortReportsByPriority,
   weatherCodeToLabel,
   type Report,
@@ -269,6 +269,8 @@ function RiverDetailContent() {
             const offlineSafe: RiverDetail = {
               ...cached,
               risk_level: "sin_datos",
+              alert_phase: "none",
+              basin_phase: "none",
               rain_level: null,
               headline:
                 "Sin señal: mostrando mapa y cuidados fijos guardados.",
@@ -620,9 +622,7 @@ function RiverDetailContent() {
       .map((item) => item.hazard);
   }, [river, selectedCheckpoint]);
 
-  const riskMeta = river
-    ? RISK_META[river.risk_level] ?? RISK_META.sin_datos
-    : null;
+  const riskMeta = river ? getRiskDisplayMeta(river) : null;
 
   // Summarize hourly_rain_upper into 6 clock-hour blocks + past/forecast summaries
   const upperRainSummary = useMemo(() => {
@@ -920,7 +920,13 @@ function RiverDetailContent() {
           </Link>
 
           <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-            <div className="hidden shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-[#DED7C9] bg-[#FAF7F1] px-3 py-2 text-xs font-semibold text-[#1F1C1A] shadow-[0_4px_14px_rgba(31,28,26,0.1)] sm:inline-flex">
+            <div
+              className={`hidden shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold shadow-[0_4px_14px_rgba(31,28,26,0.1)] sm:inline-flex ${
+                riskMeta.isPreventive
+                  ? "border-dashed border-[#D6BC8B] bg-[#FBF6EC] text-[#7A5416]"
+                  : "border-[#DED7C9] bg-[#FAF7F1] text-[#1F1C1A]"
+              }`}
+            >
               <span
                 className="h-2 w-2 rounded-full shrink-0"
                 style={{ backgroundColor: riskMeta.hex }}
@@ -1058,11 +1064,17 @@ function RiverDetailContent() {
               className={`mt-2.5 rounded-xl border px-3 py-2 text-xs leading-snug ${
                 river.risk_level === "peligro"
                   ? "border-[#E9C0B7] bg-[#FCECE8] text-[#B33A22]"
+                  : riskMeta.isPreventive
+                  ? "border-dashed border-[#D6BC8B] bg-[#FBF6EC] text-[#7A5416]"
                   : "border-[#E6CE9E] bg-[#FBF2E1] text-[#9A5B0A]"
               }`}
             >
               <span className="inline-block text-[10px] font-semibold uppercase tracking-wide">
-                Alerta temporal · ahora
+                {river.risk_level === "peligro"
+                  ? "Alerta activa en el cauce · ahora"
+                  : riskMeta.isPreventive
+                  ? "Aviso preventivo · vigilancia en sierra"
+                  : "Precaución activa en el río · ahora"}
               </span>
               <p className="mt-0.5 font-medium text-[#1F1C1A]">
                 {temporalHydroText}
@@ -1326,13 +1338,19 @@ function RiverDetailContent() {
                     <div className="grid grid-cols-3 gap-1.5">
                       {STEP_LEVELS.map((step) => {
                         const isCurrent = river.risk_level === step.level;
+                        const stepIsPreventive =
+                          step.level === "precaucion" && riskMeta.isPreventive;
+                        const stepHex = stepIsPreventive ? "#C47F17" : step.hex;
+                        const stepLabel = stepIsPreventive
+                          ? "Aviso preventivo"
+                          : step.label;
                         return (
                           <div key={step.level} className="space-y-1.5">
                             <div
                               className="h-2 rounded-full transition-colors"
                               style={{
                                 backgroundColor: isCurrent
-                                  ? step.hex
+                                  ? stepHex
                                   : "#DED7C9",
                               }}
                             />
@@ -1343,7 +1361,7 @@ function RiverDetailContent() {
                                   : "text-[#5C554E]"
                               }`}
                             >
-                              {step.label}
+                              {stepLabel}
                             </span>
                           </div>
                         );
