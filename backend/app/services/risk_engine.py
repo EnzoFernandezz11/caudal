@@ -606,6 +606,7 @@ def compute_risk(
                     "precaucion",
                     "Aviso preventivo oficial sin lluvia en las sierras: revisá el río antes de bajar.",
                     f"INA-CIRSA reporta estado MODERADO en {b_label}.",
+                    phase="preventivo",
                     low_priority=True,
                 )
         elif lvl_up in ("PRECAUCION", "ATENCION", "AMARILLO"):
@@ -613,6 +614,7 @@ def compute_risk(
                 "precaucion",
                 "Aviso preventivo en el río: mantenete atento a posibles cambios de caudal.",
                 f"INA-CIRSA reporta {lvl_up.title()} en {b_label}.",
+                phase="preventivo",
             )
 
     # 6. Early convective & probabilistic caution signals (capped at precaucion alone)

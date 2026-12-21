@@ -465,7 +465,7 @@ async def test_wrf_fetch_missing_f_start_handling(monkeypatch: pytest.MonkeyPatc
     nc_12h = _make_wrf_nc(28.0)
     nc_15h = _make_wrf_nc(40.0)
 
-    # Case 1: f_start > 0 (lead_now = 3) and fhr=003 is missing -> must return None (not inflate with pp0=0.0)
+    # Case 1: f_start > 0 (lead_now = 3) and fhr=003 is missing -> must return unavailable (never overwrite cache with None or inflate with pp0=0.0)
     listing_missing_f3 = (
         "<ListBucketResult>"
         "<Contents><Key>DATA/WRF/DET/2026/12/17/06/WRFDETAR_01H_20261217_06_006.nc</Key></Contents>"
@@ -487,9 +487,33 @@ async def test_wrf_fetch_missing_f_start_handling(monkeypatch: pytest.MonkeyPatc
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler_missing_fstart)) as client:
         res_missing = await fetch_wrf_smn(client, rivers, now_utc=now_lead3)
 
-    assert res_missing["status"] == "live"
-    assert res_missing["by_river"]["san-antonio"]["wrf_next_3h_mm"] is None
-    assert res_missing["by_river"]["san-antonio"]["wrf_next_12h_mm"] is None
+    assert res_missing["status"] == "unavailable"
+    assert res_missing["by_river"] == {}
+
+    # Case 1b: f_start > 0 listed but fails to download -> must also return unavailable
+    listing_with_f3 = (
+        "<ListBucketResult>"
+        "<Contents><Key>DATA/WRF/DET/2026/12/17/06/WRFDETAR_01H_20261217_06_003.nc</Key></Contents>"
+        "<Contents><Key>DATA/WRF/DET/2026/12/17/06/WRFDETAR_01H_20261217_06_006.nc</Key></Contents>"
+        "<Contents><Key>DATA/WRF/DET/2026/12/17/06/WRFDETAR_01H_20261217_06_015.nc</Key></Contents>"
+        "</ListBucketResult>"
+    )
+
+    def handler_failed_fstart(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "list-type=2" in url:
+            return httpx.Response(200, text=listing_with_f3)
+        if url.endswith("_006.nc"):
+            return httpx.Response(200, content=nc_6h)
+        if url.endswith("_015.nc"):
+            return httpx.Response(200, content=nc_15h)
+        return httpx.Response(503)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler_failed_fstart)) as client:
+        res_failed_fstart = await fetch_wrf_smn(client, rivers, now_utc=now_lead3)
+
+    assert res_failed_fstart["status"] == "unavailable"
+    assert res_failed_fstart["by_river"] == {}
 
     # Case 2: f_start == 0 missing from listing -> uses 0.0 baseline and computes values correctly
     listing_missing_f0 = (
@@ -838,6 +862,40 @@ def test_preventive_vs_active_phase_and_physical_corroboration() -> None:
     assert glm_plus_rep["basin_phase"] == "activo"
     assert glm_plus_rep["has_physical_caution"] is True
 
+    # Uncorroborated INA-CIRSA basin MODERADO or PRECAUCION -> preventive (does not corroborate single report)
+    for cirsa_lvl in ("MODERADO", "PRECAUCION"):
+        cirsa_prev = compute_risk(
+            weather_live=True,
+            rain_upper_3h_mm=0.0,
+            rain_upper_12h_mm=0.0,
+            forecast_next_3h_mm=0.0,
+            cirsa_basin_level=cirsa_lvl,
+            cirsa_basin_name="San Antonio",
+            cirsa_basin_updated_at=now.isoformat(),
+            active_reports=[],
+            now=now,
+        )
+        assert cirsa_prev["risk_level"] == "precaucion"
+        assert cirsa_prev["alert_phase"] == "preventivo"
+        assert cirsa_prev["basin_phase"] == "preventivo"
+        assert cirsa_prev["has_physical_caution"] is False
+
+        cirsa_plus_rep = compute_risk(
+            weather_live=True,
+            rain_upper_3h_mm=0.0,
+            rain_upper_12h_mm=0.0,
+            forecast_next_3h_mm=0.0,
+            cirsa_basin_level=cirsa_lvl,
+            cirsa_basin_name="San Antonio",
+            cirsa_basin_updated_at=now.isoformat(),
+            active_reports=one_report,
+            now=now,
+        )
+        assert cirsa_plus_rep["risk_level"] == "precaucion"
+        assert cirsa_plus_rep["alert_phase"] == "activo"
+        assert cirsa_plus_rep["basin_phase"] == "preventivo"
+        assert cirsa_plus_rep["has_physical_caution"] is False
+
 
 def test_fail_closed_without_live_rain_gauge_order_and_offline_bullet() -> None:
     now = datetime(2026, 12, 17, 15, 0, tzinfo=timezone.utc)
@@ -1027,7 +1085,7 @@ async def test_connectors_reject_missing_cirsa_ts_goes_fill_wrf_missing_fstart_a
     assert ina_res["rain_6h_mm"] == 11.0
     assert ina_res["rain_12h_mm"] == 19.0
 
-    # 4. WRF-SMN missing f_start > 0 must return unavailable (never subtract 0.0)
+    # 4. WRF-SMN missing f_start > 0 must return unavailable even when f_3h NetCDF is valid
     monkeypatch.setenv("RIOS_WRF_BASE_URL", "https://mock.wrf")
     monkeypatch.delenv("RIOS_WRF_MOCK_URL", raising=False)
     wrf_list_xml = (
@@ -1035,12 +1093,19 @@ async def test_connectors_reject_missing_cirsa_ts_goes_fill_wrf_missing_fstart_a
         "<Key>DATA/WRF/DET/2026/12/17/WRFDETAR_01H_20261217_06_012.nc</Key>"
         "</ListBucketResult>"
     )
+    wrf_nc_12 = _make_wrf_nc(22.0)
 
-    def wrf_handler(_request: httpx.Request) -> httpx.Response:
+    def wrf_handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url).endswith("_012.nc"):
+            return httpx.Response(200, content=wrf_nc_12)
         return httpx.Response(200, text=wrf_list_xml)
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(wrf_handler)) as client:
-        wrf_res = await fetch_wrf_smn(client, [{"slug": "san-antonio"}], now_utc=now)
+        wrf_res = await fetch_wrf_smn(
+            client,
+            [{"slug": "san-antonio", "headwater": {"lat": -31.55, "lon": -64.75}}],
+            now_utc=now,
+        )
     assert wrf_res["status"] == "unavailable"
 
     # 5. SMN CAP URL cache expires after TTL and refetches updated XML
