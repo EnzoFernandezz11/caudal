@@ -134,7 +134,9 @@ async def fetch_ina_cirsa_batch(
             if val is None or not (-5.0 <= val <= 25.0):
                 continue
             ts = parse_cirsa_ts(props.get("fecha_calculo") or props.get("fecha"))
-            age_h = max(0.0, (now - ts).total_seconds() / 3600.0) if ts else 0.5
+            if ts is None:
+                continue
+            age_h = max(0.0, (now - ts).total_seconds() / 3600.0)
             status = "live" if age_h <= LIVE_HOURS else ("stale" if age_h <= STALE_HOURS else "unavailable")
             level_stations[code] = {
                 "code": code,
@@ -143,7 +145,7 @@ async def fetch_ina_cirsa_batch(
                 "unit": str(props.get("unidad") or "m").strip(),
                 "official_level": _norm_level(props.get("nivel")),
                 "status": status,
-                "updated_at": ts.isoformat() if ts else now.isoformat(),
+                "updated_at": ts.isoformat(),
             }
 
     def _parse_rain_feats(feats: Any) -> dict[str, dict[str, Any]]:
@@ -186,9 +188,11 @@ async def fetch_ina_cirsa_batch(
             if level is None:
                 continue
             ts = parse_cirsa_ts(props.get("fecha_calculo"))
-            if ts and (latest_ts is None or ts > latest_ts):
+            if ts is None:
+                continue
+            if latest_ts is None or ts > latest_ts:
                 latest_ts = ts
-            age_h = max(0.0, (now - ts).total_seconds() / 3600.0) if ts else 0.5
+            age_h = max(0.0, (now - ts).total_seconds() / 3600.0)
             if age_h > STALE_HOURS:
                 continue
             hs_v = props.get("hs_ventana")
@@ -203,7 +207,7 @@ async def fetch_ina_cirsa_batch(
                     "nivel": level,
                     "hs_ventana": hs_v,
                     "mm_promedio": round(mm_avg, 2) if mm_avg is not None else None,
-                    "updated_at": ts.isoformat() if ts else now.isoformat(),
+                    "updated_at": ts.isoformat(),
                     "status": "live" if age_h <= LIVE_HOURS else "stale",
                 }
 

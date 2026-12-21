@@ -13,6 +13,7 @@ DEFAULT_OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 DEFAULT_OPEN_METEO_ENSEMBLE_URL = "https://ensemble-api.open-meteo.com/v1/ensemble"
 WINDOW_KEYS = (
     "rain_upper_3h_mm",
+    "rain_upper_6h_mm",
     "rain_upper_12h_mm",
     "rain_upper_24h_mm",
     "rain_prev_72h_mm",
@@ -141,6 +142,7 @@ def _window_sums(entry: Any, now_cba: datetime | None) -> dict[str, Any] | None:
     end_chart = min(len(times), len(precip), idx + 4)
     return {
         "rain_upper_3h_mm": _sum_slice(precip, idx - 2, idx + 1),
+        "rain_upper_6h_mm": _sum_slice(precip, idx - 5, idx + 1),
         "rain_upper_12h_mm": _sum_slice(precip, idx - 11, idx + 1),
         "rain_upper_24h_mm": _sum_slice(precip, idx - 23, idx + 1),
         "rain_prev_72h_mm": _sum_slice(precip, idx - 71, idx + 1),

@@ -137,7 +137,11 @@ export default function BasinProfileChart({
     };
   }, [profile, river.checkpoints, river.length_km]);
 
-  const wazeHex = WAZE_RISK_HEX[river.risk_level] ?? "#5B7065";
+  const isPreventive =
+    river.risk_level === "precaucion" && river.alert_phase === "preventivo";
+  const wazeHex = isPreventive
+    ? "#C47F17"
+    : WAZE_RISK_HEX[river.risk_level] ?? "#5B7065";
   const selectedCoord = chart?.checkpointCoords.find(
     (c) => c.cp.id === selectedCheckpointId
   );
@@ -266,6 +270,7 @@ export default function BasinProfileChart({
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
+              strokeDasharray={isPreventive ? "5 4" : undefined}
               points={chart.linePoints}
             />
 

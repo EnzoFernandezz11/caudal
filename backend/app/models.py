@@ -14,6 +14,7 @@ ReportType = Literal[
     "tranquilo",
 ]
 RiskLevel = Literal["bajo", "precaucion", "peligro", "sin_datos"]
+AlertPhase = Literal["none", "preventivo", "activo"]
 SpotAlertLevel = Literal["none", "precaucion", "peligro"]
 RainLevel = Literal["sin_lluvia", "suave", "fuerte"]
 InaStatus = Literal["live", "stale", "unavailable"]
@@ -137,6 +138,7 @@ class RainGaugeOut(BaseModel):
     source: str
     rain_1h_mm: float | None = None
     rain_3h_mm: float | None = None
+    rain_6h_mm: float | None = None
     rain_12h_mm: float | None = None
     rain_24h_mm: float | None = None
     status: InaStatus = "unavailable"
@@ -156,6 +158,7 @@ class BasinContextOut(BaseModel):
     glm_flashes_15m: int | None = None
     lightning_jump: bool = False
     sat_rain_3h_mm: float | None = None
+    sat_rain_6h_mm: float | None = None
     ina_cirsa_basin_level: str | None = None
     downstream_reservoir: dict[str, Any] | None = None
 
@@ -216,11 +219,14 @@ class RiverSummaryOut(BaseModel):
     elevation_drop_m: float | None = None
     avg_slope_m_per_km: float | None = None
     risk_level: RiskLevel
+    alert_phase: AlertPhase = "none"
+    basin_phase: AlertPhase = "none"
     headline: str
     headline_detail: str | None = None
     rain_level: RainLevel | None = None
     has_level_sensor: bool = False
     rain_upper_3h_mm: float | None = None
+    rain_upper_6h_mm: float | None = None
     rain_upper_12h_mm: float | None = None
     rain_upper_24h_mm: float | None = None
     forecast_next_3h_mm: float | None = None

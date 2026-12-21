@@ -119,9 +119,9 @@ async def fetch_wrf_smn(
     f_12h = min(72, lead_now + 12)
 
     by_fhr = {fhr: k for k, ymd, cyc, fhr in found_keys if ymd == latest_ymd and cyc == latest_cyc}
-    needed_fhrs = sorted({f for f in (f_start, f_3h, f_12h) if f in by_fhr})
     if f_3h not in by_fhr:
         return {"status": "unavailable", "updated_at": None, "by_river": {}}
+    needed_fhrs = sorted({f for f in (f_start, f_3h, f_12h) if f in by_fhr})
 
     async def _dl_parse(fhr: int) -> tuple[int, dict[str, float]]:
         key = by_fhr[fhr]

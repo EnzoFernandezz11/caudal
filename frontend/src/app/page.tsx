@@ -10,6 +10,7 @@ import {
   fmtNum,
   formatDischargeM3s,
   formatRelativeTime,
+  getRiskDisplayMeta,
   getRivers,
   normalizeText,
   RISK_META,
@@ -258,7 +259,7 @@ function ElegirRioContent() {
     if (!q) return [];
     const hits: SearchHit[] = [];
     for (const r of rivers) {
-      const riskLabel = (RISK_META[r.risk_level] ?? RISK_META.sin_datos).label;
+      const riskLabel = getRiskDisplayMeta(r).label;
       if (
         normalizeText(r.name).includes(q) ||
         (r.valley ? normalizeText(r.valley).includes(q) : false)
@@ -294,8 +295,8 @@ function ElegirRioContent() {
   }, [activeRiver]);
 
   const activeRisk = activeRiver
-    ? RISK_META[activeRiver.risk_level] ?? RISK_META.sin_datos
-    : RISK_META.sin_datos;
+    ? getRiskDisplayMeta(activeRiver)
+    : { ...RISK_META.sin_datos, isPreventive: false };
 
   const subtleEventLine = useMemo(() => {
     if (!activeRiver) return null;

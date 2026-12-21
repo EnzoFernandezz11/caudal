@@ -39,7 +39,7 @@ async def _run_scenario_step(
     for k, v in mock_sources_server.simulation_env("http://mocksim:8099").items():
         monkeypatch.setenv(k, v)
 
-    monkeypatch.delenv("RIOS_SIMULATION_NOW", raising=False)
+    monkeypatch.setenv("RIOS_SIMULATION_NOW", "")
     st = mock_sources_server._load_scenario(scenario, step)
     monkeypatch.setenv("RIOS_SIMULATION_NOW", st["data"]["now_utc"])
     clear_smn_cache()
@@ -134,7 +134,7 @@ def test_http_api_contract_over_historical_replay(
     monkeypatch.setenv("RIOS_DB_PATH", str(db_file))
     for k, v in mock_sources_server.simulation_env("http://mocksim:8099").items():
         monkeypatch.setenv(k, v)
-    monkeypatch.delenv("RIOS_SIMULATION_NOW", raising=False)
+    monkeypatch.setenv("RIOS_SIMULATION_NOW", "")
     st = mock_sources_server._load_scenario("crecida_serrana_achala_2025", "t1_pico")
     monkeypatch.setenv("RIOS_SIMULATION_NOW", st["data"]["now_utc"])
     clear_smn_cache()

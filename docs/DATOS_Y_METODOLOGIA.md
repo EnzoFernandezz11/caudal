@@ -31,17 +31,17 @@ Caudal no usa APIs privadas ni inventa lecturas: consulta exclusivamente servici
 
 Caudal **no promedia** señales ni calcula un puntaje compuesto. Opera con **lógica de veto (*fail-closed*)** y protecciones empíricas contra sensores defectuosos:
 
-1. **Alertas oficiales SMN (`smn_cap.py`):** si un polígono CAP vigente cubre la cuenca (deduplicado por evento), activa **`Precaución`** o **`Alerta crecida` (`peligro`)** si es un **Aviso a Muy Corto Plazo (`urgency == Immediate`)**.
+1. **Alertas oficiales SMN (`smn_cap.py`):** si un polígono CAP vigente cubre la cuenca (deduplicado por evento, con TTL de 15 min por XML), activa **`Aviso preventivo`** (`precaucion` + `preventivo`) cuando es una alerta a futuro, o **`Alerta crecida` (`peligro` + `activo`)** si es un **Aviso a Muy Corto Plazo (`urgency == Immediate`)**.
 2. **Múltiples limnímetros en vivo (APRHI 10 min + INA-CIRSA 5 min + fallback INA5):**
-   - **Filtrado anti-glitches:** descarta valores centinela (`-9999`, fuera de `[-5, 25] m`), elimina picos aislados de 1 muestra (`> 3 m` en 10 min que revierten), suaviza con mediana de las últimas 2–3 muestras y lee `Caudal_ls` solo del snapshot principal (evitando la columna `caudal` duplicada de la vista 10-min). La frescura usa siempre `UltimaActualizacion` (ignorando `HorasSinRegistro` cuando es `null`).
+   - **Filtrado anti-glitches:** descarta valores centinela (`-9999`, fuera de `[-5, 25] m`), elimina picos aislados de 1 muestra (`> 3 m` en 10 min que revierten), suaviza con mediana de las últimas 2–3 muestras, descarta lecturas sin timestamp válido y lee `Caudal_ls` solo del snapshot principal (evitando la columna `caudal` duplicada de la vista 10-min). La frescura usa siempre `UltimaActualizacion` (ignorando `HorasSinRegistro` cuando es `null`).
    - **Subida rápida y nivel sobre base 24 h (sin depender de cero absoluto):** activa **`Precaución`** desde `+0,08 m` en 3 h o `+0,20 m` sobre el mínimo de 24 h; y **`Alerta crecida`** desde `+0,15 m` en 3 h, `+0,10 m` en 1 h o **`>= +0,40 m` sobre la base de 24 h** (mantiene la alerta durante la bajante peligrosa aunque `delta_3h` ya sea negativo).
-   - **Protección contra sensores pegados en día seco:** si un único sensor INA-CIRSA marca `MODERADO` con `0 mm` de lluvia y sin subida en ningún sensor de la cuenca, se mantiene en **`Precaución`** con aviso transparente de posible descalibración, sin disparar falso `peligro`.
+   - **Protección contra sensores pegados en día seco:** si un único sensor INA-CIRSA marca `MODERADO` sin lluvia (`< 2 mm / 3 h` y `< 4 mm / 6 h`) ni subida en ningún sensor de la cuenca, se mantiene en **`Aviso preventivo`** (`precaucion` + `preventivo`) con nota de posible descalibración, sin disparar falso `peligro`.
 3. **Sensibilidad por suelo saturado y cuenca quemada:**
-   - Si la cuenca tiene **>= 5 % o >= 500 ha quemadas** en los últimos 3 años (ej. Los Reartes), los umbrales de lluvia se escalan a **`0,70x`** (`5,6 mm / 14 mm` en 3 h).
+   - Si la cuenca tiene **>= 5 % o >= 500 ha quemadas** en los últimos 3 años (ej. Los Reartes), los umbrales de lluvia se escalan a **`0,70x`** (`5,6 / 14 mm` en 3 h; `7,0 / 17,5 mm` en 6 h).
    - Si el suelo está saturado (`soil_moisture >= 0,36` o `rain_prev_72h >= 45 mm`) o la cuenca es de respuesta rápida (`san-antonio`, `mina-clavero`, `anisacate`), se escalan a **`0,80x`**.
-4. **Lluvia observada multi-fuente:** toma el máximo vivo entre Open-Meteo, pluviómetros APRHI, INA-CIRSA, INA5 y GOES-19 RRQPE (`>= 8 mm` / `>= 20 mm` en 3 h sin escalar; `>= 15 mm` / `>= 40 mm` en 12 h).
-5. **Alertas tempranas convectivas (hasta `Precaución`):** `CAPE >= 1000 J/kg` + `CIN <= 75` + `LI <= -3` con probabilidad ≥ 50 %, Ensemble P90 ≥ 20 mm (≥ 20 % miembros), rayos GOES-19 GLM (≥ 15 flashes/15 min) o WRF 4 km ≥ 12 mm/3 h.
-6. **Avisos ciudadanos:** ponderados por persona e IP distinta con decaimiento a 60 min y corroboración física (`+1.0`).
+4. **Lluvia observada multi-fuente (`3 h`, `6 h` post-tormenta y `12 h`):** toma el máximo vivo entre Open-Meteo, pluviómetros APRHI, INA-CIRSA, INA5 y GOES-19 RRQPE (`>= 8 / >= 20 mm` en 3 h, `>= 10 / >= 25 mm` en 6 h para cubrir la onda de crecida en tránsito, y `>= 15 / >= 40 mm` en 12 h sin escalar). Sin al menos una lectura de lluvia en vivo en cabecera el motor devuelve **`Sin datos`** (salvo que exista una alerta activa). Ante microcortes de feeds (< 1 h), conserva alertas previas no expiradas como `stale` sin permitir que datos viejos tranquilos declaren `Sin alertas`.
+5. **Alertas tempranas convectivas (`Aviso preventivo` salvo rayos en cabecera):** `CAPE >= 1000 J/kg` + `CIN <= 75` + `LI <= -3` con probabilidad ≥ 50 %, Ensemble P90 ≥ 20 mm (≥ 20 % miembros) o WRF 4 km ≥ 12 mm/3 h activan **`Aviso preventivo`** (traza punteada ocre); los rayos GOES-19 GLM (≥ 15 flashes/15 min) activan **`Precaución` activa**.
+6. **Avisos ciudadanos:** ponderados por persona e IP distinta con decaimiento a 60 min y corroboración física (`+1.0`) exigiendo al menos una señal física **activa** en la cuenca (no un mero pronóstico preventivo).
 
 ---
 
@@ -66,5 +66,6 @@ Para reproducir crecidas históricas y casos borde sin esperar una tormenta real
 ## 5. Qué NO hace Caudal (límites importantes)
 
 1. **Sin garantía absoluta entre estaciones:** aunque los 6 ríos ya cuentan con limnímetros en vivo, una tormenta localizada en un afluente no instrumentado puede generar repuntes rápidos antes de llegar al sensor principal.
-2. **No detecta maniobras programadas de compuertas sin feed público:** salvo cuando hay sensor aguas abajo o rebalse de vertedero.
-3. **No reemplaza guardavidas, Bomberos ni Defensa Civil:** la presencia de guardavidas refiere a cobertura estacional habitual; ante sirenas, vados cubiertos o agua turbia, salir del cauce de inmediato.
+2. **Crecidas continuas de más de 24 h en APRHI:** `nivel10min_ultimas24hs_tab` entrega solo las últimas 24 h; si el nivel queda elevado más de un día sin bajar, `excess_24h` pierde la línea base previa (respaldan los umbrales INA-CIRSA, lluvia 12 h y avisos ciudadanos).
+3. **No detecta maniobras programadas de compuertas sin feed público:** salvo cuando hay sensor aguas abajo o rebalse de vertedero.
+4. **No reemplaza guardavidas, Bomberos ni Defensa Civil:** la presencia de guardavidas refiere a cobertura estacional habitual; ante sirenas, vados cubiertos o agua turbia, salir del cauce de inmediato.

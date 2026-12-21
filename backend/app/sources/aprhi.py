@@ -281,7 +281,7 @@ async def fetch_aprhi_batch(
             else None
         )
 
-        # 24h window stats (for datum-independent excess_24h and stuck-sensor detection)
+        # shortcut: APRHI 10-min table only serves 24h so excess_24h decays on floods >24h; upgrade to calibrated per-station thresholds when APRHI publishes them
         win_24h = [v for ts, v in cleaned if (latest_ts - ts).total_seconds() <= 86400]
         min_24h = round(min(win_24h), 3) if win_24h else None
         excess_24h = round(max(0.0, smooth_val - min_24h), 3) if min_24h is not None else None
@@ -336,6 +336,7 @@ async def fetch_aprhi_batch(
             "owner": owner,
             "rain_1h_mm": _sanitize_rain(snap.get("Lluvia_mm_1hs")) if status != "unavailable" else None,
             "rain_3h_mm": _sanitize_rain(snap.get("Lluvia_mm_3hs")) if status != "unavailable" else None,
+            "rain_6h_mm": _sanitize_rain(snap.get("Lluvia_mm_6hs")) if status != "unavailable" else None,
             "rain_12h_mm": _sanitize_rain(snap.get("Lluvia_mm_12hs")) if status != "unavailable" else None,
             "rain_24h_mm": _sanitize_rain(snap.get("Lluvia_mm_24hs")) if status != "unavailable" else None,
             "updated_at": upd.isoformat(),
