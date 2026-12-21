@@ -133,6 +133,8 @@ def snap_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("RIOS_GEO_PATH", str(geo_file))
     monkeypatch.delenv("RIOS_ADMIN_TOKEN", raising=False)
     monkeypatch.delenv("RIOS_TRUST_PROXY", raising=False)
+    monkeypatch.delenv("RIOS_SIMULATION_NOW", raising=False)
+    monkeypatch.delenv("RIOS_SIMULATION_STATE_URL", raising=False)
     rivers_router._last_manual_refresh = 0.0
     clear_smn_cache()
     aggregator.clear_cache()

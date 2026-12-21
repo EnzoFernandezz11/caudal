@@ -65,9 +65,9 @@ export default function RiverRouteTimeline({
   );
 
   const items = useMemo<CarePointItem[]>(() => {
-    const curated: CarePointItem[] = (hazards ?? []).map((hz) => ({
-      key: `hz-${hz.id}`,
-      hazardId: hz.id,
+    const curated: CarePointItem[] = (hazards ?? []).map((hz, idx) => ({
+      key: `hz-${hz.id ?? `${hz.type}-${hz.lat}-${hz.lon}-${idx}`}`,
+      hazardId: hz.id ?? undefined,
       km: hz.km_downstream ?? 0,
       kindLabel: EVERYDAY_HAZARD_TYPE[hz.type] ?? "Punto de cuidado",
       title: hz.label,

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from shapely.geometry import LineString, MultiPoint, mapping, shape
+from shapely.geometry import LineString, MultiPoint, Point, mapping, shape
 from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +29,95 @@ SUBCUENCA_CODES_BY_RIVER: dict[str, list[str]] = {
     "los-reartes": ["LM-07", "LM-08"],
     "mina-clavero": ["LV-01", "LV-02"],
 }
+
+# Verified corrections over raw IDECOR BBVV records (phone errors and missing accents).
+BBVV_OVERRIDES: dict[str, dict[str, str]] = {
+    "102 AS": {"name": "Villas Ciudad de América", "phone": "03547-494340"},
+    "168 FB": {"phone": "0351-153033966"},
+    "044 AS": {"name": "Cosquín"},
+    "096 FB": {"name": "Bialet Massé"},
+    "064 FB": {"name": "Santa Rosa de Calamuchita"},
+}
+
+MIN_BASIN_PART_RATIO = 0.02
+HEADWATER_CONTAINMENT_BUFFER_DEG = 0.02
+
+
+def apply_bbvv_overrides(stations: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Apply curated name/phone overrides to BBVV station dicts without mutating inputs."""
+    patched: list[dict[str, Any]] = []
+    for st in stations:
+        item = dict(st)
+        override = BBVV_OVERRIDES.get(str(item.get("code") or "").strip())
+        if override:
+            item.update(override)
+        patched.append(item)
+    return patched
+
+
+def clean_basin_polygon(basin_geom: Any, river: dict[str, Any]) -> Any:
+    """Ensure basin_geom strictly contains headwater & geometry[0] and drop tiny (<2%) slivers."""
+    if not basin_geom.is_valid:
+        basin_geom = basin_geom.buffer(0)
+
+    key_points: list[Point] = []
+    hw = river.get("headwater") or {}
+    if hw.get("lon") is not None and hw.get("lat") is not None:
+        key_points.append(Point(float(hw["lon"]), float(hw["lat"])))
+    coords = (river.get("geometry") or {}).get("coordinates") or []
+    if coords:
+        key_points.append(Point(float(coords[0][0]), float(coords[0][1])))
+
+    missing_buffers = [pt.buffer(HEADWATER_CONTAINMENT_BUFFER_DEG) for pt in key_points if not basin_geom.contains(pt)]
+    if missing_buffers:
+        basin_geom = unary_union([basin_geom, *missing_buffers])
+        if not basin_geom.is_valid:
+            basin_geom = basin_geom.buffer(0)
+
+    if basin_geom.geom_type == "MultiPolygon":
+        total_area = basin_geom.area
+        if total_area > 0:
+            kept = [
+                poly
+                for poly in basin_geom.geoms
+                if (poly.area / total_area) >= MIN_BASIN_PART_RATIO
+                or any(poly.contains(pt) or poly.touches(pt) for pt in key_points)
+            ]
+            if kept:
+                basin_geom = unary_union(kept)
+
+    simplified = basin_geom.simplify(0.002, preserve_topology=True)
+    if not simplified.is_valid:
+        simplified = simplified.buffer(0)
+
+    post_missing = [pt.buffer(HEADWATER_CONTAINMENT_BUFFER_DEG) for pt in key_points if not simplified.contains(pt)]
+    if post_missing:
+        simplified = unary_union([simplified, *post_missing]).simplify(0.001, preserve_topology=True)
+        if not simplified.is_valid:
+            simplified = simplified.buffer(0)
+    return simplified
+
+
+def assign_nearest_bomberos(river: dict[str, Any], bbvv_stations: list[dict[str, Any]]) -> None:
+    """Attach nearest BBVV fire station (with overrides applied) to every checkpoint."""
+    bbvv = apply_bbvv_overrides(bbvv_stations)
+    if not bbvv:
+        return
+    for cp in river.get("checkpoints") or []:
+        lat = cp.get("lat")
+        lon = cp.get("lon")
+        if lat is None or lon is None:
+            continue
+        best_bbvv = min(
+            bbvv,
+            key=lambda st: haversine_km(float(lat), float(lon), float(st["lat"]), float(st["lon"])),
+        )
+        dist_km = haversine_km(float(lat), float(lon), float(best_bbvv["lat"]), float(best_bbvv["lon"]))
+        cp["nearest_bomberos"] = {
+            "name": f"Bomberos Voluntarios {best_bbvv['name']}",
+            "phone": best_bbvv.get("phone"),
+            "distance_km": round(dist_km, 1),
+        }
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -111,7 +200,11 @@ def enrich_geo_data(
 ) -> dict[str, Any]:
     geo = json.loads(geo_path.read_text(encoding="utf-8"))
     registry = json.loads(registry_path.read_text(encoding="utf-8")) if registry_path.exists() else {}
-    bbvv = registry.get("fire_stations_bbvv") or []
+    bbvv_raw = registry.get("fire_stations_bbvv") or []
+    bbvv = apply_bbvv_overrides(bbvv_raw)
+    if registry and bbvv != bbvv_raw:
+        registry["fire_stations_bbvv"] = bbvv
+        registry_path.write_text(json.dumps(registry, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     with httpx.Client(timeout=30.0, follow_redirects=True) as client:
         subbasins = _fetch_subbasin_polygons(client)
@@ -125,10 +218,8 @@ def enrich_geo_data(
         else:
             basin_geom = _fallback_basin_polygon(river)
 
-        if not basin_geom.is_valid:
-            basin_geom = basin_geom.buffer(0)
-        simplified = basin_geom.simplify(0.002, preserve_topology=True)
-        river["basin_polygon"] = mapping(simplified)
+        basin_geom = clean_basin_polygon(basin_geom, river)
+        river["basin_polygon"] = mapping(basin_geom)
 
         # Upper half of the channel + headwater buffer for burned-area runoff sensitivity
         coords = (river.get("geometry") or {}).get("coordinates") or []
@@ -141,7 +232,6 @@ def enrich_geo_data(
 
         years_ha: dict[str, float] = {}
         latest_fire_date: str | None = None
-        total_ha_3y = 0.0
         for yr, items in burned_by_year.items():
             yr_ha = 0.0
             for bgeom, props in items:
@@ -155,32 +245,17 @@ def enrich_geo_data(
                     if raw_dt and (latest_fire_date is None or raw_dt > latest_fire_date):
                         latest_fire_date = raw_dt
             years_ha[yr] = round(yr_ha, 1)
-            total_ha_3y += yr_ha
 
+        total_ha_3y = round(sum(years_ha.values()), 1)
         burned_pct = min(100.0, round((total_ha_3y / upper_area_ha) * 100.0, 2))
         river["burned_area_stats"] = {
-            "burned_ha_3y": round(total_ha_3y, 1),
+            "burned_ha_3y": total_ha_3y,
             "burned_pct_upper": burned_pct,
             "last_fire_date": latest_fire_date,
             "years": years_ha,
         }
 
-        if bbvv:
-            for cp in river.get("checkpoints") or []:
-                lat = cp.get("lat")
-                lon = cp.get("lon")
-                if lat is None or lon is None:
-                    continue
-                best_bbvv = min(
-                    bbvv,
-                    key=lambda st: haversine_km(float(lat), float(lon), float(st["lat"]), float(st["lon"])),
-                )
-                dist_km = haversine_km(float(lat), float(lon), float(best_bbvv["lat"]), float(best_bbvv["lon"]))
-                cp["nearest_bomberos"] = {
-                    "name": f"Bomberos Voluntarios {best_bbvv['name']}",
-                    "phone": best_bbvv.get("phone"),
-                    "distance_km": round(dist_km, 1),
-                }
+        assign_nearest_bomberos(river, bbvv)
 
     geo_path.write_text(json.dumps(geo, ensure_ascii=False, indent=2), encoding="utf-8")
     return geo

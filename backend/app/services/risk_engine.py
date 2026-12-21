@@ -382,6 +382,7 @@ def compute_risk(
 
     # 4. Multi-gauge river levels (APRHI 10-min, INA-CIRSA 5-min, and legacy INA Alerta5)
     any_usable_gauge = False
+    any_expired_gauge = False
     any_live_level = False
     any_gauge_rise = False
     alerted_gauges_count = 0
@@ -389,7 +390,11 @@ def compute_risk(
     for g in gauges or []:
         g_status = str(g.get("status") or "unavailable")
         g_age = _age_hours(g.get("updated_at"), now)
-        if g_status == "unavailable" or g_age is None or g_age > INA_MAX_AGE_H:
+        if g_status == "unavailable":
+            continue
+        if g_age is None or g_age > INA_MAX_AGE_H:
+            if g_age is not None and g_age > INA_MAX_AGE_H:
+                any_expired_gauge = True
             continue
         any_usable_gauge = True
         if g_status == "live":
@@ -604,8 +609,11 @@ def compute_risk(
     bullets = [detail for _, _, detail, _ in triggers] + extra_notes
     if not has_live_rain:
         bullets.append("Lluvia en cuenca alta sin dato en vivo: no se usa para declarar calma.")
-    if not any_usable_gauge and ina_status != "unavailable" and not ina_usable:
-        bullets.append("Último dato del sensor INA tiene más de 24 h: no se usa.")
+    if not any_usable_gauge and not ina_usable:
+        if any_expired_gauge:
+            bullets.append("Último dato de los sensores de nivel tiene más de 24 h: no se usa.")
+        elif ina_status != "unavailable":
+            bullets.append("Último dato del sensor INA tiene más de 24 h: no se usa.")
     if smn_alerts is None:
         bullets.append("No pudimos consultar las alertas oficiales del SMN.")
     if risk_level in ("bajo", "sin_datos"):

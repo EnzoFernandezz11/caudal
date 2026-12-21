@@ -12,7 +12,7 @@ Referencia aprobada: `propuesta_d` — estética editorial de guía de sierra co
 - **Tinta secundaria (`--ink-muted`):** `#5C554E` (piedra, contraste >= 4.5:1 sobre `#F6F2EA` y `#FAF7F1`)
 
 ## Tokens semánticos de estado del río
-- **Tranquilo (`bajo`):** `#255C42` (fondo suave `#E6F0EA`)
+- **Sin alertas (`bajo`):** `#255C42` (fondo suave `#E6F0EA`)
 - **Precaución (`precaucion`):** `#9A5B0A` (fondo suave `#FBF2E1`, texto blanco o `#1F1C1A` garantizando >= 4.5:1)
 - **Alerta crecida (`peligro`):** `#B33A22` (fondo suave `#FCECE8`)
 - **Sin datos (`sin_datos`):** `#52504D` (fondo suave `#EAE7E1`)

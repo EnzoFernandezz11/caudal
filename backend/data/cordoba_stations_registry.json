@@ -9,7 +9,7 @@
     "active_basins": 6,
     "future_candidate_rivers": 15,
     "reservoirs": 25,
-    "sierra_stations_aprhi_rest": 292,
+    "sierra_stations_aprhi_rest": 293,
     "sierra_stations_ina_cirsa": 73,
     "ina_cirsa_cuencas": 24,
     "fire_stations_bbvv": 186
@@ -176,8 +176,7 @@
         18
       ],
       "ina_cirsa_level_codes": [
-        1563,
-        1503
+        1563
       ],
       "downstream_reservoir": {
         "code": "30335",
@@ -3353,6 +3352,20 @@
       "subbasin_embalse": "Emb San Roque"
     },
     {
+      "code": "1013",
+      "name": "Confluencia Malambo",
+      "owner": "INA-CIRSA",
+      "source": "INA_CIRSA_WFS",
+      "type": "LIMNIMÉTRICA",
+      "estacion_nivel": "NivelRio",
+      "lat": -31.495228,
+      "lon": -64.679261,
+      "department": "PUNILLA",
+      "basin": "Laguna Mar Chiquita (Mar de Ansenuza)",
+      "subbasin": "Río Primero (Suquía)",
+      "subbasin_embalse": "Emb San Roque"
+    },
+    {
       "code": "1400",
       "name": "La Hoyada",
       "owner": "INA-CIRSA",
@@ -5854,7 +5867,7 @@
     },
     {
       "code": "096 FB",
-      "name": "Bialet Masse",
+      "name": "Bialet Massé",
       "department": "Punilla",
       "phone": "03541-440124",
       "lat": -31.312485,
@@ -5990,7 +6003,7 @@
     },
     {
       "code": "044 AS",
-      "name": "Cosquin",
+      "name": "Cosquín",
       "department": "Punilla",
       "phone": "03541-453030",
       "lat": -31.243032,
@@ -6894,7 +6907,7 @@
     },
     {
       "code": "064 FB",
-      "name": "Santa Rosa De Calamuchita",
+      "name": "Santa Rosa de Calamuchita",
       "department": "Calamuchita",
       "phone": "03546-421750",
       "lat": -32.07828,
@@ -7032,7 +7045,7 @@
       "code": "168 FB",
       "name": "Villa Berna",
       "department": "Calamuchita",
-      "phone": "3546431913",
+      "phone": "0351-153033966",
       "lat": -31.911374,
       "lon": -64.724839
     },
@@ -7043,14 +7056,6 @@
       "phone": "03541-422222",
       "lat": -31.411302,
       "lon": -64.48158
-    },
-    {
-      "code": "102 AS",
-      "name": "Villa Ciudad De America",
-      "department": "Santa Maria",
-      "phone": "3547458628",
-      "lat": -31.794125,
-      "lon": -64.50828
     },
     {
       "code": "108 AS",
@@ -7179,6 +7184,14 @@
       "phone": "03546-485025 0356-485050",
       "lat": -32.101543,
       "lon": -64.751128
+    },
+    {
+      "code": "102 AS",
+      "name": "Villas Ciudad de América",
+      "department": "Santa Maria",
+      "phone": "03547-494340",
+      "lat": -31.794125,
+      "lon": -64.50828
     }
   ]
 }

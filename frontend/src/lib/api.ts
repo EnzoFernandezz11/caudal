@@ -112,12 +112,14 @@ export interface RouteAlert {
   notes?: string | null;
   updated_at?: string | null;
   source: string;
+  coverage?: string | null;
+  coverage_note?: string | null;
 }
 
 export interface RiverSummary {
   slug: string;
   name: string;
-  valley: string;
+  valley: string | null;
   risk_level: RiskLevel;
   headline: string;
   headline_detail?: string | null;
@@ -138,6 +140,7 @@ export interface RiverSummary {
   geometry: RiverGeometry;
   length_km: number | null;
   elevation_drop_m: number | null;
+  avg_slope_m_per_km?: number | null;
   checkpoints_count: number;
   checkpoint_names: string[];
   sources_status?: SourceStatus[];
@@ -176,10 +179,10 @@ export interface SourceStatus {
 }
 
 export interface BasinEndpoint {
-  name: string;
+  name: string | null;
   lat: number;
   lon: number;
-  elevation_m: number;
+  elevation_m: number | null;
 }
 
 export interface ElevationPoint {
@@ -200,7 +203,7 @@ export interface Checkpoint {
   temp_c?: number | null;
   weather_code?: number | null;
   alert_level?: SpotAlertLevel;
-  has_lifeguard: boolean;
+  has_lifeguard: boolean | null;
   cell_signal: boolean | string | null;
   permanent_hazards: string[];
   safety_note: string | null;
@@ -209,13 +212,13 @@ export interface Checkpoint {
 }
 
 export interface Hazard {
-  id: string;
+  id: string | null;
   type: HazardType;
   label: string;
   lat: number;
   lon: number;
   km_downstream: number | null;
-  source: string;
+  source: string | null;
   severity: string | null;
   description: string | null;
 }
@@ -228,8 +231,8 @@ export interface HourlyRain {
 export interface RiverDetail extends RiverSummary {
   breakdown: RiverBreakdown;
   sources_status: SourceStatus[];
-  headwater: BasinEndpoint;
-  balneario_ref: BasinEndpoint;
+  headwater: BasinEndpoint | null;
+  balneario_ref: BasinEndpoint | null;
   elevation_profile: ElevationPoint[];
   checkpoints: Checkpoint[];
   hazards: Hazard[];
@@ -237,6 +240,8 @@ export interface RiverDetail extends RiverSummary {
   rain_gauges?: RainGauge[];
   matteo_community?: MatteoSummary | null;
   route_alerts?: RouteAlert[];
+  rain_prev_72h_mm?: number | null;
+  soil_moisture?: number | null;
   active_reports: Report[];
   hourly_rain_upper: HourlyRain[];
 }
@@ -356,6 +361,13 @@ export function normalizeText(value: string): string {
 
 export function fmtNum(v: number | null | undefined, digits = 1): string {
   return v == null || !Number.isFinite(v) ? "—" : v.toFixed(digits);
+}
+
+export function formatDischargeM3s(dischargeLs: number): string {
+  if (!Number.isFinite(dischargeLs)) return "—";
+  const m3s = dischargeLs / 1000;
+  const digits = Math.abs(m3s) < 10 ? 2 : 1;
+  return `${fmtNum(m3s, digits)} m³/s`;
 }
 
 export const WAZE_RISK_HEX: Record<RiskLevel, string> = {

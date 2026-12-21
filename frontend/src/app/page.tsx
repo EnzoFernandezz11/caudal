@@ -8,6 +8,7 @@ import DisclaimerNotice from "@/components/DisclaimerNotice";
 import {
   buildHumanSummary,
   fmtNum,
+  formatDischargeM3s,
   formatRelativeTime,
   getRivers,
   normalizeText,
@@ -260,12 +261,12 @@ function ElegirRioContent() {
       const riskLabel = (RISK_META[r.risk_level] ?? RISK_META.sin_datos).label;
       if (
         normalizeText(r.name).includes(q) ||
-        normalizeText(r.valley).includes(q)
+        (r.valley ? normalizeText(r.valley).includes(q) : false)
       ) {
         hits.push({
           key: `river-${r.slug}`,
           label: r.name,
-          sublabel: `${r.valley} · ${riskLabel}`,
+          sublabel: r.valley ? `${r.valley} · ${riskLabel}` : riskLabel,
           href: `/rio/${r.slug}`,
           riverSlug: r.slug,
           isSpot: false,
@@ -303,7 +304,7 @@ function ElegirRioContent() {
     if (pg && pg.status === "live" && pg.value_m !== null) {
       const qTxt =
         pg.discharge_ls != null && pg.discharge_ls > 0
-          ? ` (${(pg.discharge_ls / 1000).toFixed(1)} m³/s)`
+          ? ` (${formatDischargeM3s(pg.discharge_ls)})`
           : "";
       parts.push(`Nivel en ${pg.name}: ${fmtNum(pg.value_m, 2)} m${qTxt}`);
     } else if (!activeRiver.has_level_sensor) {
@@ -615,11 +616,15 @@ function ElegirRioContent() {
                   </span>
                   <span className="text-sm text-[#5C554E]">
                     {distanceToActiveKm !== null
-                      ? `${activeRiver.valley} · a ${Math.max(
-                          1,
-                          Math.round(distanceToActiveKm)
-                        )} km`
-                      : `Valle de ${activeRiver.valley}`}
+                      ? [
+                          activeRiver.valley,
+                          `a ${Math.max(1, Math.round(distanceToActiveKm))} km`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : activeRiver.valley
+                      ? `Valle de ${activeRiver.valley}`
+                      : "Sierras de Córdoba"}
                     {activeRiver.fetched_at &&
                       ` · Actualizado ${formatRelativeTime(activeRiver.fetched_at)}`}
                   </span>

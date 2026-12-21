@@ -78,7 +78,7 @@ function ReportModalDialog({
       if (!dialogEl) return [];
       return Array.from(
         dialogEl.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )
       );
     };
@@ -306,13 +306,26 @@ function ReportModalDialog({
 
           <p className="border-t border-[#DED7C9] pt-3 text-xs leading-relaxed text-[#5C554E]">
             Ante una emergencia en curso llamá al{" "}
-            <strong className="font-mono font-semibold text-[#1F1C1A]">
+            <a
+              href="tel:911"
+              className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+            >
               911
-            </strong>{" "}
-            o Defensa Civil{" "}
-            <strong className="font-mono font-semibold text-[#1F1C1A]">
+            </a>
+            , Defensa Civil{" "}
+            <a
+              href="tel:103"
+              className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+            >
               103
-            </strong>
+            </a>{" "}
+            o Bomberos{" "}
+            <a
+              href="tel:100"
+              className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+            >
+              100
+            </a>
             . Los avisos son comunitarios, no verificados y no reemplazan dar
             aviso a emergencias.{" · "}
             <Link

@@ -563,25 +563,91 @@ def test_sqlite_snapshot_fallback_is_fail_closed_sin_datos(
 
 
 def test_rivers_geo_integrity() -> None:
-    from shapely.geometry import shape
+    import math
+    from shapely.geometry import Point, shape
+
+    def _hav_km(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
+        r = 6371.0
+        p1, p2 = math.radians(lat1), math.radians(lat2)
+        dp = math.radians(lat2 - lat1)
+        dl = math.radians(lon2 - lon1)
+        a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+        return 2.0 * r * math.asin(min(1.0, math.sqrt(a)))
 
     geo_path = BACKEND_DIR / "data" / "rivers_geo.json"
     if not geo_path.exists():
         pytest.skip("data/rivers_geo.json not present")
 
     geo = json.loads(geo_path.read_text(encoding="utf-8"))
+    catalog_path = BACKEND_DIR / "data" / "rivers_catalog.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8")) if catalog_path.exists() else {}
+    registry_path = BACKEND_DIR / "data" / "cordoba_stations_registry.json"
+    registry = json.loads(registry_path.read_text(encoding="utf-8")) if registry_path.exists() else {}
+
     assert len(geo) == 6
+    forbidden_phones = {"3547458628", "3546431913"}
+
     for slug, river in geo.items():
         geom = shape(river["geometry"])
         assert geom.is_valid, f"{slug} invalid geometry"
-        assert len(river["geometry"]["coordinates"]) >= 2
+        coords = river["geometry"]["coordinates"]
+        assert len(coords) >= 2
+
+        # No vertex-to-vertex jump > 1.0 km
+        for i in range(1, len(coords)):
+            seg_km = _hav_km(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1])
+            assert seg_km <= 1.0, f"{slug} segment {i - 1}->{i} jump {seg_km:.3f} km > 1.0 km"
+
         assert river["headwater"]["elevation_m"] >= river["balneario_ref"]["elevation_m"]
         profile = river["elevation_profile"]
         assert profile[0]["elevation_m"] >= profile[-1]["elevation_m"]
+
+        # Basin polygon must contain both headwater and geometry[0]
+        basin_poly = river.get("basin_polygon")
+        assert basin_poly is not None, f"{slug} missing basin_polygon"
+        basin = shape(basin_poly)
+        assert basin.is_valid, f"{slug} invalid basin_polygon"
+        hw_pt = Point(river["headwater"]["lon"], river["headwater"]["lat"])
+        g0_pt = Point(coords[0][0], coords[0][1])
+        assert basin.contains(hw_pt), f"{slug} basin_polygon does not contain headwater"
+        assert basin.contains(g0_pt), f"{slug} basin_polygon does not contain geometry[0]"
+
+        # Burned area 3-year sum must match rounded sum of annual figures
+        burned = river.get("burned_area_stats") or {}
+        years = burned.get("years") or {}
+        assert burned.get("burned_ha_3y") == round(sum(float(v) for v in years.values()), 1), (
+            f"{slug} burned_ha_3y mismatch: {burned}"
+        )
+
+        # Checkpoints sorted ascending by km_downstream, no RN5 typo, valid BBVV phone
+        kms: list[float] = []
         for cp in river["checkpoints"]:
             assert cp["lat"] is not None and cp["lon"] is not None and cp["km_downstream"] is not None
+            kms.append(cp["km_downstream"])
+            assert "rn5" not in cp["id"].lower() and "rn5" not in cp["name"].lower(), (
+                f"{slug} checkpoint has RN5 typo: {cp['id']} / {cp['name']}"
+            )
+            nb = cp.get("nearest_bomberos") or {}
+            phone = str(nb.get("phone") or "")
+            for bad_phone in forbidden_phones:
+                assert bad_phone not in phone, f"{slug}/{cp['id']} has forbidden BBVV phone {bad_phone}"
+        assert kms == sorted(kms), f"{slug} checkpoints not sorted ascending by km_downstream: {kms}"
+        assert all(kms[i] < kms[i + 1] for i in range(len(kms) - 1)), (
+            f"{slug} checkpoints not strictly increasing: {kms}"
+        )
+
+        if slug in catalog:
+            cat_cp_ids = [c["id"] for c in catalog[slug]["checkpoints"]]
+            geo_cp_ids = [c["id"] for c in river["checkpoints"]]
+            assert cat_cp_ids == geo_cp_ids, f"{slug} catalog checkpoint order {cat_cp_ids} != geo {geo_cp_ids}"
+
         for hz in river["hazards"]:
             assert hz["lat"] is not None and hz["lon"] is not None and hz["km_downstream"] is not None
+
+    for st in registry.get("fire_stations_bbvv") or []:
+        phone = str(st.get("phone") or "")
+        for bad_phone in forbidden_phones:
+            assert bad_phone not in phone, f"Registry BBVV {st.get('code')} has forbidden phone {bad_phone}"
 
 
 def test_weighted_hazard_scoring_decay_ip_cap_and_physical_corroboration() -> None:

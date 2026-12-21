@@ -320,7 +320,7 @@ async def _fetch_smn_feed(
 async def _fetch_active_reports_by_river(
     db_path: Path | str | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
-    now_iso = datetime.now(timezone.utc).isoformat()
+    now_iso = _now_utc().isoformat()
     grouped: dict[str, list[dict[str, Any]]] = {}
     async with connect_db(db_path) as conn:
         cursor = await conn.execute(

@@ -63,7 +63,8 @@ def extract_wrf_pp_by_river(nc_bytes: bytes, rivers: list[dict[str, Any]]) -> di
                 & (pp >= 0.0)
             )
             vals = pp[mask]
-            out[river["slug"]] = round(float(vals.max()), 2) if vals.size else 0.0
+            if vals.size:
+                out[river["slug"]] = round(float(vals.max()), 2)
     return out
 
 
@@ -140,12 +141,12 @@ async def fetch_wrf_smn(
     by_river: dict[str, dict[str, Any]] = {}
     for river in rivers:
         slug = river["slug"]
-        pp0 = pp_by_fhr.get(f_start, {}).get(slug, 0.0)
+        pp0 = pp_by_fhr.get(0, {}).get(slug, 0.0) if f_start == 0 else pp_by_fhr.get(f_start, {}).get(slug)
         pp3 = pp_by_fhr.get(f_3h, {}).get(slug)
         pp12 = pp_by_fhr.get(f_12h, {}).get(slug)
         by_river[slug] = {
-            "wrf_next_3h_mm": round(max(0.0, pp3 - pp0), 2) if pp3 is not None else None,
-            "wrf_next_12h_mm": round(max(0.0, pp12 - pp0), 2) if pp12 is not None else None,
+            "wrf_next_3h_mm": round(max(0.0, pp3 - pp0), 2) if (pp0 is not None and pp3 is not None) else None,
+            "wrf_next_12h_mm": round(max(0.0, pp12 - pp0), 2) if (pp0 is not None and pp12 is not None) else None,
             "cycle": f"{latest_ymd}_{latest_cyc}Z",
         }
 

@@ -4,7 +4,7 @@ import asyncio
 import os
 import re
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -83,9 +83,19 @@ def parse_cap(xml_bytes: bytes, source_url: str | None = None) -> list[dict[str,
     return alerts
 
 
+_ART_TZ = timezone(timedelta(hours=-3))
+
+
 def _not_expired(alert: dict[str, Any], now: datetime) -> bool:
     try:
-        return datetime.fromisoformat(alert["expires"]) > now
+        raw = alert["expires"]
+        if not isinstance(raw, str):
+            return True
+        exp = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=_ART_TZ)
+        ref = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
+        return exp > ref
     except (TypeError, ValueError, KeyError):
         return True  # unknown expiry: keep it (fail-safe)
 
@@ -129,12 +139,33 @@ async def fetch_smn_alerts(client: httpx.AsyncClient, now: datetime | None = Non
     return {"status": "live", "updated_at": now.isoformat(), "alerts": alerts}
 
 
+def _valid_polygons(alert: dict[str, Any]) -> list[Polygon]:
+    """Build valid non-empty Shapely polygons for an alert, repairing self-intersections."""
+    polys: list[Polygon] = []
+    for ring in alert.get("polygons") or []:
+        try:
+            geom = Polygon(ring)
+            if not geom.is_valid:
+                geom = geom.buffer(0)
+        except Exception:
+            continue
+        if geom.is_empty or not geom.is_valid:
+            continue
+        if isinstance(geom, Polygon):
+            polys.append(geom)
+        elif hasattr(geom, "geoms"):
+            for part in geom.geoms:
+                if isinstance(part, Polygon) and not part.is_empty and part.is_valid:
+                    polys.append(part)
+    return polys
+
+
 def alerts_for_points(alerts: list[dict[str, Any]], points: list[tuple[float, float]]) -> list[dict[str, Any]]:
     """Alerts whose polygon covers any (lon, lat) point of the basin."""
     shapely_points = [Point(lon, lat) for lon, lat in points]
     matched = []
     for alert in alerts:
-        polys = [Polygon(p) for p in alert["polygons"]]
+        polys = _valid_polygons(alert)
         if any(poly.covers(pt) for poly in polys for pt in shapely_points):
             matched.append(alert)
     return matched
@@ -152,13 +183,15 @@ def alerts_for_basin(
         basin_geom = shape(basin_polygon)
         if not basin_geom.is_valid:
             basin_geom = basin_geom.buffer(0)
+        if basin_geom.is_empty or not basin_geom.is_valid:
+            return alerts_for_points(alerts, points)
     except Exception:
         return alerts_for_points(alerts, points)
 
     shapely_points = [Point(lon, lat) for lon, lat in points]
     matched = []
     for alert in alerts:
-        polys = [Polygon(p) for p in alert["polygons"]]
+        polys = _valid_polygons(alert)
         if any(poly.intersects(basin_geom) or any(poly.covers(pt) for pt in shapely_points) for poly in polys):
             matched.append(alert)
     return matched

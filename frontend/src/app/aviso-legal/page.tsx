@@ -133,17 +133,26 @@ export default function AvisoLegalPage() {
             </p>
             <p className="mt-2 text-sm leading-relaxed text-[#5C554E]">
               Teléfonos de emergencia:{" "}
-              <strong className="font-mono font-semibold text-[#1F1C1A]">
+              <a
+                href="tel:911"
+                className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+              >
                 911
-              </strong>{" "}
+              </a>{" "}
               (Emergencias) ·{" "}
-              <strong className="font-mono font-semibold text-[#1F1C1A]">
+              <a
+                href="tel:103"
+                className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+              >
                 103
-              </strong>{" "}
+              </a>{" "}
               (Defensa Civil) ·{" "}
-              <strong className="font-mono font-semibold text-[#1F1C1A]">
+              <a
+                href="tel:100"
+                className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+              >
                 100
-              </strong>{" "}
+              </a>{" "}
               (Bomberos).
             </p>
           </section>

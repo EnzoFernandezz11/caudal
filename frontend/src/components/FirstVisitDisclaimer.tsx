@@ -146,8 +146,27 @@ export default function FirstVisitDisclaimer() {
           <li>
             <strong>No es fuente oficial:</strong> proyecto abierto e
             independiente; no reemplaza al SMN, INA, Defensa Civil (
-            <span className="font-mono font-semibold">103</span>), DUAR,
-            Bomberos ni guardavidas.
+            <a
+              href="tel:103"
+              className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+            >
+              103
+            </a>
+            ), Bomberos (
+            <a
+              href="tel:100"
+              className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+            >
+              100
+            </a>
+            ), Emergencias (
+            <a
+              href="tel:911"
+              className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+            >
+              911
+            </a>
+            ), DUAR ni guardavidas.
           </li>
           <li>
             <strong>No garantiza seguridad:</strong> que figure{" "}

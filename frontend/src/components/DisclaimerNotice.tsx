@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LEGAL_NOTICE_PATH, SAFETY_NOTICE } from "@/lib/api";
+import { LEGAL_NOTICE_PATH } from "@/lib/api";
 
 interface DisclaimerNoticeProps {
   compact?: boolean;
@@ -24,7 +24,16 @@ export default function DisclaimerNotice({
         </>
       ) : (
         <>
-          {SAFETY_NOTICE}
+          Herramienta informativa, no oficial. Los datos y avisos son
+          orientativos y pueden tener demoras o errores; respetá siempre
+          guardavidas, Defensa Civil (
+          <a
+            href="tel:103"
+            className="font-medium text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+          >
+            103
+          </a>
+          ) y cartelería en el lugar.
           {" · "}
           <Link
             href={LEGAL_NOTICE_PATH}

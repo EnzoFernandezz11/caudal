@@ -29,6 +29,7 @@ import {
   confirmReport,
   fmtNum,
   formatCellSignal,
+  formatDischargeM3s,
   formatRelativeTime,
   getRiverDetail,
   isReportActive,
@@ -273,6 +274,7 @@ function RiverDetailContent() {
               headline:
                 "Sin señal: mostrando mapa y cuidados fijos guardados.",
               weather_alert: null,
+              route_alerts: [],
               active_reports: [],
               active_reports_count: 0,
               checkpoints: (cached.checkpoints ?? []).map((cp) => ({
@@ -795,9 +797,11 @@ function RiverDetailContent() {
   }
   if (selectedCheckpoint) {
     spotSubtitleParts.push(
-      selectedCheckpoint.has_lifeguard
+      selectedCheckpoint.has_lifeguard === true
         ? "Guardavidas en temporada (confirmar en playa)"
-        : "Sin servicio de guardavidas"
+        : selectedCheckpoint.has_lifeguard === false
+        ? "Sin servicio de guardavidas"
+        : "Sin dato de guardavidas"
     );
     spotSubtitleParts.push(
       formatCellSignal(selectedCheckpoint.cell_signal).label
@@ -1083,15 +1087,15 @@ function RiverDetailContent() {
 
           {nearbyHazards.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {nearbyHazards.map((hz) => (
+              {nearbyHazards.map((hz, idx) => (
                 <button
-                  key={hz.id}
+                  key={hz.id ?? `${hz.type}-${hz.lat}-${hz.lon}-${idx}`}
                   type="button"
                   onClick={() =>
                     handleFocusHazardPoint({
                       lat: hz.lat,
                       lon: hz.lon,
-                      hazardId: hz.id,
+                      hazardId: hz.id ?? undefined,
                     })
                   }
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#E6CE9E] bg-[#FBF2E1]/70 px-2.5 py-1 text-[11px] font-medium text-[#8A6220] hover:border-[#8A6220] cursor-pointer"
@@ -1104,26 +1108,42 @@ function RiverDetailContent() {
             </div>
           )}
 
-          {selectedCheckpoint?.nearest_bomberos && (
-            <p className="mt-2 text-[11px] text-[#5C554E]">
-              <span className="font-medium text-[#1F1C1A]">
-                {selectedCheckpoint.nearest_bomberos.name}
-              </span>
-              {selectedCheckpoint.nearest_bomberos.distance_km != null &&
-                ` (${fmtNum(selectedCheckpoint.nearest_bomberos.distance_km, 1)} km)`}
-              {selectedCheckpoint.nearest_bomberos.phone && (
-                <>
-                  {" · "}
-                  <a
-                    href={`tel:${selectedCheckpoint.nearest_bomberos.phone.split(/\s+/)[0]}`}
-                    className="font-mono font-semibold text-[#1F1C1A] underline hover:text-[#255C42]"
-                  >
-                    {selectedCheckpoint.nearest_bomberos.phone}
-                  </a>
-                </>
-              )}
-            </p>
-          )}
+          {selectedCheckpoint?.nearest_bomberos &&
+            (() => {
+              const bomberos = selectedCheckpoint.nearest_bomberos;
+              const phones = (bomberos.phone ?? "")
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean);
+              return (
+                <p className="mt-2 text-[11px] text-[#5C554E]">
+                  <span className="font-medium text-[#1F1C1A]">
+                    {bomberos.name}
+                  </span>
+                  {bomberos.distance_km != null &&
+                    ` (${fmtNum(bomberos.distance_km, 1)} km)`}
+                  {phones.length > 0 && (
+                    <>
+                      {" · "}
+                      {phones.map((num, idx) => {
+                        const cleanTel = num.replace(/[^\d+]/g, "");
+                        return (
+                          <span key={`${num}-${idx}`}>
+                            {idx > 0 && " / "}
+                            <a
+                              href={`tel:${cleanTel || num}`}
+                              className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+                            >
+                              {num}
+                            </a>
+                          </span>
+                        );
+                      })}
+                    </>
+                  )}
+                </p>
+              );
+            })()}
 
           {spotReportsInfo.reports.length > 0 && (
             <div className="mt-3 space-y-2.5 border-t border-[#DED7C9] pt-3">
@@ -1226,9 +1246,11 @@ function RiverDetailContent() {
                 >
                   {river.name}
                 </h2>
-                <p className="mt-0.5 text-xs text-[#5C554E]">
-                  Valle de {river.valley}
-                </p>
+                {river.valley && (
+                  <p className="mt-0.5 text-xs text-[#5C554E]">
+                    Valle de {river.valley}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -1648,22 +1670,52 @@ function RiverDetailContent() {
                     </div>
                   )}
 
-                {(river.route_alerts?.length ?? 0) > 0 && (
-                  <div className="rounded-xl border border-[#E9C0B7] bg-[#FCECE8]/80 px-3.5 py-2.5 text-xs leading-snug text-[#1F1C1A]">
-                    <p className="font-semibold text-[#B33A22]">
-                      Aviso en rutas de acceso (Vialidad Nacional)
-                    </p>
-                    <ul className="mt-1 space-y-1">
-                      {river.route_alerts!.slice(0, 3).map((ra, idx) => (
-                        <li key={idx} className="text-[#1F1C1A]">
-                          <span className="font-semibold">{ra.route}</span>
-                          {ra.stretch ? ` (${ra.stretch})` : ""}: {ra.status}
-                          {ra.notes ? ` — ${ra.notes}` : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                {(() => {
+                  const routeAlerts = river.route_alerts ?? [];
+                  const vialidadSource = (river.sources_status ?? []).find(
+                    (s) => /vialidad/i.test(s.name)
+                  );
+                  const vialidadUnavailable =
+                    river.risk_level === "sin_datos" ||
+                    vialidadSource?.status === "unavailable";
+                  const coverageNote =
+                    routeAlerts.find((ra) => ra.coverage_note)?.coverage_note ||
+                    "Vialidad Nacional cubre únicamente rutas nacionales (RN); no incluye rutas provinciales (RP).";
+
+                  if (routeAlerts.length > 0) {
+                    return (
+                      <div className="rounded-xl border border-[#E9C0B7] bg-[#FCECE8]/80 px-3.5 py-2.5 text-xs leading-snug text-[#1F1C1A]">
+                        <p className="font-semibold text-[#B33A22]">
+                          Aviso en rutas de acceso (Vialidad Nacional)
+                        </p>
+                        <ul className="mt-1 space-y-1">
+                          {routeAlerts.slice(0, 3).map((ra, idx) => (
+                            <li key={idx} className="text-[#1F1C1A]">
+                              <span className="font-semibold">{ra.route}</span>
+                              {ra.stretch ? ` (${ra.stretch})` : ""}: {ra.status}
+                              {ra.notes ? ` — ${ra.notes}` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="mt-1.5 text-[11px] text-[#5C554E]">
+                          {coverageNote}
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="rounded-xl border border-[#DED7C9] bg-[#F6F2EA] px-3.5 py-2 text-[11px] leading-snug text-[#5C554E]">
+                      <span className="font-semibold text-[#1F1C1A]">
+                        Rutas de acceso (Vialidad Nacional):
+                      </span>{" "}
+                      {vialidadUnavailable
+                        ? "estado en vivo no disponible. "
+                        : "sin cortes reportados en rutas nacionales (RN). "}
+                      {coverageNote}
+                    </div>
+                  );
+                })()}
 
                 {/* 5. Honest sensor availability & freshness */}
                 <div className="space-y-2 border-t border-[#DED7C9] pt-4 text-xs text-[#1F1C1A]">
@@ -1720,7 +1772,7 @@ function RiverDetailContent() {
                                     : "sin dato"}
                                   {stQ != null &&
                                     stQ > 0 &&
-                                    ` · ${(stQ / 1000).toFixed(2)} m³/s`}
+                                    ` · ${formatDischargeM3s(stQ)}`}
                                   {stDelta !== null &&
                                     ` · ${sensorTrendText(stDelta)} (${
                                       stDelta >= 0 ? "+" : ""
@@ -1924,11 +1976,27 @@ function RiverDetailContent() {
                     </li>
                     <li>
                       Emergencias:{" "}
-                      <strong className="font-mono text-[#1F1C1A]">911</strong>{" "}
+                      <a
+                        href="tel:911"
+                        className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+                      >
+                        911
+                      </a>{" "}
                       · Defensa Civil{" "}
-                      <strong className="font-mono text-[#1F1C1A]">103</strong>{" "}
+                      <a
+                        href="tel:103"
+                        className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+                      >
+                        103
+                      </a>{" "}
                       · Bomberos{" "}
-                      <strong className="font-mono text-[#1F1C1A]">100</strong>.
+                      <a
+                        href="tel:100"
+                        className="font-mono font-semibold text-[#1F1C1A] underline underline-offset-2 hover:text-[#255C42]"
+                      >
+                        100
+                      </a>
+                      .
                     </li>
                   </ul>
                 </section>

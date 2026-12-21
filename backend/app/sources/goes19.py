@@ -28,6 +28,11 @@ def _is_enabled() -> bool:
     return (os.getenv("RIOS_ENABLE_SATELLITE") or "1").strip() != "0"
 
 
+def _parse_utc_ts(raw: str) -> datetime:
+    dt = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
 def _latlon_to_abi_xy(
     lat_deg: float,
     lon_deg: float,
@@ -143,11 +148,11 @@ def parse_rrqpe_nc(nc_bytes: bytes, rivers: list[dict[str, Any]]) -> dict[str, f
             patch = sub_raw[yi.min() : yi.max() + 1, xi.min() : xi.max() + 1]
             valid = patch[patch != fill_val]
             if valid.size == 0:
-                out[river["slug"]] = 0.0
-            else:
-                mm_h = valid * scale + offset
-                mm_h = mm_h[(mm_h >= 0.0) & (mm_h <= 250.0)]
-                out[river["slug"]] = round(float(mm_h.max()), 2) if mm_h.size else 0.0
+                continue
+            mm_h = valid * scale + offset
+            mm_h = mm_h[(mm_h >= 0.0) & (mm_h <= 250.0)]
+            if mm_h.size:
+                out[river["slug"]] = round(float(mm_h.max()), 2)
     return out
 
 
@@ -173,10 +178,11 @@ def aggregate_rrqpe_frames(
     now_utc: datetime,
 ) -> dict[str, dict[str, float | None]]:
     """Integrate 10-min RRQPE frames (mm/h * 1/6 h) into 1h and 3h satellite rain totals."""
-    cutoff_3h = now_utc - timedelta(hours=3)
-    cutoff_1h = now_utc - timedelta(hours=1)
+    now_ref = now_utc if now_utc.tzinfo is not None else now_utc.replace(tzinfo=timezone.utc)
+    cutoff_3h = now_ref - timedelta(hours=3)
+    cutoff_1h = now_ref - timedelta(hours=1)
     valid_frames = [
-        f for f in frames if cutoff_3h <= datetime.fromisoformat(f["ts"]) <= now_utc + timedelta(minutes=10)
+        f for f in frames if cutoff_3h <= _parse_utc_ts(f["ts"]) <= now_ref + timedelta(minutes=10)
     ]
     out: dict[str, dict[str, float | None]] = {}
     for river in rivers:
@@ -189,14 +195,14 @@ def aggregate_rrqpe_frames(
         rates_1h = [
             float(f["rates"][slug])
             for f in valid_frames
-            if datetime.fromisoformat(f["ts"]) >= cutoff_1h and slug in (f.get("rates") or {})
+            if _parse_utc_ts(f["ts"]) >= cutoff_1h and slug in (f.get("rates") or {})
         ]
         if not rates_3h:
             continue
         # Each 10-min scan represents ~1/6 hour
         out[slug] = {
             "sat_rate_mm_h": round(rates_3h[-1], 2),
-            "sat_rain_1h_mm": round(sum(r / 6.0 for r in rates_1h), 2) if rates_1h else 0.0,
+            "sat_rain_1h_mm": round(sum(r / 6.0 for r in rates_1h), 2) if rates_1h else None,
             "sat_rain_3h_mm": round(sum(r / 6.0 for r in rates_3h), 2),
         }
     return out
@@ -210,6 +216,8 @@ async def fetch_goes19_nowcast(
 ) -> dict[str, Any]:
     """Fetch GOES-19 RRQPE rainfall rate + GLM lightning flashes over headwaters."""
     now = now_utc or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
     mock_url = (os.getenv("RIOS_GOES19_MOCK_URL") or "").strip()
     if mock_url:
         try:
@@ -286,20 +294,22 @@ async def fetch_goes19_nowcast(
             continue
 
     cutoff = now - timedelta(hours=3, minutes=15)
-    frames = [f for f in frames if datetime.fromisoformat(f["ts"]) >= cutoff]
-    frames.sort(key=lambda f: f["ts"])
+    frames = [f for f in frames if _parse_utc_ts(f["ts"]) >= cutoff]
+    frames.sort(key=lambda f: _parse_utc_ts(f["ts"]))
     rain_by_river = aggregate_rrqpe_frames(frames, rivers, now)
 
     flash_pts: list[tuple[float, float]] = []
-    glm_ok = False
+    glm_slices_ok = 0
     for raw in glm_bytes_list:
         if not raw:
             continue
         try:
-            glm_ok = True
-            flash_pts.extend(parse_glm_nc(raw))
+            pts = parse_glm_nc(raw)
+            flash_pts.extend(pts)
+            glm_slices_ok += 1
         except Exception:
             continue
+    glm_ok = glm_slices_ok > 0
 
     by_river: dict[str, dict[str, Any]] = {}
     for river in rivers:
@@ -318,15 +328,15 @@ async def fetch_goes19_nowcast(
                     flashes += 1
             elif min_lon <= lo <= max_lon and min_lat <= la <= max_lat:
                 flashes += 1
-        # Scale ~2-min sampled flashes to ~15m activity indicator
-        est_15m = flashes * 7 if glm_recent_keys else 0
+        # Each GLM slice covers 20 s; 15 min = 900 s = 45 slices
+        est_15m = round(flashes * (45.0 / glm_slices_ok)) if glm_slices_ok > 0 else None
         r_info = rain_by_river.get(slug) or {}
         by_river[slug] = {
             "sat_rate_mm_h": r_info.get("sat_rate_mm_h"),
             "sat_rain_1h_mm": r_info.get("sat_rain_1h_mm"),
             "sat_rain_3h_mm": r_info.get("sat_rain_3h_mm"),
-            "glm_flashes_15m": est_15m if glm_ok else None,
-            "lightning_jump": bool(glm_ok and est_15m >= 15),
+            "glm_flashes_15m": est_15m,
+            "lightning_jump": bool(est_15m is not None and est_15m >= 15),
         }
 
     status = "live" if (rain_by_river or glm_ok) else "unavailable"

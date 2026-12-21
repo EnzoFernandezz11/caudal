@@ -71,6 +71,11 @@ interface CheckpointMarkerEntry {
   el: HTMLButtonElement;
 }
 
+interface HazardMarkerEntry {
+  id: string | null;
+  el: HTMLButtonElement;
+}
+
 const FRIENDLY_HAZARD_LABELS: Record<HazardType, string> = {
   weir: "Azud o salto de agua",
   ford: "Vado que se corta al crecer",
@@ -282,7 +287,7 @@ export default function RiverMap({
   const checkpointMarkersRef = useRef<Marker[]>([]);
   const checkpointEntriesRef = useRef<CheckpointMarkerEntry[]>([]);
   const hazardMarkersRef = useRef<Marker[]>([]);
-  const hazardEntriesRef = useRef<CheckpointMarkerEntry[]>([]);
+  const hazardEntriesRef = useRef<HazardMarkerEntry[]>([]);
   const gpsMarkerRef = useRef<Marker | null>(null);
   const popupRef = useRef<Popup | null>(null);
   const popupKindRef = useRef<"hazard" | "report" | null>(null);
@@ -329,7 +334,10 @@ export default function RiverMap({
 
   const setActiveHazardId = useCallback((activeId: string | null) => {
     for (const entry of hazardEntriesRef.current) {
-      entry.el.setAttribute("data-active", String(entry.id === activeId));
+      entry.el.setAttribute(
+        "data-active",
+        String(Boolean(activeId) && entry.id === activeId)
+      );
     }
   }, []);
 
@@ -846,8 +854,13 @@ export default function RiverMap({
       const typeLabel = FRIENDLY_HAZARD_LABELS[hz.type] ?? "Punto de cuidado";
       const wrapper = document.createElement("button");
       wrapper.type = "button";
-      wrapper.setAttribute("data-hazard-id", hz.id);
-      wrapper.setAttribute("data-active", String(focusedHazardId === hz.id));
+      if (hz.id) {
+        wrapper.setAttribute("data-hazard-id", hz.id);
+      }
+      wrapper.setAttribute(
+        "data-active",
+        String(Boolean(hz.id) && focusedHazardId === hz.id)
+      );
       wrapper.setAttribute(
         "aria-label",
         `Cuidado fijo en el río: ${hz.label} (${typeLabel})`

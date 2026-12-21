@@ -11,7 +11,7 @@ Caudal no usa APIs privadas ni inventa lecturas: consulta exclusivamente servici
 | Qué necesitamos | Fuente | Cómo se usa |
 |---|---|---|
 | **Sensores de altura, caudal y lluvia (10 min)** | **APRHI Córdoba — SIHM (`Estaciones_ultimamedicion_Publico` + `nivel10min_ultimas24hs_tab`)** | Endpoint ArcGIS REST público sin autenticación. Agrega estaciones de **APRHI**, **INA-CIRSA**, **Bioagroindustria**, **EPEC** (diques), **DPV** (Altas Cumbres) y **SNIH**, dando cobertura de nivel real (`m`), caudal (`Caudal_ls`) y lluvia en **los 6 ríos** cada 10 min. |
-| **Alertas telemétricas por estación y cuenca (5 min)** | **INA-CIRSA SGA (`sgainacirsa.ddns.net/geoserver/wspCirsa/ows`)** | GeoServer WFS público sin autenticación (`sgaViewEstaciones`, `sgaViewDWData24h`, `sgaViewAlertasCuencas`). Aporta 74 estaciones VHF/ALERT y el nivel oficial de amenaza por cuenca (`NORMAL` a `PELIGRO`). |
+| **Alertas telemétricas por estación y cuenca (5 min)** | **INA-CIRSA SGA (`sgainacirsa.ddns.net/geoserver/wspCirsa/ows`)** | GeoServer WFS público sin autenticación (`sgaViewEstaciones`, `sgaViewDWData24h`, `sgaViewAlertasCuencas`). Aporta 73 estaciones VHF/ALERT y el nivel oficial de amenaza por cuenca (`NORMAL` a `PELIGRO`). |
 | **Respaldo nacional hidrométrico** | **INA Alerta5 (`alerta.ina.gob.ar/a5`)** | Mantiene respaldo histórico/4-horario en estaciones `RHN - SAT` (ej. `Anisacate - Santa Ana`, `PN Quebrada del Condorito`, `Bosque Alegre`, `El Durazno`). |
 | **Lluvia modelada, inestabilidad convectiva y ensambles** | **Open-Meteo Forecast & Ensemble API** | Consulta cada 5 min 4 puntos de la mitad superior de cada cuenca (regla del peor punto) incluyendo `precipitation`, `showers`, `cape`, `convective_inhibition`, `lifted_index`, `wind_gusts_10m` y `soil_moisture` (`0–81 cm`), más clima local por balneario. Suma **Open-Meteo Ensemble** (`icon_global` 40 m. + `ecmwf_ifs025` 51 m., P90 cada 30 min). |
 | **Alertas oficiales y ACP** | **Servicio Meteorológico Nacional (`ssl.smn.gob.ar/CAP/AR.php`)** | Descarga los documentos CAP 1.2 oficiales (alertas meteorológicas y **Avisos a Muy Corto Plazo / ACP**) y verifica intersección geométrica contra el polígono real de la cuenca. |
@@ -19,9 +19,9 @@ Caudal no usa APIs privadas ni inventa lecturas: consulta exclusivamente servici
 | **Pronóstico orográfico 4 km** | **WRF-SMN (`s3://smn-ar-wrf`)** | Worker en segundo plano (caché 6 h en SQLite) sobre corridas `WRFDETAR_01H` para resolver precipitación en Altas Cumbres, Achala, Los Gigantes y Champaquí. |
 | **Áreas quemadas, subcuencas y Bomberos** | **IDECOR Mapas Córdoba WFS + APRHI `SubcuencasEmablsesPUBLICA`** | Precalcula en `rivers_geo.json` polígonos reales de subcuenca, hectáreas quemadas en los últimos 3 años (`area_quemada_2024..2026`) para ajustar sensibilidad de escorrentía, y el cuartel de **Bomberos Voluntarios (`idecor:cuarteles_bbvv`)** más cercano con teléfono por balneario. |
 | **Lluvia comunitaria y granizo** | **Proyecto MATTEO (UNC FCEFyN / APRHI — `_Proyecto_MATTEO_CPA`)** | Capa informativa comunitaria (escuelas y vecinos vía app Colectar) de lluvia acumulada y reportes de granizo en las últimas 48 h. |
-| **Estado de rutas de acceso** | **Vialidad Nacional (CSV público)** | Detecta cortes o precauciones en rutas de acceso a los valles (`RN 38`, `RN 20`, `RN 36`) sin alterar el semáforo del río. |
+| **Estado de rutas de acceso** | **Vialidad Nacional (CSV público)** | Detecta cortes o precauciones únicamente en **rutas nacionales (`RN 38`, `RN 20`, `RN 36`)** sin alterar el semáforo del río; **no incluye rutas provinciales (`RP 5`, `RP 14`, `RP 34`, `RP S271`)**. |
 | **Traza del cauce y relieve** | **OpenStreetMap (Overpass) + IDECOR WFS + Copernicus DEM** | Geometría continua del cauce (`rivers_geo.json`), perfil longitudinal y peligros fijos (vados, diquecitos/azudes, confluencias, saltos). |
-| **Avisos de la gente** | **Reportes en SQLite local (`rios.db`)** | Reportes rápidos sin login con vigencia diferenciada, auto-fusión, confirmación `+1`, moderación automática y tope de peso por IP. |
+| **Avisos de la gente** | **Reportes en SQLite local (`rios.db`)** | Reportes rápidos sin login con vigencia diferenciada (`45 min` a `3 h` inicial según tipo), auto-fusión, confirmación `+1`, moderación automática y tope de peso por IP. |
 
 > **Criterio de honestidad por cuenca:** Si una estación oficial pertenece a un dique aguas abajo (como el Lago San Roque respecto del Río San Antonio), se muestra solo como contexto de embalse receptor y **nunca** como nivel del río en el balneario.
 
@@ -50,7 +50,7 @@ Caudal **no promedia** señales ni calcula un puntaje compuesto. Opera con **ló
 El script `backend/scripts/sync_cordoba_registry.py` mantiene un inventario actualizado sin descartar ninguna estación descubierta:
 - **6 cuencas activas** con limnímetros y pluviómetros en vivo: **San Antonio**, **Cosquín**, **Santa Rosa**, **Los Reartes**, **Mina Clavero** y **Anisacate**.
 - **15 ríos/arroyos candidatos futuros** con códigos de sensores ya verificados (`Río Grande/Ume Pay`, `El Durazno`, `Quillinzo`, `De la Cruz`, `Los Chorrillos`, `Las Mojarras`, `Río del Medio`, `Los Espinillos`, `San Pedro`, `Panaholma/Los Sauces`, `Suquía`, `Guanasacate`, `Santa Catalina`, `Segundo/Xanaes`, `Tercero/Ctalamochita`).
-- **14 diques/embalses** (`San Roque`, `Los Molinos`, `Embalse Río III`, `La Viña`, etc.), **292 estaciones APRHI REST**, **73 estaciones INA-CIRSA** y **186 cuarteles de Bomberos Voluntarios**.
+- **25 diques/embalses** (`San Roque`, `Los Molinos`, `Embalse Río III`, `La Viña`, etc.), **293 estaciones en registro serrano (`all_sierra_stations`)**, **73 estaciones INA-CIRSA** y **186 cuarteles de Bomberos Voluntarios**.
 
 ---
 

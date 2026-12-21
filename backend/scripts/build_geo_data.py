@@ -52,6 +52,16 @@ def line_length_km(line: LineString) -> float:
     )
 
 
+def trim_extreme_endpoint_jumps(line: LineString, max_jump_km: float = MAX_SEG_JUMP_KM) -> LineString:
+    """Trim anomalous head/tail segments whose vertex-to-vertex jump exceeds max_jump_km."""
+    coords = list(line.coords)
+    while len(coords) > 2 and haversine_km(coords[0][0], coords[0][1], coords[1][0], coords[1][1]) > max_jump_km:
+        coords.pop(0)
+    while len(coords) > 2 and haversine_km(coords[-2][0], coords[-2][1], coords[-1][0], coords[-1][1]) > max_jump_km:
+        coords.pop()
+    return LineString(coords)
+
+
 def assemble_linestring(lines: list[LineString]) -> tuple[LineString, float]:
     geom = unary_union(lines)
     if isinstance(geom, LineString):
@@ -89,7 +99,7 @@ def assemble_linestring(lines: list[LineString]) -> tuple[LineString, float]:
         if rev:
             nxt = nxt[::-1]
         chain = (nxt + chain) if at_head else (chain + nxt)
-    return LineString(chain), round(max_jump_km, 3)
+    return trim_extreme_endpoint_jumps(LineString(chain)), round(max_jump_km, 3)
 
 
 def fetch_overpass_geometry(client: httpx.Client, overpass_query: str) -> tuple[LineString, float] | None:
@@ -220,6 +230,9 @@ def build_river(client: httpx.Client, entry: dict[str, Any]) -> tuple[dict[str, 
         idecor_names = entry.get("idecor_names") or [entry["idecor_name"]]
         line, max_jump_km = fetch_idecor_geometry(client, idecor_names)
         source_label = "IDECOR + Copernicus DEM"
+
+    # Guard against long anomalous head/tail segments (e.g. flat reservoir jumps).
+    line = trim_extreme_endpoint_jumps(line)
 
     # Ensure index 0 is upstream (higher elevation) and -1 is downstream.
     end_elevs = fetch_elevations(client, [line.coords[0][:2], line.coords[-1][:2]])
